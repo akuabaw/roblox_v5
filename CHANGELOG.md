@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26: 32 rumah diganti gaya Los Angeles selatan
+
+- Rumah atap pelana lama diganti 4 tipe: bungalow (9), rumah pascaperang (9), stucco Spanyol (8), ranch bergarasi (6)
+- Bentuk, warna, dan arah tiap rumah bervariasi; sebagian dapat halaman, pagar, jalan setapak, dan kotak surat
+- Sebagian rumah dilebarkan atau dimundurkan; jarak ke bangunan lain minimal 3 m, tidak ada dinding di atas jalan
+- 6 tekstur baru: jendela/pintu/garasi, genteng tanah liat, sirap abu, papan biru, kuning, dan putih
+- 28 properti kecil di tapak rumah dibuang, 24 properti baru ditambah
+- Uji: 32 dari 32 jalur pagar ke pintu bisa dilewati, 32 dari 32 atap bisa dipijak; sekitar 60 FPS di PC, 134 ribu segitiga, 179 draw call di area rumah. HP belum diuji
+- Aset grup baru: 117009722303878, 107768108779091 (mesh), 139039635023461 (tekstur), 74256679045163 (data)
+
 ## 2026-12-26: Garasi tim A dan B dibangun ulang
 
 - Halaman garasi dipotong mengikuti tepi trotoar; tumpang tindih dengan jalan dan trotoar sekarang 0

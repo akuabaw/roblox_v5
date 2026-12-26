@@ -336,5 +336,5 @@ def house(mb,p,fi,k,clr):
     if t=='pondok':pd=1.25
     Y=max(0,min(3.0,T-pd-5.4)) if T-pd>5.4 else 0
     if T-pd-Y>8:Y=min(3.4,Y+.4)
-    info=globals()[t](o,W,T,pd,Y,r);_lot(o,W,T,Y,s['sw'],info,r,n,s['ss']);s['t']=t;s['Y']=Y
+    info=globals()[t](o,W,T,pd,Y,r);_lot(o,W,T,Y,s['sw'],info,r,n,s['ss']);s['t']=t;s['Y']=Y;s['j']=info['jalan'];s['pd']=pd
     HAREA.append((n,t,W,T,Y,s));random.setstate(sv[0]);Q.setstate(sv[1]);HN.clear();HN.update(sv[2]);LAST[:]=sv[3]
