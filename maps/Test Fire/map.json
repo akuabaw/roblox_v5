@@ -1,0 +1,209 @@
+{
+  "lighting": {
+    "children": [
+      {
+        "class": "Sky",
+        "name": "Sky",
+        "properties": {
+          "MoonAngularSize": 11,
+          "MoonTextureId": "rbxassetid://6444320592",
+          "SkyboxBk": "rbxassetid://6444884337",
+          "SkyboxDn": "rbxassetid://6444884785",
+          "SkyboxFt": "rbxassetid://6444884337",
+          "SkyboxLf": "rbxassetid://6444884337",
+          "SkyboxRt": "rbxassetid://6444884337",
+          "SkyboxUp": "rbxassetid://6412503613",
+          "StarCount": 3000,
+          "SunAngularSize": 11,
+          "SunTextureId": "rbxassetid://6196665106"
+        }
+      },
+      {
+        "class": "SunRaysEffect",
+        "name": "SunRays",
+        "properties": {
+          "Enabled": true,
+          "Intensity": 0.01,
+          "Spread": 0.1
+        }
+      },
+      {
+        "class": "Atmosphere",
+        "name": "Atmosphere",
+        "properties": {
+          "Color": "#c7c7c7",
+          "Decay": "#6a707d",
+          "Density": 0.3,
+          "Glare": 0,
+          "Haze": 0,
+          "Offset": 0.25
+        }
+      },
+      {
+        "class": "BloomEffect",
+        "name": "Bloom",
+        "properties": {
+          "Enabled": true,
+          "Intensity": 1,
+          "Size": 24,
+          "Threshold": 2
+        }
+      },
+      {
+        "class": "DepthOfFieldEffect",
+        "name": "DepthOfField",
+        "properties": {
+          "Enabled": false,
+          "FarIntensity": 0.1,
+          "FocusDistance": 0.05,
+          "InFocusRadius": 30,
+          "NearIntensity": 0.75
+        }
+      }
+    ],
+    "class": "Lighting",
+    "name": "Lighting",
+    "properties": {
+      "Ambient": "#464646",
+      "Brightness": 3,
+      "ClockTime": 14.5,
+      "ColorShift_Bottom": "#000000",
+      "ColorShift_Top": "#000000",
+      "EnvironmentDiffuseScale": 1,
+      "EnvironmentSpecularScale": 1,
+      "ExposureCompensation": 0,
+      "FogColor": "#c0c0c0",
+      "FogEnd": 100000,
+      "FogStart": 0,
+      "GeographicLatitude": 0,
+      "GlobalShadows": true,
+      "OutdoorAmbient": "#464646"
+    }
+  },
+  "placeId": 73327325398265,
+  "placeName": "Test Fire",
+  "placeVersion": 2,
+  "starterPlayer": {
+    "children": [
+      {
+        "class": "StarterPlayerScripts",
+        "name": "StarterPlayerScripts",
+        "properties": {}
+      },
+      {
+        "class": "StarterCharacterScripts",
+        "name": "StarterCharacterScripts",
+        "properties": {}
+      }
+    ],
+    "class": "StarterPlayer",
+    "name": "StarterPlayer",
+    "properties": {
+      "CameraMaxZoomDistance": 128,
+      "CameraMinZoomDistance": 0.5,
+      "CameraMode": "Classic",
+      "CharacterJumpHeight": 7.2,
+      "CharacterJumpPower": 50,
+      "CharacterUseJumpPower": false,
+      "CharacterWalkSpeed": 16
+    }
+  },
+  "terrainCells": 0,
+  "universeId": 10794937456,
+  "workspace": {
+    "children": [
+      {
+        "children": [
+          {
+            "class": "Texture",
+            "name": "Texture",
+            "properties": {
+              "Color3": "#000000",
+              "Face": "Top",
+              "StudsPerTileU": 8,
+              "StudsPerTileV": 8,
+              "Texture": "rbxassetid://6372755229",
+              "Transparency": 0.8
+            }
+          }
+        ],
+        "class": "Part",
+        "name": "Baseplate",
+        "properties": {
+          "Anchored": true,
+          "CanCollide": true,
+          "Color": "#5b5b5b",
+          "Locked": true,
+          "Material": "Plastic",
+          "Orientation": [
+            0,
+            0,
+            0
+          ],
+          "Position": [
+            0,
+            -8,
+            0
+          ],
+          "Reflectance": 0,
+          "Size": [
+            2048,
+            16,
+            2048
+          ],
+          "Transparency": 0
+        }
+      },
+      {
+        "children": [
+          {
+            "class": "Decal",
+            "name": "Decal",
+            "properties": {
+              "Color3": "#ffffff",
+              "Face": "Top",
+              "Texture": "rbxasset://textures/SpawnLocation.png",
+              "Transparency": 0
+            }
+          }
+        ],
+        "class": "SpawnLocation",
+        "name": "SpawnLocation",
+        "properties": {
+          "AllowTeamChangeOnTouch": false,
+          "Anchored": true,
+          "CanCollide": true,
+          "Color": "#a3a2a5",
+          "Duration": 0,
+          "Locked": false,
+          "Material": "Plastic",
+          "Neutral": true,
+          "Orientation": [
+            0,
+            0,
+            0
+          ],
+          "Position": [
+            0,
+            0.5,
+            0
+          ],
+          "Reflectance": 0,
+          "Size": [
+            12,
+            1,
+            12
+          ],
+          "Transparency": 0
+        }
+      }
+    ],
+    "class": "Workspace",
+    "name": "Workspace",
+    "properties": {
+      "FallenPartsDestroyHeight": -500,
+      "Gravity": 196.2,
+      "StreamingEnabled": true
+    }
+  }
+}
