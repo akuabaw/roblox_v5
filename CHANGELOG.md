@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: GDD dan aturan proyek
+
+- GDD & PRD Versus 5 ditambahkan di `docs/GDD.md` sebagai patokan pengerjaan
+- `CLAUDE.md` berisi aturan proyek, termasuk game full bahasa Inggris
+
 ## 2026-12-26: Versi awal map "Test Fire"
 
 - Titik awal: Baseplate 2048 x 2048 studs dan satu SpawnLocation di tengah

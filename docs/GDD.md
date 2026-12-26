@@ -1,0 +1,421 @@
+# GDD & PRD: Versus 5 (5v5 PvP Roblox)
+
+Dec 26, 2026 · @Mastermind
+
+## Ringkasan dan referensi
+
+Versus 5 adalah PvP 5v5 berbasis ronde di Roblox: tim turun dari titik
+berjauhan, bergerak pakai mobil, lalu bertarung di dalam zona yang
+mengecil. Tim pertama yang meraih 5 ronde menang, dengan aturan deuce;
+skor 5-5 berarti draw.
+
+| Hal          | Keputusan                                          |
+|--------------|----------------------------------------------------|
+| Genre        | Tactical shooter PvP, third person                 |
+| Platform     | PC dan mobile; kontrol mobile dirancang sejak awal |
+| Mode         | Casual (matchmaking) dan Ranked                    |
+| Alat         | Roblox Studio (Luau), Blender, Figma               |
+| Pilar desain | Aim adil, rotasi mobil, tempo cepat                |
+
+### Referensi: V3 PVP (FiveM)
+
+| Yang tercatat di V3 PVP                                                                                            | Diterapkan di Versus 5                                |
+|--------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
+| [Ranked 5v5 “Hopouts”, ban map, menang di 4 ronde](https://www.v3pvp.com/)                                         | Ban map; target dinaikkan ke 5 ronde + deuce          |
+| [8 tier ranked, ELO awal 970](https://www.v3pvp.com/)                                                              | 8 tier dengan nama sendiri, rating awal 1000          |
+| [Party sampai 5, pemain solo diisikan ke tim](https://www.v3pvp.com/)                                              | Sama                                                  |
+| [Pistol Arena, Rifle Arena, practice range](https://www.v3pvp.com/)                                                | Practice range masuk setelah rilis awal               |
+| [Versi lama: armor dan health unlimited, modifikasi mobil](https://forum.cfx.re/t/v3-pvp-fivem-pvp-server/4778431) | Vest dan healing tanpa stok; modifikasi mobil ditunda |
+
+Halaman publik V3 PVP tidak merinci alur ronde, mobil, atau zona. Aturan
+bagian itu di dokumen ini berasal dari konsep Versus 5 dan usulan
+desain. Angka bertanda “awal” adalah titik mulai untuk playtest.
+
+Yang ditiru hanya pola gameplay. Nama, logo, UI, model, dan map dibuat
+sendiri.
+
+## GDD: Alur match dan ronde
+
+Satu match terdiri dari ronde-ronde pendek; satu nyawa per ronde, dan
+ronde selesai saat satu tim habis.
+
+| Fase        | Durasi (awal)   | Yang terjadi                                                                           |
+|-------------|-----------------|----------------------------------------------------------------------------------------|
+| Ban map     | 20 detik        | Tiap tim ban 1 dari 3 map; sisanya dimainkan. Jika ban sama, pilih acak dari 2 sisanya |
+| Persiapan   | 15 detik        | Pilih senjata dan mobil, barrier spawn aktif                                           |
+| Hop out     | 0 detik         | Barrier terbuka, tim berangkat                                                         |
+| Tempur      | maks. 120 detik | Zona mengecil sampai salah satu tim habis                                              |
+| Hasil ronde | 5 detik         | Skor, MVP ronde, respawn                                                               |
+
+### Spawn
+
+- Tim A (5 pemain) dan Tim B (5 pemain) muncul di dua titik yang
+  berjauhan.
+
+- Tiap spawn menyediakan 3 mobil, satu dari tiap jenis. Kapasitas 2
+  orang per mobil, total 6 kursi.
+
+- Titik spawn ditukar setelah ronde 4. Saat deuce, ditukar tiap ronde.
+
+### Aturan skor
+
+- Ronde 1 adalah **pistol round**: hanya secondary.
+
+- Mulai ronde 2, pemain bebas memilih 1 primary dan 1 secondary (tanpa
+  sistem uang).
+
+- Menang jika meraih **5 ronde**.
+
+- **Deuce** pada 4-4: harus unggul 2 ronde.
+
+- Batas deuce: jika skor 5-5, match berakhir draw (maksimal 10 ronde).
+
+- Jika waktu habis dan zona sudah minimum, damage zona naik terus sampai
+  ada pemenang.
+
+## GDD: Senjata, mobil, zona, vest, healing, map
+
+### Senjata (angka awal; HP 100 + vest 100)
+
+| Slot      | Model          | Karakter                         | Damage badan | Peluru/menit | Magazine | Recoil        |
+|-----------|----------------|----------------------------------|--------------|--------------|----------|---------------|
+| Primary   | Assault Rifle  | Serbaguna                        | 28           | 600          | 30       | Sedang        |
+| Primary   | SMG            | Jarak dekat, lincah              | 21           | 850          | 30       | Rendah        |
+| Primary   | Carbine        | Stabil, jarak menengah           | 25           | 700          | 30       | Rendah-sedang |
+| Primary   | Heavy Rifle    | Damage tinggi                    | 36           | 450          | 25       | Tinggi        |
+| Secondary | Pistol Standar | Default pistol round             | 24           | 350          | 15       | Rendah        |
+| Secondary | Combat Pistol  | Seimbang                         | 28           | 300          | 12       | Sedang        |
+| Secondary | Heavy Pistol   | Sakit, lambat                    | 45           | 180          | 7        | Tinggi        |
+| Secondary | Machine Pistol | Terkuat dari mobil, boros peluru | 16           | 900          | 20       | Tinggi        |
+
+Headshot mengalikan damage x2,5. Peluru cadangan tidak terbatas, tetapi
+tetap perlu reload.
+
+### Recoil
+
+- Tiap senjata punya pola: tendangan vertikal, sebaran horizontal, dan
+  kecepatan pulih.
+
+- Sebaran bertambah saat bergerak, lompat, atau menembak dari mobil.
+
+- Semua angka disimpan di satu ModuleScript config agar mudah
+  di-balance.
+
+### Mobil
+
+| Jenis | Kecepatan | HP mobil (awal) | Peran          |
+|-------|-----------|-----------------|----------------|
+| Sport | Tinggi    | 600             | Rebut posisi   |
+| Sedan | Sedang    | 900             | Serbaguna      |
+| SUV   | Rendah    | 1300            | Cover bergerak |
+
+- 1 mobil berisi 2 orang: pengemudi dan penumpang.
+
+- Di dalam mobil **hanya secondary**; primary terkunci sampai turun.
+
+- Pengemudi boleh menembak. Usulan: penumpang menembak normal, pengemudi
+  dengan sebaran lebih besar.
+
+- Mobil hancur tidak bisa dipakai lagi di ronde itu; semua mobil
+  di-reset tiap ronde.
+
+### Ban mobil bisa pecah
+
+Ban bisa ditembak sampai pecah; makin banyak yang pecah, makin susah
+mobil dikendalikan. Penurunan di bawah adalah angka awal.
+
+| Ban pecah | Kendali                                 | Kecepatan maksimum |
+|-----------|-----------------------------------------|--------------------|
+| 1 dari 4  | Mulai oleng, menarik ke sisi yang pecah | 80%                |
+| 2 dari 4  | Susah dikendalikan                      | 55%                |
+| 3 dari 4  | Sangat susah, hampir tidak bisa jalan   | 15%                |
+| 4 dari 4  | Tidak bisa jalan                        | 0%                 |
+
+Tiap ban punya HP sendiri (awal 60), terpisah dari HP mobil, dan
+dihitung server. Ban kembali utuh di ronde baru.
+
+### Zona
+
+| Tahap | Mulai (detik) | Radius (dari awal) | Damage di luar |
+|-------|---------------|--------------------|----------------|
+| 1     | 0             | 100%               | 2 HP/detik     |
+| 2     | 40            | 60%                | 5 HP/detik     |
+| 3     | 70            | 30%                | 10 HP/detik    |
+| 4     | 100           | 10%                | 20 HP/detik    |
+
+Pusat zona dipilih acak dari daftar titik yang sudah diuji di tiap map.
+Lingkaran berikutnya tampil di minimap sebelum menyusut. Damage zona
+menembus vest.
+
+### Vest dan healing
+
+| Item    | Stok        | Waktu pakai (awal) | Efek             |
+|---------|-------------|--------------------|------------------|
+| Healing | Tanpa batas | 4 detik            | HP kembali 100   |
+| Vest    | Tanpa batas | 5 detik            | Vest kembali 100 |
+
+Saat memakai item, pemain berjalan pelan dan tidak bisa menembak. Aksi
+tidak batal saat ditembak; hanya batal jika dibatalkan pemain atau naik
+mobil.
+
+### Map (3 di awal)
+
+| Map                | Tema                 | Fokus                            |
+|--------------------|----------------------|----------------------------------|
+| 1\. Kota           | Jalan, gang, rooftop | Pertarungan jarak dekat-menengah |
+| 2\. Pelabuhan      | Kontainer, gudang    | Cover padat                      |
+| 3\. Gurun/pedesaan | Bukit, jalan terbuka | Manuver mobil                    |
+
+TacticalCityMap bisa jadi dasar Map 1. Uji dulu apakah jalannya cukup
+lebar dan jarak antar spawn cukup jauh untuk mobil.
+
+## GDD: Matchmaking, ranked, quest, daily
+
+### Matchmaking
+
+- Antrean dari lobby, solo atau party sampai 5.
+
+- 10 pemain terkumpul, lalu dipindah ke server match privat.
+
+- Ranked mencari rating berdekatan (awal ±100), melebar tiap 15 detik.
+
+- Pemain keluar di Ranked: rating turun dan cooldown antrean. Slot bisa
+  diisi lagi jika ia rejoin.
+
+### Ranked
+
+Rating awal 1000. Naik/turun dihitung dengan ELO antar rata-rata tim (K
+= 32). Draw bernilai 0,5: tim dengan rating lebih rendah naik sedikit,
+tim yang lebih tinggi turun sedikit. Draw tidak dihitung sebagai menang
+untuk quest.
+
+| Tier     | Rating (awal) |
+|----------|---------------|
+| Rookie   | di bawah 1000 |
+| Bronze   | 1000-1099     |
+| Silver   | 1100-1199     |
+| Gold     | 1200-1349     |
+| Platinum | 1350-1499     |
+| Diamond  | 1500-1699     |
+| Master   | 1700-1899     |
+| Legend   | 1900 ke atas  |
+
+### Quest hadiah
+
+| Quest    | Target             | Hadiah (koin) |
+|----------|--------------------|---------------|
+| Harian   | Main 3 match       | 100           |
+| Harian   | 10 kill            | 120           |
+| Harian   | Menang 1 match     | 150           |
+| Mingguan | Menang 10 match    | 800           |
+| Mingguan | 20 kill dari mobil | 600           |
+
+### Claim daily
+
+| Hari | 1   | 2   | 3   | 4   | 5   | 6   | 7          |
+|------|-----|-----|-----|-----|-----|-----|------------|
+| Koin | 50  | 75  | 100 | 125 | 150 | 200 | 400 + skin |
+
+Reset pukul 00.00 UTC (07.00 WIB). Bolong satu hari mengulang dari
+hari 1. Koin hanya untuk kosmetik (skin senjata dan mobil), tidak
+menambah kekuatan.
+
+## PRD: Tujuan dan requirement
+
+Target rilis awal (MVP) adalah satu match 5v5 yang adil dan stabil dari
+antrean sampai hasil, lalu ranked, quest, dan daily.
+
+### Target terukur (usulan)
+
+| Metrik                    | Target                       |
+|---------------------------|------------------------------|
+| Waktu antre casual        | di bawah 60 detik saat ramai |
+| Lama match                | 8-20 menit                   |
+| Match selesai tanpa error | minimal 98%                  |
+| FPS di HP kelas menengah  | minimal 30                   |
+| Retensi hari ke-1         | minimal 20%                  |
+
+### Requirement fitur
+
+P0 wajib untuk playtest, P1 wajib untuk rilis, P2 setelah rilis.
+
+| ID  | Fitur                                         | Prioritas | Diterima jika                                                                                                                      |
+|-----|-----------------------------------------------|-----------|------------------------------------------------------------------------------------------------------------------------------------|
+| F01 | Senjata dan hit server                        | P0        | Damage hanya ditentukan server; 8 senjata berjalan dari config                                                                     |
+| F02 | Recoil                                        | P0        | Tiap senjata terasa beda; berlaku di mouse dan layar sentuh                                                                        |
+| F03 | Vest dan healing                              | P0        | Tanpa stok, ada progress bar, bisa dibatalkan                                                                                      |
+| F04 | Mobil 2 kursi                                 | P0        | 3 jenis; tidak terguling di jalan datar; di mobil hanya secondary; pengemudi bisa menembak; ban bisa pecah dan memengaruhi kendali |
+| F05 | Sistem ronde 5v5                              | P0        | Pistol round, menang 5, deuce, dan draw di 5-5 lolos uji                                                                           |
+| F06 | Zona mengecil                                 | P0        | Sinkron di semua client; damage dari server                                                                                        |
+| F07 | 1 map final                                   | P0        | Rotasi mobil dan cover sudah diuji 10 pemain                                                                                       |
+| F08 | Matchmaking + party                           | P1        | 10 pemain masuk server privat; gagal teleport dicoba ulang                                                                         |
+| F09 | Penyimpanan data                              | P1        | Rating, koin, progres tidak hilang atau dobel saat pindah server                                                                   |
+| F10 | Ranked                                        | P1        | Rating berubah sekali per match; penalti leaver jalan                                                                              |
+| F11 | Quest hadiah                                  | P1        | Progres dihitung server; hadiah hanya bisa diklaim sekali                                                                          |
+| F12 | Claim daily                                   | P1        | Berdasarkan waktu server, bukan jam perangkat                                                                                      |
+| F13 | 3 map + ban map                               | P1        | Ketiga map lolos uji performa                                                                                                      |
+| F14 | Spectate setelah mati                         | P1        | Hanya bisa menonton rekan setim                                                                                                    |
+| F15 | Practice range, leaderboard global, shop skin | P2        | Tidak mengubah keseimbangan                                                                                                        |
+
+### Di luar lingkup rilis awal
+
+Modifikasi performa mobil, mode 2v2-4v4, turnamen, dan attachment
+senjata.
+
+### Non-fungsional
+
+- **Anti-cheat:** server memvalidasi fire rate, jarak, garis pandang,
+  ammo, dan kecepatan mobil.
+
+- **Ping:** validasi tembakan memakai riwayat posisi (lag compensation).
+
+- **Aturan Roblox:** isi kuesioner maturity konten dengan jujur,
+  terutama untuk kekerasan senjata.
+
+## Arsitektur teknis Roblox
+
+Gunakan satu experience dengan dua jenis place: Lobby dan Match. Server
+match menjadi satu-satunya penentu damage, skor, dan hadiah.
+
+| Bagian       | Isi                                                      | Teknologi                                                         |
+|--------------|----------------------------------------------------------|-------------------------------------------------------------------|
+| Lobby        | Antrean, party, quest, daily, shop                       | MemoryStoreService, TeleportService (ReserveServer)               |
+| Match server | RoundService, ZoneService, WeaponService, VehicleService | RemoteEvent, validasi server                                      |
+| Data         | Profil, rating, koin, progres                            | DataStoreService dengan session locking (mis. ProfileStore)       |
+| Client       | Kamera, input, recoil, HUD                               | LocalScript dan ModuleScript                                      |
+| Config       | Statistik senjata, mobil, zona, ronde, hadiah            | ModuleScript di ReplicatedStorage (hadiah diverifikasi di server) |
+
+ServerScriptService/Services/ Round, Zone, Weapon, Vehicle, Match, Data,
+Quest, Daily  
+ReplicatedStorage/Config/ Weapons, Vehicles, Zone, Rules, Rewards  
+ReplicatedStorage/Remotes/  
+StarterPlayerScripts/Controllers/ Camera, Weapon, Vehicle, HUD  
+ServerStorage/Maps/ Kota, Pelabuhan, Gurun
+
+State ronde dikendalikan satu mesin status: Waiting → MapBan → Prep →
+Combat → RoundEnd → MatchEnd. Sistem lain hanya membaca state ini,
+sehingga tidak saling tabrakan.
+
+## Pipeline Blender dan Figma
+
+Model dan UI final baru dibuat setelah ukuran dan alur terbukti di
+greybox, supaya tidak kerja dua kali.
+
+### Blender ke Roblox
+
+| Aset              | Jumlah  | Target triangle (awal) | Catatan                                                                    |
+|-------------------|---------|------------------------|----------------------------------------------------------------------------|
+| Senjata primary   | 4       | 5-8 ribu               | Pisahkan magazine dan bagian bergerak                                      |
+| Senjata secondary | 4       | 2-4 ribu               | Pivot di grip                                                              |
+| Mobil             | 3       | 12-18 ribu             | Roda, pintu, body terpisah; model ban utuh dan kempes; collision sederhana |
+| Vest dan medkit   | 2       | 1-2 ribu               | Untuk animasi pemakaian                                                    |
+| Prop map          | per map | 100-3.000              | Modular, dipakai ulang                                                     |
+
+1.  Ukur rig dan mobil greybox di Studio, lalu bawa sebagai acuan skala
+    ke Blender.
+
+2.  Apply transform, atur pivot, beri nama WPN_AR_Body, CAR_Suv_WheelFL.
+
+3.  Jaga tiap mesh di bawah 20.000 triangle (batas impor MeshPart).
+
+4.  Ekspor FBX, impor lewat 3D Importer, cek skala dan collision.
+
+5.  Animasi (pegang, reload, heal, vest, duduk menembak) dibuat setelah
+    model senjata terkunci.
+
+### Figma ke Roblox
+
+| Layar                 | Isi utama                                                              | Prioritas |
+|-----------------------|------------------------------------------------------------------------|-----------|
+| HUD tempur            | HP, vest, ammo, skor, timer, minimap zona, kill feed, status ban mobil | P0        |
+| Persiapan ronde       | Pilih primary, secondary, mobil                                        | P0        |
+| Hasil ronde dan match | Menang, kalah, atau draw; skor, MVP, perubahan rating                  | P0 / P1   |
+| Lobby dan antrean     | Casual, Ranked, party                                                  | P1        |
+| Ban map               | 3 kartu map                                                            | P1        |
+| Quest, daily, ranked  | Progres dan tombol klaim                                               | P1        |
+| Kontrol mobile        | Tembak, aim, heal, vest, kemudi                                        | P0        |
+
+1.  Wireframe abu-abu dulu, frame 1920x1080 dan 844x390.
+
+2.  Buat komponen: tombol, kartu, bar, ikon; satu palet dan satu font
+    yang tersedia di Roblox.
+
+3.  Ekspor ikon sebagai PNG, maksimal 1024x1024.
+
+4.  Susun di Studio memakai Scale, UIAspectRatioConstraint, dan safe
+    area.
+
+## Urutan pengerjaan
+
+Kerjakan gameplay dengan balok placeholder dulu; Blender dan Figma
+berjalan paralel tetapi selalu mengikuti hasil fase Studio sebelumnya.
+
+![Urutan 8 fase, 3 jalur kerja](images/roadmap.png)
+
+Dalam satu baris, ketiga jalur boleh dikerjakan bersamaan.
+
+### Checklist per fase
+
+Pindah fase hanya jika gerbangnya lolos.
+
+- [ ] **Fase 0, fondasi.** Kunci keputusan terbuka, buat struktur
+  folder, Config, Git/backup, greybox map 1. Gerbang: ukuran jalan dan
+  jarak spawn disetujui.
+
+- [ ] **Fase 1, combat.** 1 rifle + 1 pistol placeholder, hit server,
+  recoil, HP, vest, heal; baru tambah 6 senjata lewat config. Gerbang:
+  1v1 terasa enak di PC dan HP.
+
+- [ ] **Fase 2, mobil.** 1 mobil dulu: handling, 2 kursi, tembak
+  secondary, HP mobil, ban pecah; lalu 2 jenis lain. Gerbang: tidak ada
+  bug terbang atau pemain tersangkut.
+
+- [ ] **Fase 3, ronde.** State machine, tim 5v5, spawn, pistol round,
+  skor, deuce, zona, spectate. Gerbang: playtest 10 orang menyelesaikan
+  3 match.
+
+- [ ] **Fase 4, online.** Lobby, party, antrean, teleport, simpan data.
+  Gerbang: match jalan dari antrean sampai kembali ke lobby.
+
+- [ ] **Fase 5, progres.** Ranked, quest, daily, koin. Gerbang: tidak
+  bisa klaim dobel.
+
+- [ ] **Fase 6, konten final.** Pasang model dan UI final, map 2 dan 3,
+  suara, VFX, ban map. Gerbang: 30 FPS di HP.
+
+- [ ] **Fase 7, rilis.** Balancing, anti-cheat, soft launch terbatas,
+  perbaikan bug.
+
+### Supaya tidak tabrakan
+
+- Studio memegang ukuran dan nama objek; Blender mengikuti.
+
+- Figma mengunci wireframe sebelum UI di-script; visual boleh diganti
+  belakangan.
+
+- Script memanggil nama attachment tetap (Muzzle, Grip, Seat1, Seat2)
+  agar model bisa ditukar tanpa ubah kode.
+
+- Matchmaking menunggu ronde stabil; ranked menunggu penyimpanan data.
+
+## Risiko dan keputusan
+
+| Risiko                                             | Penanganan                                                                              |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------|
+| Fisika mobil dan tembak dari mobil tidak sinkron   | Prototipe di Fase 2, uji dengan ping tinggi sebelum lanjut                              |
+| Antrean 10 pemain sulit penuh saat game masih sepi | Sediakan custom room dan opsi casual 3v3 sementara                                      |
+| Vest dan heal tanpa batas membuat ronde molor      | Jalan pelan saat memakai item, zona menembus vest; atur waktu pakai dari hasil playtest |
+| Scope terlalu besar                                | Tahan P2; map 2 dan 3 setelah gameplay stabil                                           |
+| Cheat (aimbot, speed)                              | Validasi server, log, dan report                                                        |
+
+Sudah diputuskan untuk Fase 0:
+
+- ☑ ~~Kamera third person.~~
+
+- ☑ ~~Pengemudi boleh menembak.~~
+
+- ☑ ~~Healing dan vest tidak batal saat ditembak.~~
+
+- ☑ ~~Skor 5-5 berakhir draw.~~
+
+- ☑ ~~Nama final: Versus 5.~~
