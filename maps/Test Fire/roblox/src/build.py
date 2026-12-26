@@ -17,7 +17,7 @@ def _win(s,u,z,w=1.2,h=1.2,bars=False,fr='frame'):
     else:i=(2 if bars else 0)+(1 if Q.random()<.4 else 0);cell(s,'win',u-.1,u+w+.1,.05,z-.14,z+h+.1,i*.25,0,i*.25+.25,.25)
 Fr.win=_win
 DK={'green':0,'wood':1,'navy':2,'red':3,'iron':4}
-def _door(s,u,k='green',w=1):i=DK.get(k,5);cell(s,'win',u-.1,u+w+.1,.05,.05,2.4,i*.125,.75,i*.125+.125,1)
+def _door(s,u,k='green',w=1):i=DK.get(k,5);cell(s,'win',u-.1,u+w+.1,.11,.05,2.4,i*.125,.75,i*.125+.125,1)
 Fr.door=_door
 def text(f,t,u,z,size,k,d=.06,font='anton',off=0,ext=.02,shear=0,maxw=None,tilt=0):
     m=SGN.get(t)
@@ -31,7 +31,7 @@ def _art(kind,o):
     def g(f,u,w,h):
         dm=Fr(Dummy(),f.a,(f.a[0]+f.x[0],f.a[1]+f.x[1]),f.off);dm.L=f.L;fl=FLAG[0];FLAG[0]=None;tx=globals()['text'];globals()['text']=lambda *a,**k:1;o(dm,u,w,h);globals()['text']=tx;FLAG[0]=fl
         c=CH(f.a);n,asp,cnt,nx,cw,ch=kind(c);i=cnt[Q.randrange(len(cnt))];H_=min(h-.35,w/asp,3.3);W_=min(w,H_*asp)
-        z0=max(.4,min(1.7-H_/2 if H_<2.4 else .42,h-H_-.1))+(Q.uniform(0,.35) if H_<1.3 else 0);x,y=(i%nx)*cw,(i//nx)*ch;cell(f,n,u-W_/2,u+W_/2,.035,z0,z0+H_,x,y,x+cw,y+ch)
+        z0=max(.4,min(1.7-H_/2 if H_<2.4 else .42,h-H_-.1))+(Q.uniform(0,.35) if H_<1.3 else 0);x,y=(i%nx)*cw,(i//nx)*ch;cell(f,n,u-W_/2,u+W_/2,.09,z0,z0+H_,x,y,x+cw,y+ch)
     return g
 def CH(a):return (min(3,max(0,int((a[0]+204)/102))),min(3,max(0,int((a[1]+204)/102))))
 _h=lambda c,n:(c[0]*2+c[1]*3)%n
@@ -54,6 +54,7 @@ r("text(Fr(Mb(),(x,y)","text(Fr(BBM,(x,y)");r("obj('PLZ_Bundaran'","obj('GRF_Pro
 r("z=.2 if t in('pole'","z=.1 if t in('pole'")
 r("for t_ in range(9)],t,3)","for t_ in range(0,9,2)],t,3)")
 # collider bangunan
+r('y+math.cos(r)*o,.065)','y+math.cos(r)*o,.085)');r('y+a*s+b_*c,.066)','y+a*s+b_*c,.085)');r("1,9.5,.1,.115)","1,9.5,.1,.14)");r("cap(mb,'conc',p,h+.03)","cap(mb,'conc',p,h+.08)")
 S=S.replace("    cap(mb,roof,p,h+.02)","    cap(mb,roof,p,h+.02);SHELL.append((p,h));[cbox(f,a,b,-.24,.05,h,h+par) for i,f in enumerate(E) for a,b in ([(0,f.L)] if i not in gaps else [(0,gaps[i][0]),(gaps[i][1],f.L)]) if b-a>.05]",1).replace("def shell(","SHELL=[]\ndef shell(",1)
 r("    E=edges(mb,p)\n    for e in E:e.quad(k,0,e.L,0,0,h)","    E=edges(mb,p);SHELL.append((p,h))\n    for e in E:e.quad(k,0,e.L,0,0,h)")
 r("cap(mb,'tar',p,h+.1);obj(","cap(mb,'tar',p,h+.1);SHELL.append((p,h));obj(")
@@ -152,6 +153,52 @@ for name,mb,col,loc,rot,s in REC:
 used={t for t,*_ in INST}
 for t in sorted(used):
     for k,(V,F,U) in PR[t].g.items():poly2(k,True,V,F,U,put(f'PR_{t}_@'),ID)
+# pisahkan permukaan searah yang hampir berimpit supaya tidak kedip
+from collections import defaultdict
+from shapely.geometry import Polygon as PG
+def separate(lists,rnd=5,TH=.028,GAP=.036):
+    F=[]
+    for g,l in lists:
+        for i,(p,u) in enumerate(l):
+            a=np.array(p,float);nr=np.zeros(3)
+            for q in range(len(a)):nr+=np.cross(a[q],a[(q+1)%len(a)])
+            L=np.linalg.norm(nr)
+            if L<1e-7:continue
+            nr/=L
+            if nr[2]<-.5:continue
+            F.append([l,i,a,nr,L/2,(g,tuple((np.mean(u,0)*8).astype(int)) if g=='pal' else 0)])
+    tot=0
+    for it in range(rnd):
+        B=defaultdict(list);mv=0
+        for i,f in enumerate(F):
+            q=np.delete(f[2],int(np.argmax(abs(f[3]))),1);lo,hi=q.min(0)//4,q.max(0)//4;k=tuple(np.round(f[3],1)+0.)
+            for x in range(int(lo[0]),int(hi[0])+1):
+                for y in range(int(lo[1]),int(hi[1])+1):B[k+(x,y)].append((float(f[3]@f[2][0]),i))
+        seen=set()
+        for l in B.values():
+            l.sort()
+            for a in range(len(l)):
+                for c in range(a+1,len(l)):
+                    if l[c][0]-l[a][0]>.15:break
+                    i,j=l[a][1],l[c][1];kk=(min(i,j),max(i,j))
+                    if kk in seen:continue
+                    seen.add(kk);A,C_=F[i],F[j]
+                    if A[5]==C_[5] or A[3]@C_[3]<.9995:continue
+                    d=float(A[3]@(C_[2].mean(0)-A[2].mean(0)))
+                    if abs(d)>=TH:continue
+                    m=int(np.argmax(abs(A[3])));p1,p2=PG(np.delete(A[2],m,1)),PG(np.delete(C_[2],m,1))
+                    if not(p1.is_valid and p2.is_valid) or p1.intersection(p2).area<.0008:continue
+                    if abs(d)<.0015:o=C_ if C_[4]<=A[4] else A;d=0
+                    else:o=C_ if d>0 else A
+                    o[2]=o[2]+o[3]*(GAP-abs(d));o[0][o[1]]=([tuple(v) for v in o[2]],o[0][o[1]][1]);mv+=1
+        tot+=mv
+        if not mv:break
+    return tot,it+1
+cl=defaultdict(list)
+for nm,(g,pg) in MESH.items():
+    if nm[:2]=='CK':cl[nm[:4]].append((g,pg))
+    elif nm[:3]=='PR_':cl['_'.join(nm.split('_')[:2])].append((g,pg))
+print('dipisah',{k:v for k,v in ((k,separate(l)) for k,l in cl.items()) if v[0]})
 # segitiga + simpul gabungan, satuan stud, sumbu Roblox (x,z,-y)
 OUT={};tot=0
 for nm,(g,pg) in MESH.items():
