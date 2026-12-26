@@ -91,6 +91,26 @@ ronde selesai saat satu tim habis.
 Headshot mengalikan damage x2,5. Peluru cadangan tidak terbatas, tetapi
 tetap perlu reload.
 
+### Kontrol dan aim
+
+| Aksi               | PC                  | Mobile            |
+|--------------------|---------------------|-------------------|
+| Primary, secondary | 1, 2                | Tombol 1, 2       |
+| Vest, healing      | 3, 4                | Tombol VEST, HEAL |
+| Tembak, reload     | Klik kiri, R        | FIRE, RELOAD      |
+| Aim                | Tahan klik kanan    | Ketuk AIM         |
+| Lari               | Tahan Shift kiri    | Ketuk RUN         |
+
+- Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1 atau 2.
+  Tekan tombol yang sama lagi untuk menyimpannya.
+
+- Lari 24 studs/detik (angka awal), jalan biasa 16. Lari tidak berlaku
+  saat aim atau memakai heal/vest.
+
+- Aim memakai zoom ringan (FOV 70 ke 50) tetap dari kamera bahu, tanpa
+  scope atau red dot. Saat aim, sebaran jadi 75%, sensitivitas kamera
+  50%, dan kecepatan jalan 10 studs/detik (angka awal).
+
 ### Recoil
 
 - Tiap senjata punya pola: tendangan vertikal, sebaran horizontal, dan
@@ -100,6 +120,15 @@ tetap perlu reload.
 
 - Semua angka disimpan di satu ModuleScript config agar mudah
   di-balance.
+
+Angka awal untuk dua senjata pertama (disetujui sebelum playtest Fase 1);
+senjata lain diisi setelah gerbang Fase 1 terasa pas. Damage tidak
+berkurang oleh jarak.
+
+| Senjata         | Reload  | Jarak     | Sebaran diam / gerak / lompat | Recoil naik / samping | Pulih     |
+|-----------------|---------|-----------|-------------------------------|-----------------------|-----------|
+| Assault Rifle   | 2,2 dtk | 600 studs | 0,5° / +1,5° / +4°            | 0,6° / 0,25°          | 6°/detik  |
+| Standard Pistol | 1,5 dtk | 300 studs | 0,8° / +1° / +4°              | 1,2° / 0,4°           | 6°/detik  |
 
 ### Mobil
 
@@ -154,7 +183,8 @@ menembus vest.
 | Healing | Tanpa batas | 4 detik            | HP kembali 100   |
 | Vest    | Tanpa batas | 5 detik            | Vest kembali 100 |
 
-Saat memakai item, pemain berjalan pelan dan tidak bisa menembak. Aksi
+Saat memakai item, pemain berjalan pelan (awal 8 studs/detik, normal 16)
+dan tidak bisa menembak. Aksi
 tidak batal saat ditembak; hanya batal jika dibatalkan pemain atau naik
 mobil.
 
@@ -166,8 +196,9 @@ mobil.
 | 2\. Pelabuhan      | Kontainer, gudang    | Cover padat                      |
 | 3\. Gurun/pedesaan | Bukit, jalan terbuka | Manuver mobil                    |
 
-TacticalCityMap bisa jadi dasar Map 1. Uji dulu apakah jalannya cukup
-lebar dan jarak antar spawn cukup jauh untuk mobil.
+Map 1 memakai model `City` (sebelumnya `Map1_Kota`), menggantikan
+greybox. Titik spawn, mobil, dan zona sudah ditandai di dalamnya:
+`SPAWN_A1-5`, `SPAWN_B1-5`, `CAR_A1-3`, `CAR_B1-3`, `ZONE_1-5`.
 
 ## GDD: Matchmaking, ranked, quest, daily
 
@@ -285,7 +316,14 @@ match menjadi satu-satunya penentu damage, skor, dan hadiah.
 | Client       | Kamera, input, recoil, HUD                               | LocalScript dan ModuleScript                                      |
 | Config       | Statistik senjata, mobil, zona, ronde, hadiah            | ModuleScript di ReplicatedStorage (hadiah diverifikasi di server) |
 
-ServerScriptService/Services/ Round, Zone, Weapon, Vehicle, Match, Data,
+Gameplay memakai **Server Authority** Roblox (Workspace.AuthorityMode =
+Server): simulasi yang sama berjalan di server dan client, dan server yang
+menentukan hasilnya. Logika senjata dan mobil ada di
+ReplicatedStorage/Simulation, bukan di Services; Controllers hanya untuk
+kamera, efek, dan HUD.
+
+ReplicatedStorage/Simulation/ Combat  
+ServerScriptService/Services/ Round, Zone, Match, Data,
 Quest, Daily  
 ReplicatedStorage/Config/ Weapons, Vehicles, Zone, Rules, Rewards  
 ReplicatedStorage/Remotes/  
@@ -358,9 +396,10 @@ Dalam satu baris, ketiga jalur boleh dikerjakan bersamaan.
 
 Pindah fase hanya jika gerbangnya lolos.
 
-- [ ] **Fase 0, fondasi.** Kunci keputusan terbuka, buat struktur
+- [x] **Fase 0, fondasi.** Kunci keputusan terbuka, buat struktur
   folder, Config, Git/backup, greybox map 1. Gerbang: ukuran jalan dan
-  jarak spawn disetujui.
+  jarak spawn disetujui (map City final: jalan sekitar 48 studs, jarak
+  spawn 1.114 studs).
 
 - [ ] **Fase 1, combat.** 1 rifle + 1 pistol placeholder, hit server,
   recoil, HP, vest, heal; baru tambah 6 senjata lewat config. Gerbang:
