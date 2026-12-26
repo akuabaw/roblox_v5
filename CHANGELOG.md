@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Dua model carbine masuk ke Studio
+
+- `ReplicatedStorage.WeaponModels`: Carbine_A (popor perak, 13.272 segitiga) dan Carbine_B (popor segitiga, 11.192 segitiga); masing-masing 13 part, panjang sekitar 3,05 stud
+- `Root` jadi PrimaryPart; titik pasang: GripRight, GripLeft, Muzzle, Eject, MagazinePoint, Aim
+- Magazin tersambung lewat Motor6D `MagazineJoint` supaya bisa dilepas saat reload; peluru ikut magazin
+- `Workspace.PajanganSenjata`: satu contoh tiap senjata di depan spawn, hanya untuk dilihat, boleh dihapus
+- Belum tersambung ke sistem senjata, belum ada animasi, poligon belum dipangkas; belum diuji saat playtest
+- Aset grup baru: 137958363069682 (Carbine_A), 103119805642775 (Carbine_B), 78494147938209 (tekstur warna)
+
 ## 2026-12-26: Perbaikan rumah yang menghadap tembok
 
 - 3 rumah yang mukanya menghadap tembok diputar ke arah yang lebih lapang; satu di antaranya diganti dari ranch bergarasi jadi bungalow
