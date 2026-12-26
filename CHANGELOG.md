@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: Ukuran Warden dikecilkan
+
+- `WeaponModels.Warden` dan contohnya di `PajanganSenjata` diskalakan 0,85 dengan `Model:ScaleTo` supaya sebadan dengan senjata lain; panjang 3,25 jadi 2,76 stud, grip 0,59 jadi 0,50 stud
+- Sambungan dan titik pasang ikut terskala; `Root` tetap 0,2 stud
+- `senjata/warden/Warden.glb` masih ukuran asli; kalau dipasang ulang, skalakan lagi 0,85
+
 ## 2026-12-27: Rifle Warden masuk ke Studio
 
 - `ReplicatedStorage.WeaponModels.Warden`: rifle gaya AR dengan handguard panjang bersudut, popor segitiga, dan pisir lipat; 11 mesh, 28.965 segitiga, panjang sekitar 3,25 stud, tekstur 2048
