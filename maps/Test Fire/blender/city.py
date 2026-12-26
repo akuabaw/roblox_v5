@@ -101,27 +101,99 @@ class Fr:
             for q in(0,.5,1):s.b('iron',u-.06,u+w+.06,.17,.2,z+h*q-.02,z+h*q+.02)
     def door(s,u,k='green',w=1):s.b('frame',u-.08,u+w+.08,0,.07,0.05,2.35);s.b(k,u,u+w,.05,.1,.05,2.25)
 FT={};TC={}
-for n in('sedgwick','spray','bangers','anton'):
+TS=bpy.data.scenes.new('V5_tmp')
+for n in('sedgwick','spray','bangers','anton','marker','bubble','wet','knewave'):
     FT[n]=bpy.data.fonts.load(os.path.join(BASE,n+'.ttf'),check_existing=True)
 def tmesh(t,k,font,off=0,ext=0,shear=0):
     key=(t,k,font,off,ext,shear)
     if key not in TC:
-        c=bpy.data.curves.new('tmp','FONT');c.body=t;c.font=FT[font];c.size=ST;c.extrude=ext*ST;c.offset=off;c.shear=shear;c.align_x='CENTER';c.align_y='CENTER';c.resolution_u=2 if font!='spray' else 1
-        o=bpy.data.objects.new('tmp',c);sc.collection.objects.link(o);bpy.context.view_layer.update() if bpy.context.scene==sc else sc.view_layers[0].update()
-        dg=sc.view_layers[0].depsgraph;dg.update();m=bpy.data.meshes.new_from_object(o.evaluated_get(dg),depsgraph=dg);m.name='TXT_'+t[:12];m.materials.clear();m.materials.append(M[k])
+        c=bpy.data.curves.new('tmp','FONT');c.body=t;c.font=FT[font];c.size=ST;c.extrude=ext*ST;c.offset=off;c.shear=shear;c.align_x='CENTER';c.align_y='CENTER';c.resolution_u=1 if font in('spray','wet','sedgwick','marker') else 2
+        o=bpy.data.objects.new('tmp',c);TS.collection.objects.link(o);TS.view_layers[0].update();dg=TS.view_layers[0].depsgraph;m=bpy.data.meshes.new_from_object(o.evaluated_get(dg),depsgraph=dg);m.name='TXT_'+t[:12]
+        if font in('spray','wet','bubble'):
+            import bmesh
+            bm=bmesh.new();bm.from_mesh(m);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist={'spray':.05,'wet':.03,'bubble':.035}[font]*ST);bmesh.ops.dissolve_limit(bm,angle_limit=.3,verts=bm.verts,edges=bm.edges);bm.to_mesh(m);bm.free()
+        m.materials.clear();m.materials.append(M[k])
         w=max((abs(v.co.x) for v in m.vertices),default=1)/ST*2
         bpy.data.objects.remove(o);bpy.data.curves.remove(c);TC[key]=(m,w)
     return TC[key]
-def text(f,t,u,z,size,k,d=.06,font='anton',off=0,ext=.02,shear=0,maxw=None):
+def text(f,t,u,z,size,k,d=.06,font='anton',off=0,ext=.02,shear=0,maxw=None,tilt=0):
     m,w=tmesh(t,k,font,off,ext,shear)
     if maxw and w*size>maxw:size=maxw/w
-    o=bpy.data.objects.new('TXT_'+t[:14],m);o.location=[a*ST for a in f.P(u,d,z)];o.rotation_euler=(pi/2,0,f.r);o.scale=(size,)*3;COL['03'].objects.link(o);return size
-TAGS=['VERSUS','HOPOUT','5IVE','EASTSIDE','NO LOVE','V5','WEST 5','LOS 5','ZONA','KINGS','RIP TONE','BLOCK 5','DEUCE']
+    o=bpy.data.objects.new('TXT_'+t[:14],m);o.location=[a*ST for a in f.P(u,d,z)];o.rotation_euler=(Matrix.Rotation(f.r,3,'Z')@Matrix.Rotation(pi/2,3,'X')@Matrix.Rotation(tilt,3,'Z')).to_euler();o.scale=(size,)*3;COL['03'].objects.link(o);return size
+TAGS=['VERSUS','HOPOUT','5IVE','EASTSIDE','V5','ZONA 5','KINGS','DEUCE','BLOCK 5','NO LOVE','CHROME','SMOKE','GHOST','REX','NERO','KLAP','WOLF','FAME','VAPOR','RAZE','OUTLAW','LOST','HUSTLE','ZERO','HAZE','TOXIC','CRUSH','RIOT','DUSK','SOLO','RUIN','VENOM','ACE','JINX','ROGUE','MAYHEM']
+PHR=['RIDE OR DIE','NO SNITCH','ONLY 5 LEFT','STAY LOW','TRUST NOBODY','OUR BLOCK','KEEP OUT','HOP OUT OR GO HOME','RIP TONE','ZONE CLOSED']
+PAL=[('gw','gb','gk'),('gy','gr','gk'),('gt','gk','gw'),('gw','gp','gk'),('go','gk','gy'),('gw','gr','gk'),('gt','gp','gw'),('gy','gp','gk'),('go','gb','gw'),('gr','gw','gk'),('gb','gw','gk'),('gp','gy','gk')]
+HAND=['sedgwick','marker','knewave'];BIG=['bangers','bubble','wet','knewave','spray'];HN={};LAST=[]
+def word(l=TAGS):
+    for _ in range(9):
+        t=C(l)
+        if t not in LAST:break
+    LAST.append(t);del LAST[:-9];return t
+def poly(f,k,pts,d):f.mb.add(k,[f.P(u,d,z) for u,z in pts],[tuple(range(len(pts)))],[pts])
+def drips(f,u,w,z,k,d,n):
+    for _ in range(n):x=u+R(-.42,.42)*w;l=R(.15,.75);f.quad(k,x-.015,x+.015,d,max(.4,z-l),z)
+def sym(f,u,z,s,k,d):
+    t=C(['mahkota','bintang','panah','petir','silang','mata'])
+    if t=='mahkota':poly(f,k,[(u+a*s,z+b*s) for a,b in((-.5,-.3),(.5,-.3),(.55,.3),(.27,0))],d);poly(f,k,[(u+a*s,z+b*s) for a,b in((-.5,-.3),(.27,0),(0,.42),(-.27,0),(-.55,.3))][0:1]+[(u+a*s,z+b*s) for a,b in((.2,-.3),(.27,0),(0,.42),(-.27,0),(-.55,.3))],d+.004)
+    elif t=='bintang':
+        for i in range(5):a=pi/2+i*math.tau/5;poly(f,k,[(u,z),(u+.2*s*math.cos(a-.628),z+.2*s*math.sin(a-.628)),(u+.5*s*math.cos(a),z+.5*s*math.sin(a)),(u+.2*s*math.cos(a+.628),z+.2*s*math.sin(a+.628))],d)
+    elif t=='panah':poly(f,k,[(u-.7*s,z-.06*s),(u+.3*s,z-.06*s),(u+.3*s,z+.06*s),(u-.7*s,z+.06*s)],d);poly(f,k,[(u+.25*s,z-.27*s),(u+.75*s,z),(u+.25*s,z+.27*s)],d)
+    elif t=='petir':poly(f,k,[(u-.1*s,z-.02*s),(u+.12*s,z-.02*s),(u+.25*s,z+.5*s),(u-.02*s,z+.5*s)],d);poly(f,k,[(u-.18*s,z-.55*s),(u+.28*s,z+.08*s),(u+.03*s,z+.08*s)],d+.003)
+    elif t=='silang':
+        for a in(1,-1):poly(f,k,[(u-.4*s,z-a*.4*s-.06*s),(u+.4*s,z+a*.4*s-.06*s),(u+.4*s,z+a*.4*s+.06*s),(u-.4*s,z-a*.4*s+.06*s)],d+(.004 if a>0 else 0))
+    else:
+        for r_,k_,e in((.45,k,0),(.33,'gw' if k!='gw' else 'gk',.006),(.15,'gk' if k!='gk' else 'gr',.012)):poly(f,k_,[(u+r_*s*math.cos(q*.5236),z+r_*s*(.62 if r_>.2 else 1)*math.sin(q*.5236)) for q in range(12)],d+e)
+def g_hand(f,u,w,h):
+    HN['coretan']=HN.get('coretan',0)+1;fo=C(HAND);k=C(['gk','gk','gr','gb','gw','gt','gp']);z=R(1,min(2.1,h-.6));text(f,word(),u,z,R(.5,1),k,.03,fo,.004,0,0,w,R(-.14,.2))
+    if random.random()<.5:text(f,word(TAGS+PHR),u+R(-.2,.2)*w,z-R(.5,.7),R(.28,.45),C(['gk','gr','gw','gb']),.036,C(HAND),.002,0,0,w*.8,R(-.1,.12))
+def g_throw(f,u,w,h):
+    HN['throw-up']=HN.get('throw-up',0)+1;a,b,c=C(PAL);fo=C(['bubble','bangers','knewave']);t=word([x for x in TAGS if len(x)<7]);z=R(1.35,1.7);tl=R(-.05,.09);s=R(1.4,2.1)
+    s=text(f,t,u,z,s,b,.03,fo,.16,0,.12,w,tl);text(f,t,u,z,s,a,.05,fo,.02,0,.12,None,tl);text(f,t,u-.03*s,z+.045*s,s*.97,C(['gw',a]),.06,fo,-.05,0,.12,None,tl) if 0 else None
+    if random.random()<.5:drips(f,u,w*.7,z-.3*s,b,.04,5)
+def g_piece(f,u,w,h):
+    HN['karya besar']=HN.get('karya besar',0)+1;a,b,c=C(PAL);t=word();z=1.65;s=R(1.8,2.5);bg=C([k for k in('gt','gp','go','gb','gy') if k not in(a,b)]);hh=min(h-.5,2.9)
+    n=int(w/.55)
+    for i in range(n+1):rr=R(.4,.75);x=u-w/2+rr+i*(w-2*rr)/n;poly(f,bg,[(x+rr*math.cos(q*.6283),max(.4,z+R(-.35,.35)+rr*1.25*math.sin(q*.6283))) for q in range(10)],.012+i%5*.0025)
+    f.quad(bg,u-w/2,u+w/2,.011,z-.7,z+.65);fo=C(['bangers','wet','bubble'])
+    s=text(f,t,u+.09,z-.09,s,c,.034,fo,.1,0,.15,w*.92,.03);text(f,t,u,z,s,b,.048,fo,.1,0,.15,None,.03);text(f,t,u,z,s,a,.062,fo,.01,0,.15,None,.03)
+    for _ in range(3):sym(f,u+R(-.45,.45)*w,z+C([-1,1])*R(.65,.85),R(.25,.45),C(['gw','gk','gy']),.07)
+    drips(f,u,w,z-.7,bg,.03,8);g=u+w/2-.5;text(f,word(),g,.62,.3,'gk',.07,'marker',0,0,0,.9)
+def g_roller(f,u,w,h):
+    HN['huruf roller']=HN.get('huruf roller',0)+1;text(f,word(),u,1.7,R(2,2.8),C(['gw','gk','gr','gb']),.03,'anton',.01,0,0,w)
+def g_spray(f,u,w,h):
+    HN['semprotan']=HN.get('semprotan',0)+1;text(f,word(),u,R(1.2,1.8),R(1.1,1.8),C(['gr','gk','gb','gw','gt']),.03,C(['spray','wet']),0,0,0,w,R(-.08,.12))
+def g_buff(f,u,w,h):
+    HN['cat tutupan']=HN.get('cat tutupan',0)+1
+    for i in range(random.randint(1,3)):x=u+R(-.25,.25)*w;ww=R(.25,.45)*w;z=R(.7,1.3);f.quad(C(['frame','cinder','conc','tan','mint']),x-ww/2,x+ww/2,.012+i*.005,z,z+R(.6,1.2))
+    g_hand(f,u,w*.7,h)
+def g_poster(f,u,w,h):
+    HN['poster']=HN.get('poster',0)+1;n=max(2,int(w/.75));k=C(['gw','gy','go']);t=word(['VERSUS','LIVE','FIGHT','5 VS 5','LOST DOG','WANTED'])
+    for i in range(n):
+        if random.random()<.12:continue
+        x=u-w/2+(i+.5)*w/n;z=1.5+R(-.05,.05);f.quad(k if random.random()<.8 else 'gt',x-.29,x+.29,.02,z-.42,z+.42);f.quad('gk',x-.2,x+.2,.028,z-.3,z+.08);text(f,t,x,z+.24,.2,'gr',.034,'anton',0,0,0,.5)
+def g_sym(f,u,w,h):
+    HN['simbol']=HN.get('simbol',0)+1;k=C(['gk','gr','gw','gb','gy']);[sym(f,u+(i-.5)*w*.5,R(1.2,1.8),R(.6,1),k,.03+i*.01) for i in range(random.randint(1,2))]
+def g_mural(f,u,w,h):
+    HN['mural']=HN.get('mural',0)+1;hh=min(h-.4,3.2);B0=.4
+    for i,k in enumerate(('gp','gr','go','gy')):f.quad(k,u-w/2,u+w/2,.012,B0+hh*(i/4),B0+hh*(i+1)/4)
+    rr=hh*.3;poly(f,'gw',[(u+rr*math.cos(q*.2618),B0+hh*.52+rr*math.sin(q*.2618)) for q in range(24)],.02);f.quad('gk',u-w/2,u+w/2,.028,B0,B0+hh*.16)
+    for x in(u-w*.36,u+w*.33):
+        f.quad('gk',x-.05,x+.05,.034,B0,B0+hh*.72)
+        for a in(-.5,.1,.7,1.3,1.9,2.5,3.1,3.65):poly(f,'gk',[(x-.05*math.sin(a),B0+hh*.72+.05*math.cos(a)),(x+.45*math.cos(a),B0+hh*.72+.1+.4*math.sin(a)),(x+.85*math.cos(a),B0+hh*.72-.12+.55*math.sin(a))],.036)
+    text(f,C(['EASTSIDE','VERSUS','ZONA 5']),u,B0+hh*.3,hh*.4,'gw',.05,'bangers',.02,0,.15,w*.85)
 def tag(f,u,z,size,maxw):
-    a,b=C([('gw','gb'),('gy','gr'),('gt','gk'),('gw','gp'),('go','gk'),('gw','gr'),('gt','gp')]);t=C(TAGS)
-    if random.random()<.5:
-        s=text(f,t,u,z,size,b,.03,'bangers',.045,0,.2,maxw);text(f,t,u,z,s,a,.045,'bangers',0,0,.2)
-    else:text(f,t,u,z,size,C(['gk','gr','gb','gw']),.03,'sedgwick',.006,0,0,maxw)
+    # grafiti tunggal untuk bidang kecil
+    (g_throw if maxw>2 and random.random()<.55 else C([g_hand,g_spray,g_sym]))(f,u,maxw,2.6)
+def graffiti(f,h,dens=.85,u0=.35,u1=None):
+    u=u0;end=(u1 or f.L-.35);first=True
+    while end-u>1.1:
+        left=end-u
+        if random.random()>dens and not first:u+=R(.8,2);continue
+        o=[(g_hand,(1.1,2.4),5),(g_sym,(1.1,1.8),2),(g_spray,(1.6,3.2),3),(g_buff,(2,3.2),1.5)]
+        if left>2.6:o+=[(g_throw,(2.6,4.2),5),(g_poster,(2.2,4),1.3)]
+        if left>4.2:o+=[(g_piece,(4.2,6.5),4),(g_roller,(3.2,5.5),1.6)]
+        if left>6 and h>3.4 and HN.get('mural',0)<9:o+=[(g_mural,(6,9),1.6)]
+        g,(a,b),_=random.choices(o,[q[2] for q in o])[0];w=R(a,min(b,left)) if left>a else left;g(f,u+w/2,w,h);u+=w+R(.15,.7);first=False
 SHOP=[('LIQUOR & MARKET','red','gy'),('PAWN - CASH','gw','gr'),('LUCKY LAUNDROMAT','gw','gb'),('EASTSIDE AUTO & TIRE','gw','gk'),("TITO'S TACOS",'go','gw'),('BARBER SHOP','gb','gw'),('99 CENT STORE','gy','gr'),('SMOKE SHOP','gp','gw'),('NAILS & HAIR','gt','gw'),('GUNS & AMMO','gk','gy'),('CHECK CASHING','green','gw'),('DONUTS','go','gw'),('BAIL BONDS','gr','gw'),('BOXING GYM','gk','gw'),('MOTEL 5','navy','gy'),('PHARMACY','green','gw'),('TATTOO','gk','gr'),('RECORDS & TAPES','gp','gy'),('FURNITURE','gw','gb'),('POOL HALL','green','gy'),('CARNICERIA','gr','gw'),('HARDWARE','navy','gw')]
 H=3.2
 def cap(mb,k,p,z):mb.add(k,[(*a,z) for a in p],[tuple(range(len(p)))])
@@ -162,13 +234,13 @@ def roofprops(mb,p,h,n,rot,cover=False):
 def sidewalls(E,fi,fl,clr,bars=True,skip=()):
     for i,f in enumerate(E):
         if i==fi or i in skip or f.L<3:continue
-        tg=clr[i]>1.4 and f.L>4.5 and random.random()<.75
+        tg=clr[i]>.9 and f.L>2.4 and random.random()<.88
         for q in range(1 if tg else 0,fl):
             u=.9
             while u<f.L-1.9:
                 if random.random()<.5:f.win(u,q*H+1.05,1.1,1.15,bars and q==0)
                 u+=2.7
-        if tg:tag(f,f.L*R(.4,.6),1.5,R(1.1,1.9),f.L-1)
+        if tg:graffiti(f,fl*H)
 def shopfront(f,s,h):
     b,t='','';n,bg,fg=s;u0=.25;u1=f.L-.25
     f.b(bg,u0,u1,.02,.22,2.95,3.95);text(f,n,f.L/2,3.42,.78,fg,.25,'anton',maxw=f.L-1.2)
@@ -194,22 +266,47 @@ def walkapt(mb,E,fi,p,k,fl,clr):
     for q in range(fl):
         z=q*H
         if q:
-            f.b('conc',0,f.L,0,1.4,z-.18,z);f.b('iron',0,f.L,1.33,1.38,z+1,z+1.06);f.quad('bars',0,f.L,1.35,z,z+1)
+            f.b('conc',0,f.L,0,1.4,z-.18,z);
+            u0_,u1_=f.L-5.2,f.L-.2;gp=(u1_-1.25,u1_) if q%2 else (u0_,u0_+1.25)
+            for a_,b_ in((0,gp[0]),(gp[1],f.L)):
+                if b_-a_>.05:f.b('iron',a_,b_,1.33,1.38,z+1,z+1.06);f.quad('bars',a_,b_,1.35,z,z+1)
         u=.5
         while u<f.L-3.2:f.door(u,C(['green','wood','navy','red']),.95) if q==0 else (f.b('frame',u-.08,u+1.03,0,.07,z,z+2.25),f.b(C(['green','wood','navy']),u,u+.95,.05,.1,z,z+2.15));f.win(u+1.4,z+.95,1.35,1.1,q==0);u+=3.9
     n=max(1,round(f.L/4.5))
     for i in range(n+1):u=min(f.L-.1,i*f.L/n);f.b('iron',u,u+.1,1.28,1.38,0,fl*H)
     f.b('conc',-.1,f.L+.1,0,1.5,fl*H-.05,fl*H+.15)
     if fl>1:stairs(f,f.L-5.2,f.L-.2,0,(fl-1)*H,1.45,rail=False)
+STZ=[]
+def beam(f,k,u0,z0,u1,z1,d0,d1,t):
+    if u0>u1:u0,z0,u1,z1=u1,z1,u0,z0
+    v=[(u0,d1,z0-t),(u1,d1,z1-t),(u1,d0,z1-t),(u0,d0,z0-t),(u0,d1,z0),(u1,d1,z1),(u1,d0,z1),(u0,d0,z0)]
+    q=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)];f.mb.add(k,[f.P(*p) for p in v],q,[[(v[a][0],v[a][2]) for a in w] for w in q])
 def stairs(f,u0,u1,z0,z1,d0,rail=True):
-    # tangga zigzag, tiap lantai satu anak tangga lurus
-    n=round((z1-z0)/H);w=1.15;a,b=u0+1.2,u1-1.2
+    # tangga besi utuh: rangka miring, anak tangga rapat, bordes, pagar, tiang
+    if z0==0:STZ.append((f,u0-1.6,u1+1.6,d0+4.2))
+    n=round((z1-z0)/H);w=1.2;g=.1;a,b=u0+1.25,u1-1.25;D1=d0+2*w+g;k=14;st='rust' if random.random()<.4 else 'iron'
     for i in range(n):
-        s=[(a,b),(b,a)][i%2];z=z0+i*H;dd=d0+(i%2)*(w+.1);k=12
-        for j in range(k):u=s[0]+(s[1]-s[0])*(j+.5)/k;f.b('iron',u-abs(b-a)/k/2-.03,u+abs(b-a)/k/2+.03,dd,dd+w,z+H*(j+1)/k-.07,z+H*(j+1)/k)
-        e=(b,u1) if i%2==0 else (u0,a);f.b('iron',e[0],e[1],d0 if i<n-1 or 1 else d0,d0+2*w+.1,z+H-.08,z+H)
-        for q in e:f.b('iron',q-.05,q+.05,d0+2*w,d0+2*w+.1,0,z+H+1)
-        f.b('iron',e[0],e[1],d0+2*w+.02,d0+2*w+.07,z+H+.95,z+H+1)
+        A,B_=[(a,b),(b,a)][i%2];z=z0+i*H;dd=d0+(i%2)*(w+g);sg=1 if B_>A else -1;du=(B_-A)/k;dz=H/k
+        for j in range(k):
+            u=A+du*j;zz=z+dz*(j+1);f.b(st,u,u+du*1.12,dd+.04,dd+w-.04,zz-.05,zz)
+            f.b(st,u,u+.03*sg,dd+.04,dd+w-.04,zz-dz-.01,zz-.04)
+        for d in(dd,dd+w-.06):
+            beam(f,st,A-du*.3,z+.04,B_,z+H+.02,d,d+.06,.3)
+            beam(f,st,A,z+dz+.98,B_,z+H+.98,d,d+.06,.06);beam(f,st,A,z+dz+.5,B_,z+H+.5,d+.015,d+.045,.035)
+            for j in range(0,k+1,2):u=A+du*min(j+.5,k-.2);zz=z+dz*min(j+1,k);f.b(st,u-.02,u+.02,d+.01,d+.05,zz-.05,zz+.95+dz*.4)
+        e=(b,u1) if i%2==0 else(u0,a);top=i==n-1;zt=z+H
+        f.b(st,e[0],e[1],d0,D1,zt-.1,zt);[f.b(st,e[0],e[1],d,d+.08,zt-.28,zt-.1) for d in(d0,D1-.08)]
+        out=e[1] if i%2==0 else e[0]
+        for q in e:
+            for d in(d0+.02,D1-.1):f.b(st,q-.04,q+.04,d,d+.08,0,zt-.1)
+        for hh in(.5,.98):
+            f.b(st,e[0],e[1],D1-.07,D1-.01,zt+hh-.05,zt+hh);f.b(st,out-.03,out+.03,d0,D1,zt+hh-.05,zt+hh)
+        for t in range(5):u=e[0]+(e[1]-e[0])*t/4;f.b(st,u-.02,u+.02,D1-.06,D1-.02,zt,zt+.95);v=d0+(D1-d0)*t/4;f.b(st,out-.02,out+.02,v-.02,v+.02,zt,zt+.95)
+        inn=e[0] if i%2==0 else e[1]
+        if top:
+            o=(dd-w-g) if i%2 else (dd+w+g)
+            for hh in(.5,.98):f.b(st,inn-.03,inn+.03,o,o+w,zt+hh-.05,zt+hh)
+        if i<n-1:pass
     return 'b' if n%2 else 'a'
 def house(mb,p,fi,k,clr):
     # rumah atap pelana memakai persegi panjang polygon
@@ -237,7 +334,9 @@ def house(mb,p,fi,k,clr):
         if i!=fi:
             e=E[i]
             if e.L>3:e.win(e.L*.25,1.1,1.1,1.1,random.random()<.3)
-            if e.L>7:e.win(e.L*.65,1.1,1.1,1.1);
+            if e.L>7:e.win(e.L*.65,1.1,1.1,1.1)
+            if clr.get('g',0) and e.L>5 and random.random()<.45:g_hand(e,e.L*.47,1.5,2.4)
+
 rep=dict(rumah=0,toko=0,apartemen=0,gudang=0,atap=0,latar=0);shops=SHOP[:];random.shuffle(shops);si=0
 order=list(range(len(D['b'])))
 for n in order:
@@ -252,7 +351,7 @@ for n in order:
     elif f.L>10.5 and clr[fi]>3 and random.random()<.6:kind='apt'
     elif b['ar']>130 and random.random()<.4:kind='gudang'
     if kind=='house':
-        cl=dict(front=min(clr[fi],b['rd']*.6+1.2));house(mb,p,fi,C(['siding','siding2','cream','pink','blue','ochre','mint','white']),cl);rep['rumah']+=1
+        cl=dict(front=min(clr[fi],b['rd']*.6+1.2),g=1);house(mb,p,fi,C(['siding','siding2','cream','pink','blue','ochre','mint','white']),cl);rep['rumah']+=1
     elif kind=='apt':
         fl=C([2,2,3]);shell(mb,E,p,W,fl*H,.5);walkapt(mb,E,fi,p,W,fl,clr);sidewalls(E,fi,fl,clr);roofprops(mb,p,fl*H,3,f.r);rep['apartemen']+=1
     elif kind=='gudang':
@@ -260,7 +359,7 @@ for n in order:
         for i,e in enumerate(E):
             if i!=fi and e.L>4:
                 for u in range(1,int(e.L)-1,3):e.win(u,h-1.5,1.5,.8,False,'iron')
-                if clr[i]>1.4:tag(e,e.L/2,1.5,R(1.4,2.2),e.L-1)
+                if clr[i]>.9:graffiti(e,h-1.6,.95)
         rep['gudang']+=1
     else:
         fl=2 if kind=='roof' else C([1,1,1,2]);h=fl*H+(.9 if fl==1 else 0);k=W if random.random()<.65 else C(['brick','brick2']);gaps={};skip=[]
@@ -280,7 +379,7 @@ for n in order:
         if fl>1:
             u=.8
             while u<f.L-1.7:f.win(u,H+1.05,1.1,1.3);u+=2.4
-        sidewalls(E,fi,fl,clr,skip=skip);roofprops(mb,p,h,4 if kind=='roof' else 2,f.r,kind=='roof')
+        sidewalls(E,fi,fl,clr,skip=skip);[graffiti(E[q],2.6,.6) for q in skip];roofprops(mb,p,h,4 if kind=='roof' else 2,f.r,kind=='roof')
         if b['k']=='roof':cap(mb,'conc',p,h+.03)
     nm=f"BLD_{n:03}_{kind}";obj(nm,mb.mesh(nm),'02')
 # tanah
@@ -454,12 +553,31 @@ def _(mb,f):
     f.b('dirt',-5,5,-3.5,3.5,0,.12);[tube(mb,'red',[(-4,y,0),(-3.5,0,2.6)],.05,6) for y in(-1,1)];[tube(mb,'red',[(0,y,0),(-.5,0,2.6)],.05,6) for y in(-1,1)];tube(mb,'red',[(-3.5,0,2.6),(-.5,0,2.6)],.05,6)
     for x in(-2.7,-1.3):[f.b('iron',x+a-.01,x+a+.01,-.01,.01,.55,2.6) for a in(-.22,.22)];f.b('tire',x-.27,x+.27,-.14,.14,.5,.55)
     [f.b('navy',x-.05,x+.05,y-.05,y+.05,0,2.6) for x in(2,3.4) for y in(-.7,.7)];f.b('plank',1.95,3.45,-.75,.75,1.4,1.48);mb.add('gy',[(2,-.35,1.48),(2,.35,1.48),(-.2,.35,.25),(-.2,-.35,.25)][::-1],[(0,1,2,3)]);f.b('red',1.8,3.6,-.9,.9,2.6,2.7)
+def bebas(x,y,t):
+    q={'container':3.2,'dumpster':1.1,'stall':1.6}.get(t,.6)
+    for f,a,b_,d_ in STZ:
+        dx,dy=x-f.a[0],y-f.a[1];u=dx*f.x[0]+dy*f.x[1];d=dx*f.n[0]+dy*f.n[1]-f.off
+        if a-q<u<b_+q and -1<d<d_+q:return False
+    return True
+n0=len(D['props']);D['props']=[p for p in D['props'] if bebas(p[1],p[2],p[0])];print('dibuang dekat tangga',n0-len(D['props']))
 cnt={}
 for t,x,y,r,s in D['props']:
     z=.2 if t in('pole','lamp','traffic','hydrant','busstop','news','planter','bench') or(t in('bins','trash')) else .05
     if t[:4] in('tree','weed','tabl','logs','cour','skat','picn','play') or (t[:4]=='palm'):z=.08
     cnt[t]=cnt.get(t,0)+1;o=obj(f'PRP_{t}_{cnt[t]:03}',PR[t],'04',(x,y,z),r,s)
     if t=='billboard':text(Fr(Mb(),(x,y),(x+math.cos(r),y+math.sin(r))),C(['VERSUS 5','LIVE FAST','HOP OUT','COLD BEER']),0,6.95,1.7,'gk',.16,'anton',maxw=6)
+gm=Mb()
+for t,x,y,r,s in D['props']:
+    L_={'container':(3,1.27),'barrier':(1.2,.15),'skate':(7,5.6)}.get(t)
+    if not L_:continue
+    c,sn=math.cos(r),math.sin(r);W_=lambda a,b_:(x+a*c-b_*sn,y+a*sn+b_*c)
+    for q in((W_(-L_[0],-L_[1]),W_(L_[0],-L_[1])),(W_(L_[0],L_[1]),W_(-L_[0],L_[1]))):
+        f=Fr(gm,*q)
+        if t=='container':graffiti(f,2.5,.95,.2)
+        elif t=='barrier':
+            if random.random()<.6:text(f,word([w for w in TAGS if len(w)<6]),1.2,.5,.42,C(['gk','gr','gb','gt']),.03,C(HAND),0,0,0,1.8)
+        else:f.b('cinder',0,f.L,-.3,0,0,2.9);f.b('conc',-.05,f.L+.05,-.35,.05,2.9,3);graffiti(f,2.8,1);graffiti(Fr(gm,f.P(f.L,-.3,0)[:2],f.P(0,-.3,0)[:2]),2.8,1)
+obj('GRF_Properti',gm.mesh('GRF_Properti'),'03')
 # bundaran
 mb=Mb();cyl(mb,'conc',0,0,0,.35,16.6,n=48);cyl(mb,'grass',0,0,.3,.42,15.9,n=48);cyl(mb,'conc',0,0,.3,.46,9.6,n=48);cyl(mb,'conc',0,0,.4,1.15,6,n=40);cyl(mb,'tar',0,0,1.1,1.17,5.4,n=40);cyl(mb,'conc',0,0,1.1,2.4,1.5,1.3,8);cyl(mb,'conc',0,0,2.4,2.7,1.8,n=8)
 f=Fr(mb,(0,0),(1,0));f.b('rust',-.9,.9,-.35,.35,2.7,3.1);f.b('conc',-.55,.55,-.55,.55,3.1,7.5);mb.add('conc',[(-.55,-.55,7.5),(.55,-.55,7.5),(.55,.55,7.5),(-.55,.55,7.5),(0,0,8.6)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)])
@@ -486,7 +604,7 @@ for s in D['spawn']:
         F.b(k,c-3.2,c+3.2,.0,8.5,4,4.18);[F.b('iron',c+q-.08,c+q+.08,8.2,8.36,.1,4) for q in(-3,3)]
         for q in(-3,2.9):F.b('wht',c+q,c+q+.1,1,9.5,.1,.115)
         text(F,'ABC'['ABC'.find('A')] if 0 else str(i+2),c,4.55,.8,k,.03,'anton')
-    tag(F,u-6,1.6,2,5);tag(F,u+6,1.6,2,5);obj('SPN_Garasi_'+s['t'],mb.mesh('SPN_Garasi_'+s['t']),'01')
+    graffiti(F,3,1,u-9,u-3);graffiti(F,3,1,u+3,u+9);obj('SPN_Garasi_'+s['t'],mb.mesh('SPN_Garasi_'+s['t']),'01')
     for i in range(5):
         e=bpy.data.objects.new(f"SPAWN_{s['t']}{i+1}",None);e.empty_display_type='SINGLE_ARROW';e.empty_display_size=6;q=F.P(u-8+i*4,11 if w>18 else w-3,.2);e.location=[a*ST for a in q];COL['07'].objects.link(e)
     for i in(-1,0,1):e=bpy.data.objects.new(f"CAR_{s['t']}{i+2}",None);e.empty_display_type='CUBE';e.empty_display_size=5;e.location=[a*ST for a in F.P(u+i*12,5,.8)];COL['07'].objects.link(e)
@@ -495,6 +613,7 @@ for i,(x,y) in enumerate(D['zones']):e=bpy.data.objects.new(f'ZONE_{i+1}',None);
 random.seed(3)
 for i in range(26):
     x=-230+i*18+R(-4,4);y=R(262,360);w=R(16,26);h=R(28,60) if abs(x)>70 else R(70,135);mb=Mb();f=Fr(mb,(x,y),(x+1,y));f.b('bg_'+C(['white','tan','blue','brick']),-w/2,w/2,-w/2,w/2,0,h);obj(f'BG_Menara{i:02}',mb.mesh(f'BG_Menara{i:02}'),'06')
+bpy.data.scenes.remove(TS)
 # cahaya
 W=bpy.data.worlds.new('V5_Sore');sc.world=W;W.use_nodes=True;t=W.node_tree;bg=t.nodes['Background'];bg.inputs[1].default_value=.75
 g=t.nodes.new('ShaderNodeTexCoord');z=t.nodes.new('ShaderNodeSeparateXYZ');cr=t.nodes.new('ShaderNodeValToRGB');t.links.new(g.outputs['Generated'],z.inputs[0]);t.links.new(z.outputs[2],cr.inputs[0]);t.links.new(cr.outputs[0],bg.inputs[0])
@@ -505,12 +624,12 @@ try:sc.view_settings.look='AgX - Medium High Contrast'
 except Exception:pass
 def cam(n,l,tg,ln):
     c=bpy.data.cameras.new(n);c.lens=ln;c.clip_end=6000;c.clip_start=.3;o=bpy.data.objects.new(n,c);l=Vector([a*ST for a in l]);o.location=l;o.rotation_euler=(Vector([a*ST for a in tg])-l).to_track_quat('-Z','Y').to_euler();COL['07'].objects.link(o);return o
-CAM=dict(atas=cam('Kamera_Atas',(-40,-345,215),(0,-12,0),34),jalan=cam('Kamera_Jalan',(-93,-6.5,2.4),(-40,-3,4),24),utara=cam('Kamera_Utara',(-19,104,2.4),(-24,60,4),24),gang=cam('Kamera_Gang',(-60,-103,17),(-110,-90,3),24))
+CAM=dict(atas=cam('Kamera_Atas',(-40,-345,215),(0,-12,0),34),jalan=cam('Kamera_Jalan',(-93,-6.5,2.4),(-40,-3,4),24),utara=cam('Kamera_Utara',(-19,104,2.4),(-24,60,4),24),tangga=cam('Kamera_Tangga',(0,0,3),(1,0,3),24),gang=cam('Kamera_Gang',(-60,-103,17),(-110,-90,3),24))
 sc.camera=CAM['atas'];sc.render.resolution_x=1280;sc.render.resolution_y=720
 tri=lambda m:sum(len(p.vertices)-2 for p in m.polygons)
 tt={m.name:tri(m) for m in bpy.data.meshes if m.users};tot=0;big=[]
 for o in sc.collection.all_objects:
     if o.type=='MESH':tot+=tt[o.data.name]
 big=sorted(tt.items(),key=lambda a:-a[1])[:6]
-STATS=dict(rep=rep,objek=len(sc.collection.all_objects),tri_total=tot,tri_unik=sum(tt.values()),terbesar=big,mesh=len(tt),properti=sum(cnt.values()))
+STATS=dict(grafiti=HN,rep=rep,objek=len(sc.collection.all_objects),tri_total=tot,tri_unik=sum(tt.values()),terbesar=big,mesh=len(tt),properti=sum(cnt.values()))
 print(STATS)
