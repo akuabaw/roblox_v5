@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: Warna baja carbine
+
+- Pintu selongsong, ring handguard, pelatuk, pin, dan garis rumah magazin digelapkan; sebelumnya terlalu terang dan tampak belum dicat
+- Pipa popor Carbine_A dari hampir putih jadi perak
+- Hanya ColorMap yang diganti; tekstur di dalam file GLB masih versi sebelumnya
+- Aset grup baru: 127420925527967 (Carbine_A), 135590122622009 (Carbine_B)
+
 ## 2026-12-27: Carbine bertekstur
 
 - Carbine_A dan Carbine_B di `WeaponModels` dan `PajanganSenjata` diganti versi bertekstur: tepi aus, bayangan celah, bintik polymer, variasi kilap (1024 per senjata)
