@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Bahan carbine disamakan
+
+- Carbine_A: ring handguard, undakan depan receiver, dan garis rumah magazin sekarang memakai bahan yang sama dengan badan (warna, kilap, logam)
+- Kedua carbine: tepi aus, goresan, dan bintik dikurangi supaya rel dan badan tidak belang
+- Hanya tekstur yang diganti; tekstur di dalam file GLB masih versi sebelumnya
+- Aset grup baru: 134440362042713 (warna A), 103604680100407 (kilap A), 74998416613964 (logam A), 139639180052272 (warna B)
+- Tidak dipakai lagi: 127420925527967, 135590122622009
+
 ## 2026-12-27: Warna baja carbine
 
 - Pintu selongsong, ring handguard, pelatuk, pin, dan garis rumah magazin digelapkan; sebelumnya terlalu terang dan tampak belum dicat
