@@ -4,16 +4,31 @@
 -- Di dalam SimulatePlayer: jangan yield, jangan math.random/os.clock, jangan tulis Humanoid.Health.
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
 
+local Animations = require(ReplicatedStorage.Config.Animations)
 local Rules = require(ReplicatedStorage.Config.Rules)
 local Weapons = require(ReplicatedStorage.Config.Weapons)
 
 local TAG = "Damageable" -- semua model yang bisa kena tembak: karakter dan dummy
 local EYE = Vector3.new(0, 1.5, 0)
-local FULL_TURN = 2 * math.pi
+local SHOULDER = Vector3.new(1.2, 1.5, 0) -- titik keluar peluru, sama untuk semua senjata dan avatar
+local ROLL = Rules.Player.Roll
+
+-- Sudut arah gulingan terhadap arah hadap untuk tiap klip
+local ROLL_ANGLES = { RollForward = 0, RollLeft = math.pi / 2, RollRight = -math.pi / 2, RollBack = math.pi }
+local HOLD_POSES = { "PrimaryReady", "PrimaryAim", "SecondaryReady", "SecondaryAim" }
+
+local animations: { [string]: Animation } = {}
+for name, id in Animations do
+	local animation = Instance.new("Animation")
+	animation.AnimationId = id
+	animations[name] = animation
+end
 
 type Sample = { Time: number, CFrame: CFrame }
 
@@ -24,6 +39,7 @@ Combat.Actions = {
 	FireAction = { Enum.KeyCode.MouseLeftButton },
 	AimAction = { Enum.KeyCode.MouseRightButton },
 	SprintAction = { Enum.KeyCode.LeftShift },
+	RollAction = { Enum.KeyCode.Space },
 	ReloadAction = { Enum.KeyCode.R },
 	PrimaryAction = { Enum.KeyCode.One },
 	SecondaryAction = { Enum.KeyCode.Two },
@@ -105,40 +121,54 @@ local function cast(shooter: Model, origin: Vector3, direction: Vector3, range: 
 	return origin + direction * best, hitRoot, headshot, worldPosition
 end
 
-local function fire(player: Player, character: Model, humanoid: Humanoid, root: BasePart, weapon: Weapons.Weapon, handling: Weapons.Handling)
+export type Trace = {
+	Origin: Vector3,
+	AimPoint: Vector3, -- yang ditunjuk crosshair
+	HitPoint: Vector3, -- yang benar-benar kena
+	WorldPosition: Vector3, -- titik kena tanpa menghitung target
+	TargetRoot: BasePart?,
+	Headshot: boolean,
+}
+
+-- Jalur satu peluru; dipakai simulasi untuk damage dan HUD untuk tanda terhalang.
+function Combat.Trace(character: Model, root: BasePart, camera: CFrame, range: number, rewind: number): Trace
+	-- Kamera hanya menentukan titik bidik; peluru selalu keluar dari posisi karakter yang diketahui server.
+	local look = camera.LookVector
+	local aimStart = camera.Position + look * math.max(0, (root.Position - camera.Position):Dot(look))
+	local aimPoint = cast(character, aimStart, look, range, rewind)
+
+	-- Bahu bisa masuk ke tembok saat pemain menempel di dinding; mundur ke tengah badan supaya tidak menembus
+	local center = root.Position + EYE
+	local origin = root.CFrame * SHOULDER
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = CollectionService:GetTagged(TAG)
+	params.RespectCanCollide = true
+	if workspace:Raycast(center, (origin - center) * 1.1, params) then
+		origin = center
+	end
+
+	local direction = if (aimPoint - origin).Magnitude > 1 then (aimPoint - origin).Unit else look
+	local hitPoint, targetRoot, headshot, worldPosition = cast(character, origin, direction, range, rewind)
+	return {
+		Origin = origin,
+		AimPoint = aimPoint,
+		HitPoint = hitPoint,
+		WorldPosition = worldPosition,
+		TargetRoot = targetRoot,
+		Headshot = headshot,
+	}
+end
+
+local function fire(player: Player, character: Model, root: BasePart, weapon: Weapons.Weapon, handling: Weapons.Handling)
 	local isServer = RunService:IsServer()
 	-- Client melihat musuh di masa lalu, jadi server memundurkan target sebesar ping penembak.
 	local rewind = if isServer then math.min(player:GetNetworkPing(), Rules.MaxLagCompensation) else 0
-	local rng = Random.new(math.floor(time() * 60 + 0.5) * 1000003 + player.UserId)
+	local trace = Combat.Trace(character, root, player:GetCameraState().CFrame, handling.Range, rewind)
+	local targetRoot, headshot = trace.TargetRoot, trace.Headshot
 
-	-- Kamera hanya menentukan titik bidik; peluru selalu keluar dari posisi karakter yang diketahui server.
-	local camera = player:GetCameraState().CFrame
-	local look = camera.LookVector
-	local aimStart = camera.Position + look * math.max(0, (root.Position - camera.Position):Dot(look))
-	local aimPoint = cast(character, aimStart, look, handling.Range, rewind)
-	local origin = root.Position + EYE
-	local direction = if (aimPoint - origin).Magnitude > 1 then (aimPoint - origin).Unit else look
-
-	local spread = handling.Spread
-	if humanoid.FloorMaterial == Enum.Material.Air then
-		spread += handling.SpreadAir
-	elseif (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 2 then
-		spread += handling.SpreadMoving
-	end
-	if root:GetAttribute("Aiming") then
-		spread *= Rules.Player.AimSpread
-	end
-	direction = (
-		CFrame.lookAlong(Vector3.zero, direction)
-		* CFrame.Angles(0, 0, rng:NextNumber() * FULL_TURN)
-		* CFrame.Angles(math.rad(spread) * math.sqrt(rng:NextNumber()), 0, 0)
-	).LookVector
-
-	local _, targetRoot, headshot, worldPosition = cast(character, origin, direction, handling.Range, rewind)
-	root:SetAttribute("ShotAt", worldPosition)
+	root:SetAttribute("ShotAt", trace.WorldPosition)
 	root:SetAttribute("ShotCount", root:GetAttribute("ShotCount") + 1)
 	root:SetAttribute("RecoilPitch", root:GetAttribute("RecoilPitch") + handling.RecoilVertical)
-	root:SetAttribute("RecoilYaw", root:GetAttribute("RecoilYaw") + rng:NextNumber(-1, 1) * handling.RecoilHorizontal)
 
 	if isServer and targetRoot then
 		local damage = weapon.BodyDamage * (if headshot then Rules.Player.HeadshotMultiplier else 1)
@@ -152,10 +182,30 @@ local function fire(player: Player, character: Model, humanoid: Humanoid, root: 
 end
 
 local function recoverRecoil(root: BasePart, amount: number)
-	for _, name in { "RecoilPitch", "RecoilYaw" } do
-		local value = root:GetAttribute(name) :: number
-		root:SetAttribute(name, math.sign(value) * math.max(0, math.abs(value) - amount))
+	root:SetAttribute("RecoilPitch", math.max(0, root:GetAttribute("RecoilPitch") - amount))
+end
+
+-- Track dicari ulang tiap langkah karena rollback bisa menggantinya
+local function setPlaying(animator: Animator, name: string, playing: boolean, fade: number)
+	local track = animator:GetTrackByAnimationId(Animations[name])
+	if playing and not (track and track.IsPlaying) then
+		(track or animator:LoadAnimation(animations[name])):Play(fade)
+	elseif not playing and track and track.IsPlaying then
+		track:Stop(fade)
 	end
+end
+
+local function rotateY(vector: Vector3, angle: number): Vector3
+	return CFrame.Angles(0, angle, 0) * vector
+end
+
+-- Klip roll yang paling dekat dengan arah gerak, dilihat dari arah hadap
+local function rollClip(facing: Vector3, direction: Vector3): string
+	local offset = CFrame.lookAlong(Vector3.zero, facing):VectorToObjectSpace(direction)
+	if math.abs(offset.X) > math.abs(offset.Z) + 0.05 then
+		return if offset.X > 0 then "RollRight" else "RollLeft"
+	end
+	return if offset.Z > 0 then "RollBack" else "RollForward"
 end
 
 function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
@@ -177,19 +227,15 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	local slot = root:GetAttribute("Slot") :: string -- "" = tangan kosong
 	local item = root:GetAttribute("Item") :: string
 	local reloadEndsAt = root:GetAttribute("ReloadEndsAt") :: number -- 0 = tidak reload
-
-	-- Karakter selalu menghadap arah kamera
-	local look = player:GetCameraState().CFrame.LookVector * Vector3.new(1, 0, 1)
-	if look.Magnitude > 0.01 then
-		root.CFrame = CFrame.lookAlong(root.Position, look.Unit)
-	end
+	local rollEndsAt = root:GetAttribute("RollEndsAt") :: number
+	local rolling = now < rollEndsAt
 
 	-- Heal dan vest: tekan untuk mulai, tekan lagi untuk batal
 	for name, action in { Heal = "HealAction", Vest = "VestAction" } do
 		if pressed(action) then
 			if item == name then
 				item = ""
-			elseif item == "" then
+			elseif item == "" and not rolling then
 				item = name
 				reloadEndsAt = 0
 				root:SetAttribute("ItemEndsAt", now + Rules.Items[name].UseTime)
@@ -203,14 +249,62 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 
 	-- Tekan tombol senjata yang sedang dipegang untuk menyimpannya
 	for name, action in { Primary = "PrimaryAction", Secondary = "SecondaryAction" } do
-		if pressed(action) and item == "" then
+		if pressed(action) and item == "" and not rolling then
 			slot = if slot == name then "" else name
 			reloadEndsAt = 0
 		end
 	end
 
 	local aiming = slot ~= "" and item == "" and held("AimAction")
-	humanoid.WalkSpeed = if item ~= ""
+
+	-- Karakter selalu menghadap arah kamera; saat roll badan hanya menyesuaikan sisa sudut ke klip terdekat
+	local animator = humanoid:FindFirstChildOfClass("Animator") :: Animator
+	local look = player:GetCameraState().CFrame.LookVector * Vector3.new(1, 0, 1)
+	local facing = if look.Magnitude > 0.01 then look.Unit else root.CFrame.LookVector
+	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
+	if pressed("RollAction") and aiming and grounded and now >= rollEndsAt + ROLL.Cooldown then
+		rolling = true
+		rollEndsAt = now + ROLL.Duration
+		local move = humanoid.MoveDirection * Vector3.new(1, 0, 1)
+		local direction = if move.Magnitude > 0.1 then move.Unit else facing
+		local clip = rollClip(facing, direction)
+		root:SetAttribute("RollEndsAt", rollEndsAt)
+		root:SetAttribute("RollDirection", direction)
+		root:SetAttribute("RollClip", clip)
+		setPlaying(animator, clip, true, 0.12)
+	end
+	local rollSpeed = 0
+	if rolling then
+		local progress = 1 - (rollEndsAt - now) / ROLL.Duration
+		local direction = root:GetAttribute("RollDirection") :: Vector3
+		local clip = root:GetAttribute("RollClip") :: string
+		rollSpeed = Rules.Player.AimWalkSpeed + (ROLL.Speed - Rules.Player.AimWalkSpeed) * math.sin(math.pi * progress)
+		humanoid:Move(direction) -- supaya Humanoid tidak mengerem saat pemain tidak menekan arah
+		root.AssemblyLinearVelocity = direction * rollSpeed + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+		local target = rotateY(direction, -ROLL_ANGLES[clip])
+		local blend = math.clamp(math.min(progress / 0.2, (1 - progress) / 0.3), 0, 1)
+		blend = blend * blend * (3 - 2 * blend)
+		facing = rotateY(facing, math.atan2(facing:Cross(target).Y, facing:Dot(target)) * blend)
+		if progress > 0.85 then
+			setPlaying(animator, clip, false, 0.2)
+		end
+	end
+	humanoid.AutoRotate = false -- di sini karena nilainya kembali true setelah spawn
+	root.CFrame = CFrame.lookAlong(root.Position, facing)
+
+	-- Pose pegang: siaga, atau membidik saat aim dan sebentar setelah menembak
+	local raised = aiming or now < root:GetAttribute("NextShotAt") + 0.4
+	local hold = if slot == "" then "" else slot .. (if raised then "Aim" else "Ready")
+	for _, name in HOLD_POSES do
+		setPlaying(animator, name, name == hold, 0.15)
+	end
+
+	-- Tombol lompat dipakai untuk roll selama aim
+	humanoid.JumpHeight = if aiming or rolling then 0 else StarterPlayer.CharacterJumpHeight
+
+	humanoid.WalkSpeed = if rolling
+		then rollSpeed
+		elseif item ~= ""
 		then Rules.Player.ItemWalkSpeed
 		elseif aiming then Rules.Player.AimWalkSpeed
 		elseif held("SprintAction") then Rules.Player.SprintSpeed
@@ -239,11 +333,11 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 		reloadEndsAt = now + handling.ReloadTime
 	end
 
-	if held("FireAction") and item == "" and reloadEndsAt == 0 and now >= nextShotAt then
+	if held("FireAction") and not rolling and item == "" and reloadEndsAt == 0 and now >= nextShotAt then
 		ammo -= 1
 		-- Sisa waktu antar langkah dibawa, supaya rata-rata peluru/menit tepat
 		nextShotAt = math.max(nextShotAt, now - deltaTime) + 60 / weapon.RoundsPerMinute
-		fire(player, character, humanoid, root, weapon, handling)
+		fire(player, character, root, weapon, handling)
 	elseif now >= nextShotAt then
 		recoverRecoil(root, handling.RecoilRecovery * deltaTime)
 	end
@@ -257,8 +351,8 @@ end
 -- Persiapan di server, di luar simulasi
 ----------------------------------------------------------------------
 
--- shortcut: balok placeholder yang ditempel ke root, ganti saat model dan animasi pegang senjata jadi
-local function addWeaponModel(character: Model, root: BasePart, name: string, length: number)
+-- shortcut: balok placeholder di tangan kanan, ganti saat model senjata jadi
+local function addWeaponModel(character: Model, name: string, length: number)
 	local body = Instance.new("Part")
 	body.Name = name
 	body.Size = Vector3.new(0.35, 0.5, length)
@@ -273,10 +367,13 @@ local function addWeaponModel(character: Model, root: BasePart, name: string, le
 		attachment.Position = Vector3.new(0, 0, z)
 		attachment.Parent = body
 	end
+	local hand = character:WaitForChild("RightHand") :: BasePart
+	local handGrip = hand:WaitForChild("RightGripAttachment") :: Attachment
 	local weld = Instance.new("Weld")
-	weld.Part0 = root
+	weld.Part0 = hand
 	weld.Part1 = body
-	weld.C0 = CFrame.new(1.2, 0.6, -0.8 - length / 2)
+	weld.C0 = handGrip.CFrame
+	weld.C1 = (body:FindFirstChild("Grip") :: Attachment).CFrame
 	weld.Parent = body
 	local folder = character:FindFirstChild("Weapons") or Instance.new("Folder")
 	folder.Name = "Weapons"
@@ -296,7 +393,11 @@ end
 local function onCharacterAdded(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	humanoid.AutoRotate = false
+	-- Dimuat dari awal supaya animasi pertama tidak terlambat
+	local animator = humanoid:WaitForChild("Animator") :: Animator
+	for _, animation in animations do
+		animator:LoadAnimation(animation)
+	end
 
 	local loadout = Rules.DefaultLoadout
 	local attributes: { [string]: any } = {
@@ -310,16 +411,18 @@ local function onCharacterAdded(character: Model)
 		ItemEndsAt = 0,
 		ReloadEndsAt = 0,
 		NextShotAt = 0,
+		RollEndsAt = 0,
+		RollDirection = Vector3.zAxis,
+		RollClip = "RollForward",
 		RecoilPitch = 0,
-		RecoilYaw = 0,
 		ShotCount = 0,
 		ShotAt = Vector3.zero,
 	}
 	for name, value in attributes do
 		root:SetAttribute(name, value)
 	end
-	addWeaponModel(character, root, loadout.Primary, 3)
-	addWeaponModel(character, root, loadout.Secondary, 1)
+	addWeaponModel(character, loadout.Primary, 3)
+	addWeaponModel(character, loadout.Secondary, 1)
 	character:AddTag(TAG) -- terakhir: Health dipasang di sini dan menandai karakter siap
 end
 
@@ -364,6 +467,11 @@ end
 
 function Combat.Start()
 	if not RunService:IsServer() then
+		local list: { Instance } = {}
+		for _, animation in animations do
+			table.insert(list, animation)
+		end
+		task.spawn(ContentProvider.PreloadAsync, ContentProvider, list)
 		return
 	end
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(onTargetAdded)

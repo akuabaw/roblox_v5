@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Rules = require(ReplicatedStorage.Config.Rules)
 local Weapons = require(ReplicatedStorage.Config.Weapons)
+local Combat = require(ReplicatedStorage.Simulation.Combat)
 
 local player = Players.LocalPlayer
 local context = player:WaitForChild("GameplayContext")
@@ -60,6 +61,12 @@ crosshairGui.Parent = player.PlayerGui
 local crosshair = make("Frame", "Dot", center, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(5, 5), crosshairGui)
 crosshair.BackgroundTransparency = 0
 
+-- Muncul di titik yang akan kena saat tembok menghalangi peluru sebelum sampai ke crosshair
+local blockedMark = make("TextLabel", "Blocked", center, UDim2.new(), UDim2.fromOffset(22, 22), crosshairGui)
+blockedMark.BackgroundTransparency = 1
+blockedMark.TextColor3 = Color3.fromRGB(255, 70, 70)
+blockedMark.Text = "X"
+
 -- Sentuh: tombol mengisi InputAction yang sama dengan keyboard
 local touch = make("Frame", "TouchControls", Vector2.zero, UDim2.new(), UDim2.fromScale(1, 1), gui)
 touch.BackgroundTransparency = 1
@@ -67,6 +74,7 @@ for action, spec in {
 	FireAction = { "FIRE", 0.8, 0.55, 0.2 },
 	AimAction = { "AIM", 0.68, 0.5, 0.12 },
 	SprintAction = { "RUN", 0.68, 0.35, 0.12 },
+	RollAction = { "ROLL", 0.68, 0.66, 0.12 },
 	ReloadAction = { "RELOAD", 0.93, 0.5, 0.12 },
 	HealAction = { "HEAL", 0.93, 0.2, 0.12 },
 	VestAction = { "VEST", 0.93, 0.35, 0.12 },
@@ -119,6 +127,8 @@ RunService.RenderStepped:Connect(function()
 	vestFill.Size = UDim2.fromScale(vest / Rules.Player.MaxVest, 1)
 	vestLabel.Text = `VEST {math.ceil(vest)}`
 
+	touch.RollAction.Visible = root:GetAttribute("Aiming") == true
+
 	local slot = root:GetAttribute("Slot")
 	local weapon = if slot ~= "" then Weapons[root:GetAttribute(slot)] else nil
 	ammoLabel.Visible = weapon ~= nil
@@ -138,6 +148,16 @@ RunService.RenderStepped:Connect(function()
 	progress.Visible = text ~= ""
 	progressLabel.Text = text
 	progressFill.Size = UDim2.fromScale(math.clamp(1 - remaining / duration, 0, 1), 1)
+
+	local blocked = false
+	if weapon then
+		local camera = workspace.CurrentCamera
+		local trace = Combat.Trace(character, root, camera.CFrame, (weapon.Handling :: Weapons.Handling).Range, 0)
+		blocked = (trace.AimPoint - trace.Origin).Magnitude - (trace.HitPoint - trace.Origin).Magnitude > 1
+		local point = camera:WorldToViewportPoint(trace.HitPoint)
+		blockedMark.Position = UDim2.fromOffset(point.X, point.Y)
+	end
+	blockedMark.Visible = blocked
 
 	local hit = os.clock() < hitUntil
 	crosshair.Size = if hit then UDim2.fromOffset(12, 12) else UDim2.fromOffset(5, 5)

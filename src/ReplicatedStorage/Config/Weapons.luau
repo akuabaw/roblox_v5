@@ -5,11 +5,7 @@
 export type Handling = {
 	ReloadTime: number, -- detik
 	Range: number, -- studs
-	Spread: number, -- derajat, saat diam
-	SpreadMoving: number, -- tambahan saat bergerak
-	SpreadAir: number, -- tambahan saat di udara
 	RecoilVertical: number, -- derajat per peluru
-	RecoilHorizontal: number, -- derajat per peluru, acak kiri/kanan
 	RecoilRecovery: number, -- derajat per detik setelah berhenti menembak
 }
 
@@ -34,11 +30,7 @@ local Weapons: { [string]: Weapon } = {
 		Handling = {
 			ReloadTime = 2.2,
 			Range = 600,
-			Spread = 0.5,
-			SpreadMoving = 1.5,
-			SpreadAir = 4,
 			RecoilVertical = 0.6,
-			RecoilHorizontal = 0.25,
 			RecoilRecovery = 6,
 		},
 	},
@@ -76,11 +68,7 @@ local Weapons: { [string]: Weapon } = {
 		Handling = {
 			ReloadTime = 1.5,
 			Range = 300,
-			Spread = 0.8,
-			SpreadMoving = 1,
-			SpreadAir = 4,
 			RecoilVertical = 1.2,
-			RecoilHorizontal = 0.4,
 			RecoilRecovery = 6,
 		},
 	},

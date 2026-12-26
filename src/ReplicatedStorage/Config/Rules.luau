@@ -33,7 +33,11 @@ return {
 		AimWalkSpeed = 10,
 		AimSensitivity = 0.5, -- pengali sensitivitas kamera saat aim
 		AimFieldOfView = 50, -- zoom; normal 70
-		AimSpread = 0.75, -- pengali sebaran saat aim
+		Roll = { -- hanya bisa saat aim
+			Duration = 1, -- sama dengan panjang klip animasi
+			Speed = 18, -- puncak di tengah roll; awal dan akhir sama dengan AimWalkSpeed
+			Cooldown = 0.5, -- detik setelah roll selesai
+		},
 	},
 
 	DefaultLoadout = { Primary = "AssaultRifle", Secondary = "StandardPistol" },

@@ -68,24 +68,24 @@ RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value +
 	UserInputService.MouseIconEnabled = false
 
 	local recoilPitch = math.rad(root:GetAttribute("RecoilPitch") or 0)
-	local recoilYaw = math.rad(root:GetAttribute("RecoilYaw") or 0)
 	local pivot = CFrame.new(root.Position + EYE)
-		* CFrame.fromOrientation(math.clamp(pitch + recoilPitch, -MAX_PITCH, MAX_PITCH), yaw + recoilYaw, 0)
+		* CFrame.fromOrientation(math.clamp(pitch + recoilPitch, -MAX_PITCH, MAX_PITCH), yaw, 0)
 
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { character }
 	params.RespectCanCollide = true
-	-- Efek lari: kamera mundur perlahan, lalu kembali saat berhenti
+	-- Efek lari dan roll: kamera mundur perlahan, lalu kembali saat berhenti
+	local rolling = time() < (root:GetAttribute("RollEndsAt") or 0)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
 	local sprinting = humanoid ~= nil and humanoid.WalkSpeed >= Rules.Player.SprintSpeed and speed > 1
-	sprint += ((if sprinting then 1 else 0) - sprint) * (1 - math.exp(-SPRINT_BLEND_SPEED * deltaTime))
+	sprint += ((if sprinting or rolling then 1 else 0) - sprint) * (1 - math.exp(-SPRINT_BLEND_SPEED * deltaTime))
 	local offset = pivot:VectorToWorldSpace(OFFSET + Vector3.new(0, 0, SPRINT_DISTANCE * sprint))
 	local wall = workspace:Spherecast(pivot.Position, 0.5, offset, params)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	local fieldOfView = if root:GetAttribute("Aiming") then Rules.Player.AimFieldOfView else FIELD_OF_VIEW
+	local fieldOfView = if root:GetAttribute("Aiming") and not rolling then Rules.Player.AimFieldOfView else FIELD_OF_VIEW
 	camera.FieldOfView += (fieldOfView - camera.FieldOfView) * (1 - math.exp(-ZOOM_SPEED * deltaTime))
 	camera.CFrame = pivot.Rotation + pivot.Position + (if wall then offset.Unit * wall.Distance else offset)
 end)

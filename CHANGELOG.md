@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-26: Peluru dari bahu kanan
+
+- Titik keluar peluru pindah dari tengah kepala ke bahu kanan supaya lebih dekat ke crosshair di sudut tembok
+- Tanda X merah di titik kena saat tembok menghalangi tembakan
+
+## 2026-12-26: Sebaran peluru dihapus
+
+- Peluru selalu tepat ke crosshair; recoil hanya naik, tanpa gerakan ke samping
+
+## 2026-12-26: Combat roll
+
+- Pose pegang senjata dua tangan (siaga dan membidik) untuk primary dan secondary; senjata menempel di tangan kanan
+- Roll empat arah dengan badan tetap menghadap bidikan; ID klip di `Config/Animations`, sumbernya di `ServerStorage/Animations`
+- Perbaikan: badan tidak lagi berputar ke arah jalan saat bergerak menyamping atau mundur (`AutoRotate`)
+- Roll saat aim: Spasi di PC, tombol ROLL di mobile (hanya muncul saat aim); Spasi tidak melompat selama aim
+- Kamera mundur dan zoom lepas selama roll
+
 ## 2026-12-26: Simpan senjata dan lari
 
 - Tekan 1 atau 2 lagi untuk menyimpan senjata yang dipegang

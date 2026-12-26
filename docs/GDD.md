@@ -100,6 +100,7 @@ tetap perlu reload.
 | Tembak, reload     | Klik kiri, R        | FIRE, RELOAD      |
 | Aim                | Tahan klik kanan    | Ketuk AIM         |
 | Lari               | Tahan Shift kiri    | Ketuk RUN         |
+| Roll (saat aim)    | Spasi               | ROLL              |
 
 - Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1 atau 2.
   Tekan tombol yang sama lagi untuk menyimpannya.
@@ -108,15 +109,25 @@ tetap perlu reload.
   saat aim atau memakai heal/vest.
 
 - Aim memakai zoom ringan (FOV 70 ke 50) tetap dari kamera bahu, tanpa
-  scope atau red dot. Saat aim, sebaran jadi 75%, sensitivitas kamera
-  50%, dan kecepatan jalan 10 studs/detik (angka awal).
+  scope atau red dot. Saat aim, sensitivitas kamera 50% dan
+  kecepatan jalan 10 studs/detik (angka awal).
+
+- Roll hanya bisa saat aim dan di tanah: 1 detik, sekitar 15 studs ke
+  arah gerak (ke depan jika diam), jeda 0,5 detik. Ada empat animasi
+  (depan, belakang, kiri, kanan); badan tetap menghadap bidikan. Selama aim, Spasi
+  tidak melompat. Saat roll pemain tidak bisa menembak, tetapi tetap
+  bisa kena tembak. Di mobile, tombol ROLL hanya muncul saat aim.
 
 ### Recoil
 
-- Tiap senjata punya pola: tendangan vertikal, sebaran horizontal, dan
-  kecepatan pulih.
+- Peluru tidak punya sebaran: selalu tepat ke crosshair, juga saat
+  bergerak atau lompat. Recoil hanya naik, tanpa gerakan ke samping.
 
-- Sebaran bertambah saat bergerak, lompat, atau menembak dari mobil.
+- Peluru dihitung server dari titik tetap di bahu kanan, sama untuk semua
+  senjata dan avatar; jejaknya terlihat keluar dari laras. Jika tembok
+  menghalangi sebelum titik crosshair, tanda X muncul di titik yang kena.
+
+- Tiap senjata punya tendangan naik dan kecepatan pulih sendiri.
 
 - Semua angka disimpan di satu ModuleScript config agar mudah
   di-balance.
@@ -125,10 +136,10 @@ Angka awal untuk dua senjata pertama (disetujui sebelum playtest Fase 1);
 senjata lain diisi setelah gerbang Fase 1 terasa pas. Damage tidak
 berkurang oleh jarak.
 
-| Senjata         | Reload  | Jarak     | Sebaran diam / gerak / lompat | Recoil naik / samping | Pulih     |
-|-----------------|---------|-----------|-------------------------------|-----------------------|-----------|
-| Assault Rifle   | 2,2 dtk | 600 studs | 0,5° / +1,5° / +4°            | 0,6° / 0,25°          | 6°/detik  |
-| Standard Pistol | 1,5 dtk | 300 studs | 0,8° / +1° / +4°              | 1,2° / 0,4°           | 6°/detik  |
+| Senjata         | Reload  | Jarak     | Recoil naik | Pulih    |
+|-----------------|---------|-----------|-------------|----------|
+| Assault Rifle   | 2,2 dtk | 600 studs | 0,6°        | 6°/detik |
+| Standard Pistol | 1,5 dtk | 300 studs | 1,2°        | 6°/detik |
 
 ### Mobil
 
