@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26: Skill Claude Code
+
+- Skill Roblox dan ponytail ditambahkan di `.claude/skills/` (sumber dan versi ada di `.claude/skills/README.md`)
+
 ## 2026-12-26: GDD dan aturan proyek
 
 - GDD & PRD Versus 5 ditambahkan di `docs/GDD.md` sebagai patokan pengerjaan

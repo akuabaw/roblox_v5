@@ -22,6 +22,7 @@ Game PvP 5v5 berbasis ronde di Roblox.
 
 ## Repo
 
+- `.claude/skills/` berisi skill pihak ketiga. Jika sarannya bertentangan dengan file ini atau GDD, file ini dan GDD yang menang.
 - `src/` disusun sesuai lokasi di Roblox Studio.
 - `maps/` berisi catatan properti map, bukan file place.
 - Catat setiap perubahan di `CHANGELOG.md`.
