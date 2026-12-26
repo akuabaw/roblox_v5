@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Rifle Bastion masuk ke Studio
+
+- `ReplicatedStorage.WeaponModels.Bastion`: rifle bullpup dengan rel atas panjang dan pelindung pelatuk segitiga; 12 mesh, 22.171 segitiga, panjang 3,01 stud, tekstur 2048, dua warna (abu-abu gelap dan hitam)
+- Bagian yang bisa digerakkan lewat Motor6D: `MagazineJoint`, `BoltJoint`, `ChargingHandleJoint`
+- Tanpa scope dan tanpa pisir; `Aim` berada di atas rel, perlu disetel lagi kalau scope dipasang
+- `GripRight` tidak tepat di titik nol seperti senjata lain; pakai posisi attachment-nya
+- `Workspace.PajanganSenjata`: ditambah satu contoh Bastion
+- Belum tersambung ke sistem senjata, belum ada animasi, belum diuji saat playtest
+- Aset grup baru: 122101864584410 (Bastion)
+
 ## 2026-12-27: Rifle Wraith masuk ke Studio
 
 - `ReplicatedStorage.WeaponModels.Wraith`: rifle pendek berperedam dengan scope kotak; 15 mesh, sekitar 26.500 segitiga, panjang 2,75 stud, tekstur 2048
