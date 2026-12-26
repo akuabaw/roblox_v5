@@ -5,5 +5,7 @@ Version control untuk game Roblox. Map saat ini: **Test Fire** (place ID `733273
 - `CHANGELOG.md`: laporan setiap perubahan
 - `maps/Test Fire/map.json`: catatan isi map, lighting, dan setelan pemain
 - `src/`: script Luau, disusun sesuai lokasinya di Roblox Studio
+- `maps/Test Fire/blender/`: generator kota versi Blender
+- `maps/Test Fire/roblox/`: mesh, tekstur, dan data collider yang dipakai di Studio
 
 `map.json` adalah catatan properti utama, bukan file place. File ini tidak bisa dibuka langsung di Studio.

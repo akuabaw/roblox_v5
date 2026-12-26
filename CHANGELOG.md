@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26: Map 1 Kota masuk ke Roblox Studio
+
+- Seluruh kota terpasang di `Workspace.Map1_Kota` (Visual, Properti, Kolider, Penanda)
+- Total 308 ribu triangle, turun dari 1,34 juta di versi Blender
+- Jendela, pintu, grafiti, papan toko, dan daun diganti jadi tekstur
+- 2.364 collider sederhana: gedung, tangga, pagar, atap, properti, dan batas map
+- 21 penanda: 10 spawn, 6 posisi mobil, 5 pusat zona
+- Lighting diubah ke suasana sore; Baseplate jadi tanah di luar kota; SpawnLocation dipindah ke garasi tim A
+- Papan toko pertama ditolak moderasi Roblox. Nama soal alkohol, rokok, senjata, dan sejenisnya diganti
+- Uji di Studio (PC): 13 dari 13 tangga yang dites bisa dinaiki, 60 FPS, sekitar 92 ribu triangle dan 106 draw call di satu titik uji. Belum dites di HP
+- Aset grup: mesh 125495428380828, 74711711662827, 92332949885360; tekstur 140362224622835, 126431841268595; papan 74650783175121; data 89705499099087. Tidak terpakai: 71397566411007 (data lama), 117726552894736 (papan ditolak)
+
 ## 2026-12-26: Tangga dan grafiti Map 1 dirombak
 
 - Tangga luar sekarang utuh: rangka miring, anak tangga rapat, bordes, pagar, dan tiang
