@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26: Kota tidak mengkilat dan tidak kedip lagi
+
+- Normal map dan roughness map dipasang di tembok, jalan, tanah, atap, jendela, dan pintu
+- Grafiti, papan toko, daun, dan jeruji memakai roughness saja
+- Sekitar 1.600 permukaan yang nyaris berimpit dipisahkan (bawah pintu, marka jalan, grafiti, plint, atap, dan lainnya); pemindaian ulang menemukan 0
+- Papan toko sudah tampil. Tembok kuning tua dan gedung bata latar yang sempat polos sudah diperbaiki
+- Pagar kawat lapangan basket diganti pagar jeruji karena teksturnya gagal diolah Roblox
+- `EnvironmentSpecularScale` jadi 0.35
+- Kota sekarang ada di `Workspace.City` (dipindah dari `Map1_Kota` oleh rekan tim); hanya isi `Visual` dan `Properti` yang diganti
+- Uji di Studio (PC): 60 FPS, 105-182 ribu triangle dan 118-251 draw call di dua titik uji
+- Aset grup baru: mesh 84830936828615, 89646296152041, 107951462860453; normal 103398980893968, 121386742107096; tekstur 75926402259489
+
 ## 2026-12-26: Map 1 Kota masuk ke Roblox Studio
 
 - Seluruh kota terpasang di `Workspace.Map1_Kota` (Visual, Properti, Kolider, Penanda)
