@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-26: Skala gedung, sudut tembok, dan atap
+
+- Gedung, pintu, jendela, tangga, dan papan toko 25% lebih besar (tinggi pintu sekitar 8,8 stud, tinggi lantai 12 stud); properti kecil 20% lebih besar
+- Jalan, denah, titik spawn, posisi mobil, dan pusat zona tidak berubah
+- Sudut tembok rapat lagi: 454 dari 454 sudut. Celah itu akibat perbaikan kedip sebelumnya yang ikut menggeser tembok
+- Kaki tembok dan lis atap menyambung di sudut
+- 32 rumah punya collider atap miring; kanopi toko dan teras juga
+- Grafiti dirapatkan ke tembok, dari sekitar 0,3 stud jadi sekitar 0,08 stud
+- Relief bata dan genteng dihalusin, arah genteng dibetulkan, pinggir atap jadi papan kayu
+- Uji di Studio: 8 atap bisa diinjak, 49 dari 49 tangga bisa dinaiki, 60 FPS di PC
+- Isi `Visual`, `Properti`, dan `Kolider` di `Workspace.City` diganti; `Penanda` tetap
+- Aset grup baru: 124250338929578, 134182135316868, 98943342332377 (mesh), 98626525229480 (normal), 123622754841028 (data)
+
 ## 2026-12-26: Kota tidak mengkilat dan tidak kedip lagi
 
 - Normal map dan roughness map dipasang di tembok, jalan, tanah, atap, jendela, dan pintu
