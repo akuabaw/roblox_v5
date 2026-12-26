@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Rifle Warden masuk ke Studio
+
+- `ReplicatedStorage.WeaponModels.Warden`: rifle gaya AR dengan handguard panjang bersudut, popor segitiga, dan pisir lipat; 11 mesh, 28.965 segitiga, panjang sekitar 3,25 stud, tekstur 2048
+- Bagian yang bisa digerakkan lewat Motor6D: `MagazineJoint`, `BoltJoint`, `DustCoverJoint` (engsel di bawah), `ChargingHandleJoint`
+- `Workspace.PajanganSenjata`: ditambah satu contoh Warden di atas Bastion
+- Belum tersambung ke sistem senjata, belum ada animasi, belum diuji saat playtest
+- Aset grup baru: 73618565504441 (Warden)
+
 ## 2026-12-27: Rifle Bastion masuk ke Studio
 
 - `ReplicatedStorage.WeaponModels.Bastion`: rifle bullpup dengan rel atas panjang dan pelindung pelatuk segitiga; 12 mesh, 22.171 segitiga, panjang 3,01 stud, tekstur 2048, dua warna (abu-abu gelap dan hitam)
