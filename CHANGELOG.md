@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26: Perbaikan rumah yang menghadap tembok
+
+- 3 rumah yang mukanya menghadap tembok diputar ke arah yang lebih lapang; satu di antaranya diganti dari ranch bergarasi jadi bungalow
+- Atap garasi ranch disejajarkan dengan atap utama, ujungnya tidak lagi menembus
+- Warna rumah yang berdekatan dibuat berbeda
+- Jalan setapak disambung ke teras
+- Jumlah tipe sekarang: bungalow 10, pascaperang 9, stucco Spanyol 8, ranch 5
+- Aset grup baru: 124055426596175, 104239593972002 (mesh), 93329396012615 (data)
+
 ## 2026-12-26: 32 rumah diganti gaya Los Angeles selatan
 
 - Rumah atap pelana lama diganti 4 tipe: bungalow (9), rumah pascaperang (9), stucco Spanyol (8), ranch bergarasi (6)
