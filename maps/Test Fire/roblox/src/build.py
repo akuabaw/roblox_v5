@@ -1,5 +1,6 @@
 import json,math,random,struct,sys,os
 import numpy as np
+MODE=sys.argv[1] if len(sys.argv)>1 else 'jadi';BS=1.0 if MODE=='rekam' else 1.25
 SRC=open('../kit/city.py').read();SRC=SRC[:SRC.index('# cahaya\n')].replace("bpy.data.scenes.remove(TS)",'')
 SGN=json.load(open('sign.json'));PID=json.load(open('pal.json'));Q=random.Random(77)
 OVR='''
@@ -13,27 +14,29 @@ def cbox(f,u0,u1,d0,d1,z0,z1,t='B',tilt=0.0):COLL.append((f.P((u0+u1)/2,(d0+d1)/
 def cell(f,k,u0,u1,d,z0,z1,x0,y0,x1,y1):
     e=.0015;f.mb.add(k,[f.P(u0,d,z0),f.P(u1,d,z0),f.P(u1,d,z1),f.P(u0,d,z1)],[(0,1,2,3)],[[(x0+e,1-y1+e),(x1-e,1-y1+e),(x1-e,1-y0-e),(x0+e,1-y0-e)]])
 def _win(s,u,z,w=1.2,h=1.2,bars=False,fr='frame'):
-    if fr=='iron' and w>1.9:i=(2 if Q.random()<.5 else 0)+(1 if bars else 0);x,y=(i%2)*.5,.25+(i//2)*.25;cell(s,'win',u-.05,u+w+.05,.05,z-.05,z+h+.05,x,y,x+.5,y+.25)
-    else:i=(2 if bars else 0)+(1 if Q.random()<.4 else 0);cell(s,'win',u-.1,u+w+.1,.05,z-.14,z+h+.1,i*.25,0,i*.25+.25,.25)
+    if fr=='iron' and w>1.9:i=(2 if Q.random()<.5 else 0)+(1 if bars else 0);x,y=(i%2)*.5,.25+(i//2)*.25;cell(s,'win',u-.05,u+w+.05,.03,z-.05,z+h+.05,x,y,x+.5,y+.25)
+    else:i=(2 if bars else 0)+(1 if Q.random()<.4 else 0);cell(s,'win',u-.1,u+w+.1,.03,z-.14,z+h+.1,i*.25,0,i*.25+.25,.25)
 Fr.win=_win
 DK={'green':0,'wood':1,'navy':2,'red':3,'iron':4}
-def _door(s,u,k='green',w=1):i=DK.get(k,5);cell(s,'win',u-.1,u+w+.1,.11,.05,2.4,i*.125,.75,i*.125+.125,1)
+def _door(s,u,k='green',w=1):i=DK.get(k,5);cell(s,'win',u-.1,u+w+.1,.07,.05,2.4,i*.125,.75,i*.125+.125,1)
 Fr.door=_door
 def text(f,t,u,z,size,k,d=.06,font='anton',off=0,ext=.02,shear=0,maxw=None,tilt=0):
     m=SGN.get(t)
     if not m or font!='anton':return size
     w=m[4]*size
     if maxw and w>maxw:size*=maxw/w;w=maxw
-    h=m[5]*size;cell(f,'sign',u-w/2,u+w/2,d+.03,z-h/2,z+h/2,m[0]/1024,m[1]/1024,m[2]/1024,m[3]/1024);return size
+    h=m[5]*size;cell(f,'sign',u-w/2,u+w/2,d+.012,z-h/2,z+h/2,m[0]/1024,m[1]/1024,m[2]/1024,m[3]/1024);return size
 class Dummy:
     def add(s,*a,**k):pass
 def _art(kind,o):
     def g(f,u,w,h):
         dm=Fr(Dummy(),f.a,(f.a[0]+f.x[0],f.a[1]+f.x[1]),f.off);dm.L=f.L;fl=FLAG[0];FLAG[0]=None;tx=globals()['text'];globals()['text']=lambda *a,**k:1;o(dm,u,w,h);globals()['text']=tx;FLAG[0]=fl
         c=CH(f.a);n,asp,cnt,nx,cw,ch=kind(c);i=cnt[Q.randrange(len(cnt))];H_=min(h-.35,w/asp,3.3);W_=min(w,H_*asp)
-        z0=max(.4,min(1.7-H_/2 if H_<2.4 else .42,h-H_-.1))+(Q.uniform(0,.35) if H_<1.3 else 0);x,y=(i%nx)*cw,(i//nx)*ch;cell(f,n,u-W_/2,u+W_/2,.09,z0,z0+H_,x,y,x+cw,y+ch)
+        z0=max(.4,min(1.7-H_/2 if H_<2.4 else .42,h-H_-.1))+(Q.uniform(0,.35) if H_<1.3 else 0);x,y=(i%nx)*cw,(i//nx)*ch;cell(f,n,u-W_/2,u+W_/2,.022,z0,z0+H_,x,y,x+cw,y+ch)
     return g
-def CH(a):return (min(3,max(0,int((a[0]+204)/102))),min(3,max(0,int((a[1]+204)/102))))
+SN=[1.0]
+def CH(a):
+    a=(a[0]*SN[0],a[1]*SN[0]);return (min(3,max(0,int((a[0]+204)/102))),min(3,max(0,int((a[1]+204)/102))))
 _h=lambda c,n:(c[0]*2+c[1]*3)%n
 T_=lambda i:[q for q in range(32) if q%8 in i]
 g_piece=_art(lambda c:('gfP%d'%_h(c,3),2,range(8),2,.5,.25),g_piece);g_throw=_art(lambda c:('gfT%d'%_h(c,3),2,range(8),2,.5,.25),g_throw)
@@ -91,10 +94,86 @@ i=S.index("def leafball(");j=S.index("\n",S.index("    mb.add(k,v,f)",i))
 S=S[:i]+'''def leafball(mb,x,y,z,r,n,k='leaf',s=.3):
     for a in(.2,1.25,2.3):c,s_=r*1.25*math.cos(a),r*1.25*math.sin(a);fcell(mb,[(x-c,y-s_,z-r*.8),(x+c,y+s_,z-r*.8),(x+c,y+s_,z+r),(x-c,y-s_,z+r)],.5,0,1,.5)
 '''+S[j+1:]
+
+def ff(key,v):return f"FF(n,'{key}',{v})"
+r("order=list(range(len(D['b'])))","""order=list(range(len(D['b'])))
+def FF(n,k,v):
+    q=f'{n}:{k}'
+    if MODE=='rekam':KF[q]=v
+    return KF[q]
+SN[0]=BS""")
+r("p=[tuple(a) for a in b['p']];mb=Mb()","p=[(a[0]/BS,a[1]/BS) for a in b['p']];mb=Mb()")
+r("fi=b['f'];clr=b['cl'];","fi=b['f'];clr=[c/BS for c in b['cl']];")
+r("k=C(list(WALL)+['brick','brick']);h=fl*H","k=FF(n,'k',C(list(WALL)+['brick','brick']));fl=FF(n,'fl',fl);h=fl*H")
+r("    if kind=='house':\n        cl=dict(","    W=FF(n,'W',W);kind=FF(n,'kind',kind)\n    if kind=='house':\n        cl=dict(")
+r("house(mb,p,fi,C(['siding','siding2','cream','pink','blue','ochre','mint','white']),cl)","house(mb,p,fi,"+ff('k',"C(['siding','siding2','cream','pink','blue','ochre','mint','white'])")+",cl)")
+r("min(clr[fi],b['rd']*.6+1.2)","min(clr[fi],(b['rd']*.6+1.2)/BS)")
+r("fl=C([2,2,3]);shell(","fl="+ff('fl','C([2,2,3])')+";shell(")
+r("k=C(['brick','brick2','cinder']);h=C([4.4,5.2]);","k="+ff('k',"C(['brick','brick2','cinder'])")+";h="+ff('h','C([4.4,5.2])')+";")
+r("fl=2 if kind=='roof' else C([1,1,1,2]);","fl="+ff('fl',"2 if kind=='roof' else C([1,1,1,2])")+";")
+r("k=W if random.random()<.65 else C(['brick','brick2']);gaps","k="+ff('k',"W if random.random()<.65 else C(['brick','brick2'])")+";gaps")
+r("E[i].L>6.4 and clr[i]>2.7","E[i].L*BS>6.4 and clr[i]*BS>2.7")
+r("l=min(7,e.L-.2)","l=min(7/BS+.6*(BS>1),e.L-.2)")
+r("skip.append(i)\n","skip.append(i)\n") if 0 else None
+r("gaps[i]=(u0,u0+1.2)","gaps[i]=(u0,u0+1.2/BS)")
+# setelah semua gedung: kembalikan ke skala dunia
+r("# tanah\n","""SN[0]=1.0
+COLL[:]=[((c[0]*BS,c[1]*BS,c[2]*BS),tuple(v*BS for v in s_),r_,t_,k_) for c,s_,r_,t_,k_ in COLL];SHELL[:]=[([(x*BS,y*BS) for x,y in p],h*BS) for p,h in SHELL]
+for q in range(len(STZ)):
+    f,a,b_,d_=STZ[q];f.a=(f.a[0]*BS,f.a[1]*BS);f.off*=BS;STZ[q]=(f,a*BS,b_*BS,d_*BS)
+# tanah
+""")
+if MODE!='rekam':
+    # sudut miter: kaki tembok, dinding parapet, dan lis menyambung tanpa celah
+    r("class Fr:","""def off(p,d):
+    n=len(p);o=[]
+    for i in range(n):
+        a,b,c=p[i-1],p[i],p[(i+1)%n];l1=math.dist(a,b);l2=math.dist(b,c);n1=((b[1]-a[1])/l1,-(b[0]-a[0])/l1);n2=((c[1]-b[1])/l2,-(c[0]-b[0])/l2);k=1+n1[0]*n2[0]+n1[1]*n2[1];o.append((b[0]+d*(n1[0]+n2[0])/k,b[1]+d*(n1[1]+n2[1])/k))
+    return o
+def band(mb,k,p,d0,d1,z0,z1,gaps={},bottom=False):
+    I,O=off(p,d0),off(p,d1);n=len(p)
+    for i in range(n):
+        j=(i+1)%n;L=math.dist(p[i],p[j]);ux,uy=(p[j][0]-p[i][0])/L,(p[j][1]-p[i][1])/L;nx,ny=uy,-ux;at=lambda u,d:(p[i][0]+ux*u+nx*d,p[i][1]+uy*u+ny*d)
+        sg=[(I[i],O[i],I[j],O[j],0,L,0,0)]
+        if i in gaps:a,b=gaps[i];sg=([(I[i],O[i],at(a,d0),at(a,d1),0,a,0,1)] if a>.06 else [])+([(at(b,d0),at(b,d1),I[j],O[j],b,L,1,0)] if L-b>.06 else [])
+        for i0,o0,i1,o1,u0,u1,e0,e1 in sg:
+            q=lambda a,b,ua,ub,zz0,zz1:mb.add(k,[(*a,zz0),(*b,zz0),(*b,zz1),(*a,zz1)],[(0,1,2,3)],[[(ua,zz0),(ub,zz0),(ub,zz1),(ua,zz1)]])
+            q(o0,o1,u0,u1,z0,z1)
+            if d0<0:q(i1,i0,u1,u0,z0,z1)
+            mb.add(k,[(*o0,z1),(*o1,z1),(*i1,z1),(*i0,z1)],[(0,1,2,3)],[[(u0,d1),(u1,d1),(u1,d0),(u0,d0)]])
+            if bottom and d1>0:w=(p[i] if not e0 else at(u0,0));v=(p[j] if not e1 else at(u1,0));mb.add(k,[(*o1,z0),(*o0,z0),(*w,z0),(*v,z0)],[(0,1,2,3)],[[(u1,d1),(u0,d1),(u0,0),(u1,0)]])
+            if e0:q(i0,o0,d0,d1,z0,z1)
+            if e1:q(o1,i1,d1,d0,z0,z1)
+class Fr:""")
+    i=S.index("    for i,f in enumerate(E):\n        f.quad(k,0,f.L,0,0,h);f.b('conc'");j=S.index("    cap(mb,roof,p,h+.02)",i)
+    S=S[:i]+"""    for f in E:f.quad(k,0,f.L,0,0,h)
+    band(mb,'conc',p,0,.05,0,.35);band(mb,k,p,-.24,0,h,h+par,gaps);band(mb,'frame',p,-.28,.05,h+par,h+par+.1,gaps,True)
+"""+S[j:]
+    r("    for e in E:e.quad(k,0,e.L,0,0,h);e.b('cinder',0,e.L,-.02,.05,0,.4)","    for e in E:e.quad(k,0,e.L,0,0,h)\n    band(mb,'cinder',p,0,.05,0,.4)")
+    # tangga: lebar tetap, tinggi ikut lantai
+    S=S.replace("w=1.2;g=.1;a,b=u0+1.25,u1-1.25","w=1.2/BS;g=.1/BS;a,b=u0+1.25/BS,u1-1.25/BS")
+    # atap rumah: sisi tipis dari papan, genteng sejajar bubungan, ada collider
+    i=S.index("    def slab(q):");j=S.index("\n",i)
+    S=S[:i]+"""    def slab(q,sw):
+        v=[f.P(u,d,z+dz) for dz in(0,t) for u,d,z in q];sl=lambda c:(c[1],math.hypot(c[0],c[2])*(1 if c[0]>=W/2 else -1)) if sw else (c[0],c[1]*1.1)
+        fs=[(3,2,1,0),(4,5,6,7)];mb.add('shingle',v,fs,[[sl(q[a%4]) for a in w] for w in fs]);mb.add('wood',v,[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
+        c=[sum(a[i] for a in q)/4 for i in range(3)]
+        if sw:L=[math.hypot(m+ov,rs+y),abs(q[0][1]-q[1][1])];an=math.atan2(rs+y,m+ov)*(1 if c[0]<m else -1);COLL.append((f.P(c[0],c[1],c[2]),(L[0],L[1],t*2),f.r,an,'B'))
+        else:L=[math.hypot(m+ov,rs+y),abs(q[0][0]-q[1][0])];an=math.atan2(rs+y,m+ov)*(-1 if c[1]>-m else 1);COLL.append((f.P(c[0],c[1],c[2]),(L[0],L[1],t*2),f.r-pi/2,an,'B'))"""+S[j:]
+    i=S.index("        slab([(-ov,ov,h-y),(-ov,-dep-ov");j=S.index("\n",i);S=S[:i]+S[i:j].replace("[::-1])","[::-1],True)")+";cbox(f,W*.25,W*.75,-dep,0,h,h+rs*.5)"+S[j:]
+    i=S.index("        slab([(-ov,ov,h-y),(W+ov,ov,h-y)");j=S.index("\n",i);S=S[:i]+S[i:j].replace(",-m,h+rs)])",",-m,h+rs)],False)")+";cbox(f,0,W,-dep*.75,-dep*.25,h,h+rs*.5)"+S[j:]
+    r("f.b('shingle',du-.9,du+2.1,0,pd+.2,2.55,2.7)","f.b('shingle',du-.9,du+2.1,0,pd+.2,2.55,2.7);cbox(f,du-.9,du+2.1,0,pd+.2,2.55,2.7)")
+    r(".4,f.L-.4,0,1.2,2.78,2.88)",".4,f.L-.4,0,1.2,2.78,2.88);cbox(f,.4,f.L-.4,0,1.2,2.78,2.88)")
+    # permukaan yang dulu berimpit, dibetulkan di sumbernya
+    r(".4+(i+1)*w-.25,.01,.07,.05,2.8)",".4+(i+1)*w-.25,-.02,.09,.05,2.8)");r("f.b('shutter',a,b,.0,.08,.3,2.75)","f.b('shutter',a,b,-.02,.09,.3,2.75)")
+    r("f.P(0,.08,0)[:2],f.P(1,.08,0)[:2]","f.P(0,.09,0)[:2],f.P(1,.09,0)[:2]")
+    r("u,u+.3,-.15,.15,.6,.78) for u in(-1","u,u+.3,-.175,.175,.6,.78) for u in(-1");r("f.b('wht',*a,.14,.15)","f.b('wht',*a,.13,.175)");r("f.quad('gy',-3.3,3.3,.13,","f.quad('gy',-3.3,3.3,.16,");r("6.95,1.7,'gk',.16","6.95,1.7,'gk',.19");r("n*.2-.02,n*.2+.002","n*.2-.02,n*.2+.03");r("1.1,1.17,5.4","1.1,1.2,5.4");r("x+.16,.21,.65,.98)","x+.16,.23,.65,.98)");r("x+.12,-.12,.12,0,6) for x in(-2.2","x+.12,-.12,.09,0,6) for x in(-2.2")
 open('city_rbx.py','w').write(S)
-G={'BASE':'/home/claude/mapgen/kit','SGN':SGN,'Q':Q,'__name__':'x'}
+G={'BASE':'/home/claude/mapgen/kit','SGN':SGN,'Q':Q,'__name__':'x','BS':BS,'KF':{} if MODE=='rekam' else json.load(open('kf.json')),'MODE':MODE}
 import bpy;bpy.ops.wm.read_factory_settings(use_empty=True)
-exec(compile(S,'city_rbx.py','exec'),G);print('rep',G['rep'],'graf',sum(G['HN'].values()))
+exec(compile(S,'city_rbx.py','exec'),G);
+if MODE=='rekam':json.dump(G['KF'],open('kf.json','w'));print('rekam',len(G['KF']),G['rep']);sys.exit()
+print('rep',G['rep'],'graf',sum(G['HN'].values()))
 REC,COLL,SHELL,D,PR=G['REC'],G['COLL'],G['SHELL'],G['D'],G['PR'];ST=3
 TILE=dict(cream=6.4,pink=6.4,mint=6.4,blue=6.4,ochre=6.4,white=6.4,tan=6.4,brick=3.36,brick2=3.36,cinder=3.2,siding=3.3,siding2=3.3,shingle=3,shutter=1.1,tar=6.4,conc=5,asph=16,lot=16,grass=14)
 ALPHA={'bars':.96,'fence':1.92}
@@ -135,17 +214,20 @@ def tris(pg):
     T.append(tuple(I[:3]));return T
 MESH={}
 def put(nm):return lambda g:MESH.setdefault(nm.replace('@',g),(g,[]))[1]
+KECIL='bench bins dumpster crates pallets tires boxes sofa barrel cart trash news planter busstop hydrant table barrier stall laundry logs'.split()
 INST=[];ID=lambda p:p
 for name,mb,col,loc,rot,s in REC:
     if name.startswith('PRP_'):
         t=name[4:-4]
-        if t!='weeds':INST.append((t,loc,rot,s));continue
+        if t!='weeds':INST.append((t,loc,rot,s*(1.2 if t in KECIL else 1)));continue
         c_,s_=math.cos(rot),math.sin(rot);xf=lambda p,l=loc:(l[0]+s*(p[0]*c_-p[1]*s_),l[1]+s*(p[0]*s_+p[1]*c_),l[2]+s*p[2]);ch=G['CH'](loc);nm=f'CK{ch[0]}{ch[1]}_@'
     else:
-        xf=ID;pts=[v for V,_,_ in mb.g.values() for v in V[:4]];ch=G['CH'](np.mean(pts,0)) if pts else (0,0);nm=f'CK{ch[0]}{ch[1]}_@'
+        bg_=name.startswith('BLD_') or (name.startswith('BG_') and 'Menara' not in name);bs=BS if bg_ else 1.0;xf=(lambda p,b=bs:(p[0]*b,p[1]*b,p[2]*b)) if bg_ else ID;pts=[xf(v) for V,_,_ in mb.g.values() for v in V[:4]];ch=G['CH'](np.mean(pts,0)) if pts else (0,0);nm=f'CK{ch[0]}{ch[1]}_@'
         if name.startswith('BG_'):nm='BG_@'
         if name.startswith('GND_') or name.startswith('KBL') or name=='GRF_Properti':nm=None
+    if name.startswith('PRP_'):bs=1.0
     for k,(V,F,U) in mb.g.items():
+        if nm and bs!=1.0 and not k.startswith('bg_') and k in TILE:U=[[(a*bs,b*bs) for a,b in u] for u in U]
         if nm:poly2(k,False,V,F,U,put(nm),xf)
         elif name=='GND_Dasar' or name=='GND_Aspal' or name=='GND_Trotoar' or name.startswith('GND_Taman'):poly2(k,False,V,F,U,put('GND_@'),xf)
         else:
@@ -156,7 +238,9 @@ for t in sorted(used):
 # pisahkan permukaan searah yang hampir berimpit supaya tidak kedip
 from collections import defaultdict
 from shapely.geometry import Polygon as PG
-def separate(lists,rnd=5,TH=.028,GAP=.036):
+from collections import Counter
+SISA=Counter()
+def separate(lists,rnd=5,TH=.012,GAP=.018):
     F=[]
     for g,l in lists:
         for i,(p,u) in enumerate(l):
@@ -166,7 +250,7 @@ def separate(lists,rnd=5,TH=.028,GAP=.036):
             if L<1e-7:continue
             nr/=L
             if nr[2]<-.5:continue
-            F.append([l,i,a,nr,L/2,(g,tuple((np.mean(u,0)*8).astype(int)) if g=='pal' else 0)])
+            F.append([l,i,a,nr,L/2,(g if isinstance(g,str) else g,tuple((np.mean(u,0)*8).astype(int)) if g=='pal' else 0)])
     tot=0
     for it in range(rnd):
         B=defaultdict(list);mv=0
@@ -188,8 +272,10 @@ def separate(lists,rnd=5,TH=.028,GAP=.036):
                     if abs(d)>=TH:continue
                     m=int(np.argmax(abs(A[3])));p1,p2=PG(np.delete(A[2],m,1)),PG(np.delete(C_[2],m,1))
                     if not(p1.is_valid and p2.is_valid) or p1.intersection(p2).area<.0008:continue
-                    if abs(d)<.0015:o=C_ if C_[4]<=A[4] else A;d=0
-                    else:o=C_ if d>0 else A
+                    fr=[q for q in(A,C_) if q[5][0] in('win','sign') or q[5][0][:2]=='gf']
+                    if not fr:SISA[tuple(sorted((str(A[5][0]),str(C_[5][0]))))]+=1;continue
+                    o=fr[-1];d=d if o is C_ else -d;d=max(d,0) if d>=0 else d
+                    if d<0:d=-d;o[2]=o[2]+o[3]*(2*d)
                     o[2]=o[2]+o[3]*(GAP-abs(d));o[0][o[1]]=([tuple(v) for v in o[2]],o[0][o[1]][1]);mv+=1
         tot+=mv
         if not mv:break
@@ -198,7 +284,8 @@ cl=defaultdict(list)
 for nm,(g,pg) in MESH.items():
     if nm[:2]=='CK':cl[nm[:4]].append((g,pg))
     elif nm[:3]=='PR_':cl['_'.join(nm.split('_')[:2])].append((g,pg))
-print('dipisah',{k:v for k,v in ((k,separate(l)) for k,l in cl.items()) if v[0]})
+print('digeser',{k:v for k,v in ((k,separate(l)) for k,l in cl.items()) if v[0]})
+print('sisa berimpit (tidak digeser)',SISA.most_common(12))
 # segitiga + simpul gabungan, satuan stud, sumbu Roblox (x,z,-y)
 OUT={};tot=0
 for nm,(g,pg) in MESH.items():

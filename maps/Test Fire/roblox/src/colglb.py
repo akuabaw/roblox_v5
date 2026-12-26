@@ -27,6 +27,3 @@ for i,(pre,cl,nm,p,M,sz,cyl,nq) in enumerate(N):
     nd.append(dict(name=f'{k}|{nm}|{i}',mesh=0,translation=p,rotation=quat(M),scale=[max(.05,s) for s in sz]))
 J=json.dumps(dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=list(range(len(nd))))],nodes=nd,meshes=[dict(name='kubus',primitives=[dict(attributes=dict(POSITION=0,NORMAL=1),indices=2)])],accessors=[dict(bufferView=0,componentType=5126,count=24,type='VEC3',min=[-.5]*3,max=[.5]*3),dict(bufferView=1,componentType=5126,count=24,type='VEC3'),dict(bufferView=2,componentType=5123,count=36,type='SCALAR')],bufferViews=[dict(buffer=0,byteOffset=0,byteLength=288),dict(buffer=0,byteOffset=288,byteLength=288),dict(buffer=0,byteOffset=576,byteLength=72)],buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode();J+=b' '*(-len(J)%4)
 open('out/data.glb','wb').write(struct.pack('<III',0x46546C67,2,28+len(J)+len(B))+struct.pack('<II',len(J),0x4E4F534A)+J+struct.pack('<II',len(B),0x004E4942)+B)
-from collections import Counter
-print(len(nd),Counter(n['name'][:2] for n in nd),len(J)/1e6)
-print([n for n in nd if n['name'].startswith('M')][0],nd[0])
