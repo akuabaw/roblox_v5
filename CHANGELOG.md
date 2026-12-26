@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26: Garasi tim A dan B dibangun ulang
+
+- Halaman garasi dipotong mengikuti tepi trotoar; tumpang tindih dengan jalan dan trotoar sekarang 0
+- Garasi 3 petak terbuka: rak, meja kerja, papan alat, lampu, pintu gulung, garis petak, panah keluar, noda oli
+- Tambahan: kantor kecil, tempat isi bensin, tembok keliling, lampu sorot, tiang pengaman, kontainer, properti bengkel
+- Warna tim: A biru (EASTSIDE AUTO & TIRE), B merah (HOP OUT); bentuk dan tata letak sama
+- Pola noda trotoar diperbesar supaya tidak kelihatan berulang
+- Uji: 6 petak mobil, 6 jalur keluar, dan 10 titik spawn bebas halangan (22 dari 22); 60 FPS di PC
+- Penanda spawn dan mobil tidak dipindah
+- Aset grup baru: 128503864462199, 100917663442071 (mesh), 95975740468192 (data)
+
 ## 2026-12-26: Skala gedung, sudut tembok, dan atap
 
 - Gedung, pintu, jendela, tangga, dan papan toko 25% lebih besar (tinggi pintu sekitar 8,8 stud, tinggi lantai 12 stud); properti kecil 20% lebih besar
