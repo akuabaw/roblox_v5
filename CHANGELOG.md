@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Rifle masuk ke Studio
+
+- `ReplicatedStorage.WeaponModels.Rifle`: gaya AK bersudut dengan handguard segi delapan dan popor rangka; 10 part, 17.951 segitiga, panjang 3,84 stud
+- Magazin (`MagazineJoint`) dan bolt (`BoltJoint`) tersambung lewat Motor6D; titik pasang sama dengan carbine
+- `Workspace.PajanganSenjata`: ditambah satu contoh Rifle
+- Ketiga senjata diberi `SurfaceAppearance.Color` (0,70 0,74 0,82) supaya tetap hitam saat kena matahari
+- Belum tersambung ke sistem senjata, belum ada animasi, belum diuji saat playtest
+- Aset grup baru: 138222087103484 (Rifle)
+
 ## 2026-12-27: Bahan carbine disamakan
 
 - Carbine_A: ring handguard, undakan depan receiver, dan garis rumah magazin sekarang memakai bahan yang sama dengan badan (warna, kilap, logam)
