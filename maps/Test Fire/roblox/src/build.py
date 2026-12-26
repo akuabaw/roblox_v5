@@ -168,6 +168,7 @@ class Fr:""")
     r(".4+(i+1)*w-.25,.01,.07,.05,2.8)",".4+(i+1)*w-.25,-.02,.09,.05,2.8)");r("f.b('shutter',a,b,.0,.08,.3,2.75)","f.b('shutter',a,b,-.02,.09,.3,2.75)")
     r("f.P(0,.08,0)[:2],f.P(1,.08,0)[:2]","f.P(0,.09,0)[:2],f.P(1,.09,0)[:2]")
     r("u,u+.3,-.15,.15,.6,.78) for u in(-1","u,u+.3,-.175,.175,.6,.78) for u in(-1");r("f.b('wht',*a,.14,.15)","f.b('wht',*a,.13,.175)");r("f.quad('gy',-3.3,3.3,.13,","f.quad('gy',-3.3,3.3,.16,");r("6.95,1.7,'gk',.16","6.95,1.7,'gk',.19");r("n*.2-.02,n*.2+.002","n*.2-.02,n*.2+.03");r("1.1,1.17,5.4","1.1,1.2,5.4");r("x+.16,.21,.65,.98)","x+.16,.23,.65,.98)");r("x+.12,-.12,.12,0,6) for x in(-2.2","x+.12,-.12,.09,0,6) for x in(-2.2")
+r("for s in D['spawn']:","NC0=len(COLL)\nfor s in D['spawn']:");r("# gedung pusat kota","COLL[NC0:]=[]\n# gedung pusat kota")
 open('city_rbx.py','w').write(S)
 G={'BASE':'/home/claude/mapgen/kit','SGN':SGN,'Q':Q,'__name__':'x','BS':BS,'KF':{} if MODE=='rekam' else json.load(open('kf.json')),'MODE':MODE}
 import bpy;bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -175,6 +176,8 @@ exec(compile(S,'city_rbx.py','exec'),G);
 if MODE=='rekam':json.dump(G['KF'],open('kf.json','w'));print('rekam',len(G['KF']),G['rep']);sys.exit()
 print('rep',G['rep'],'graf',sum(G['HN'].values()))
 REC,COLL,SHELL,D,PR=G['REC'],G['COLL'],G['SHELL'],G['D'],G['PR'];ST=3
+REC[:]=[q for q in REC if not q[0].startswith('SPN_')];NCOL=len(COLL);NREC=len(REC)
+exec(open('garasi.py').read())
 TILE=dict(cream=6.4,pink=6.4,mint=6.4,blue=6.4,ochre=6.4,white=6.4,tan=6.4,brick=3.36,brick2=3.36,cinder=3.2,siding=3.3,siding2=3.3,shingle=3,shutter=1.1,tar=6.4,conc=5,asph=16,lot=16,grass=14)
 ALPHA={'bars':.96,'fence':1.92}
 def grp(k,prop):
@@ -216,6 +219,7 @@ MESH={}
 def put(nm):return lambda g:MESH.setdefault(nm.replace('@',g),(g,[]))[1]
 KECIL='bench bins dumpster crates pallets tires boxes sofa barrel cart trash news planter busstop hydrant table barrier stall laundry logs'.split()
 INST=[];ID=lambda p:p
+for t,l,rt,sc in GINST:INST.append((t,l,rt,sc))
 for name,mb,col,loc,rot,s in REC:
     if name.startswith('PRP_'):
         t=name[4:-4]
@@ -223,9 +227,11 @@ for name,mb,col,loc,rot,s in REC:
         c_,s_=math.cos(rot),math.sin(rot);xf=lambda p,l=loc:(l[0]+s*(p[0]*c_-p[1]*s_),l[1]+s*(p[0]*s_+p[1]*c_),l[2]+s*p[2]);ch=G['CH'](loc);nm=f'CK{ch[0]}{ch[1]}_@'
     else:
         bg_=name.startswith('BLD_') or (name.startswith('BG_') and 'Menara' not in name);bs=BS if bg_ else 1.0;xf=(lambda p,b=bs:(p[0]*b,p[1]*b,p[2]*b)) if bg_ else ID;pts=[xf(v) for V,_,_ in mb.g.values() for v in V[:4]];ch=G['CH'](np.mean(pts,0)) if pts else (0,0);nm=f'CK{ch[0]}{ch[1]}_@'
+        if name.startswith('SPN'):nm=name+'_@'
         if name.startswith('BG_'):nm='BG_@'
         if name.startswith('GND_') or name.startswith('KBL') or name=='GRF_Properti':nm=None
     if name.startswith('PRP_'):bs=1.0
+    if name=='GND_Trotoar':mb.g={k:(V,F,[[(a*.5,b*.5) for a,b in u] for u in U]) for k,(V,F,U) in mb.g.items()}
     for k,(V,F,U) in mb.g.items():
         if nm and bs!=1.0 and not k.startswith('bg_') and k in TILE:U=[[(a*bs,b*bs) for a,b in u] for u in U]
         if nm:poly2(k,False,V,F,U,put(nm),xf)
@@ -282,7 +288,7 @@ def separate(lists,rnd=5,TH=.012,GAP=.018):
     return tot,it+1
 cl=defaultdict(list)
 for nm,(g,pg) in MESH.items():
-    if nm[:2]=='CK':cl[nm[:4]].append((g,pg))
+    if nm[:2]=='CK' or nm[:3]=='SPN':cl[nm[:4]].append((g,pg))
     elif nm[:3]=='PR_':cl['_'.join(nm.split('_')[:2])].append((g,pg))
 print('digeser',{k:v for k,v in ((k,separate(l)) for k,l in cl.items()) if v[0]})
 print('sisa berimpit (tidak digeser)',SISA.most_common(12))
@@ -330,5 +336,5 @@ for k,o in it:
     packs[-1].append((k,o));sz+=b
 for f in os.listdir('out'):os.unlink('out/'+f)
 for i,p in enumerate(packs):glb(f'out/kota_{i+1}.glb',p)
-import pickle;pickle.dump(dict(OUT=OUT,INST=INST,COLL=COLL,SHELL=SHELL,D=D),open('build.pkl','wb'));print('coll',len(COLL),'shell',len(SHELL),'n spawn obj',[o.name for o in bpy.data.objects if o.name[:5]=='SPAWN'][:3])
+import pickle;pickle.dump(dict(NCOL=NCOL,GINST=GINST,OUT=OUT,INST=INST,COLL=COLL,SHELL=SHELL,D=D),open('build.pkl','wb'));print('coll',len(COLL),'shell',len(SHELL),'n spawn obj',[o.name for o in bpy.data.objects if o.name[:5]=='SPAWN'][:3])
 pickle.dump({o.name:tuple(o.location) for o in bpy.data.objects if o.name[:4] in('SPAW','CAR_','ZONE')},open('mark.pkl','wb'))
