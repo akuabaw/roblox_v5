@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Carbine bertekstur
+
+- Carbine_A dan Carbine_B di `WeaponModels` dan `PajanganSenjata` diganti versi bertekstur: tepi aus, bayangan celah, bintik polymer, variasi kilap (1024 per senjata)
+- Warna dicocokkan dengan tampilan Blender lewat pengukuran di cahaya Test Fire
+- Poligon tersembunyi dipangkas: Carbine_A 13.272 jadi 10.020, Carbine_B 11.192 jadi 8.558 segitiga
+- Titik pasang dan `MagazineJoint` tidak berubah
+- Aset grup yang dipakai: 91253445739788 (Carbine_A), 73919883017037 (Carbine_B)
+- Tidak dipakai lagi: 137958363069682, 103119805642775, 78494147938209, 120334198963161, 100026815457572
+
 ## 2026-12-27: Dua model carbine masuk ke Studio
 
 - `ReplicatedStorage.WeaponModels`: Carbine_A (popor perak, 13.272 segitiga) dan Carbine_B (popor segitiga, 11.192 segitiga); masing-masing 13 part, panjang sekitar 3,05 stud
