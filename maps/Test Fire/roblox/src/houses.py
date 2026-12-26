@@ -33,6 +33,10 @@ def _site():
                 l,r,e=t;mv=True
             if not mv:break
         q=rc(l,r,e);done[n]=q;fr=q.distance(jl);P=lambda u,d:(a[0]+x[0]*u+nn[0]*d,a[1]+x[1]*u+nn[1]*d);ss=lambda u:next((d/10 for d in range(0,90) if jl.intersects(_Pt(*P(u,d/10)))),9);sw=min(ss(-l+(W+l+r)*i/10) for i in range(11));out[n]=dict(a=P(-l,0),b=P(W+r,0),W=(W+l+r)/BS,T=(T+e)/BS,sw=sw/BS,poly=q,ss=lambda u,ss=ss,l=l:ss(u*BS-l)/BS)
+    for n,q in {14:3,66:1,2:2}.items():
+        s=out[n];a,b_=s['a'],s['b'];L=math.dist(a,b_);x=((b_[0]-a[0])/L,(b_[1]-a[1])/L);nn=(x[1],-x[0]);T=s['T']*BS;f=lambda u,d:(a[0]+x[0]*u+nn[0]*d,a[1]+x[1]*u+nn[1]*d);a2,b2=[(f(0,0),f(L,0)),(f(L,0),f(L,-T)),(f(L,-T),f(0,-T)),(f(0,-T),f(0,0))][q];W2=math.dist(a2,b2);x2=((b2[0]-a2[0])/W2,(b2[1]-a2[1])/W2);n2=(x2[1],-x2[0])
+        ss=lambda u,a2=a2,x2=x2,n2=n2:next((d/10 for d in range(0,90) if jl.intersects(_Pt(a2[0]+x2[0]*u*BS+n2[0]*d/10,a2[1]+x2[1]*u*BS+n2[1]*d/10))),9)/BS
+        s.update(a=a2,b=b2,W=W2/BS,T=(L if q%2 else T)/BS,ss=ss,sw=min(ss(W2/BS*i/10) for i in range(11)))
     return out
 SITE=_site() if MODE!='rekam' else {}
 HC=dict(jen1=(0,0,256,256),jen2=(256,0,512,256),jen3=(512,0,768,256),jen4=(768,0,1024,256),leb1=(0,256,512,512),leb2=(512,256,1024,512),gar1=(0,512,512,768),gar2=(512,512,1024,768),pin1=(0,768,128,1024),pin2=(128,768,256,1024),pin3=(256,768,384,1024),pin4=(384,768,512,1024),vent=(512,768,640,896),ac=(640,768,768,896))
@@ -161,8 +165,13 @@ def atapan(o,u,d,z,r):
     # cerobong pipa dan parabola
     o.b('chrome',u-.07,u+.07,d-.07,d+.07,z-.5,z+.45)
     if r.random()<.6:o.b('iron',u+.8,u+.86,d,d+.06,z-.5,z+.5);cyl(o.mb,'gw',*o.f.P(u+.83,d+.12,0)[:2],z+.35,z+.42,.32,.3,8)
+TIPE=json.load(open('/home/claude/mapgen/rbx/tipe.json'));WARNA={}
+def pilih(l,r):
+    me=SITE[n]['poly'];dk=[WARNA[m] for m in WARNA if SITE[m]['poly'].distance(me)<26];c=r.choice(l);l2=[k for k in l if k not in dk]
+    if c in dk and l2:c=random.Random(n).choice(l2)
+    WARNA[n]=c;return c
 def bungalow(o,W,T,pd,Y,r):
-    B_=T-Y-pd;k=r.choice(['sdb','sdy','sdw','siding','siding2']);kk=r.choice(['brick','brick','cinder','brick2']);rf=r.choice(['shingle','shg']);tr='wood' if k in('sdw','sdy') and r.random()<.6 else 'frame';fl=.34;h=2.95;f0=-Y;f1=f0-pd;bk=-T;fg=W<=B_*1.5 and W<8.6
+    B_=T-Y-pd;k=pilih(['sdb','sdy','sdw','siding','siding2'],r);kk=r.choice(['brick','brick','cinder','brick2']);rf=r.choice(['shingle','shg']);tr='wood' if k in('sdw','sdy') and r.random()<.6 else 'frame';fl=.34;h=2.95;f0=-Y;f1=f0-pd;bk=-T;fg=W<=B_*1.5 and W<8.6
     body(o,k,0,W,bk,f1,h,kk);pw=W if W<5.6 else max(3.8,W*r.uniform(.5,.62));mir=r.random()<.5;p0=0 if mir else W-pw;p1=p0+pw
     if fg:zr=gable(o,rf,0,W,bk,f1,h,min(2.3,.44*W/2),'d',.6,.5,k,tr,tails=True)
     else:zr=gable(o,rf,0,W,bk,f1,h,min(2.0,.42*B_/2),'u',.6,.45,k,tr,tails=True)
@@ -191,9 +200,9 @@ def bungalow(o,W,T,pd,Y,r):
     if pw>4.2:
         x=(p0+.64+g0)/2 if g0-p0>p1-g1 else (g1+p1-.64)/2
         if pd>1.5:HINST.append((r.choice(['sofa','bench','sofa']),o,x,f1+.55,fl,pi))
-    return dict(jalan=(g0,g1),mobil=None,k=k)
+    return dict(jalan=(g0,g1),mobil=None,k=k,undak=True)
 def spanyol(o,W,T,pd,Y,r):
-    B_=T-Y-pd;k=r.choice(['cream','pink','ochre','white','tan']);h=2.95;pr=.55;f0=-Y;f1=f0-pd;bk=-T;tr='wood';mir=r.random()<.5
+    B_=T-Y-pd;k=pilih(['cream','pink','ochre','white','tan'],r);h=2.95;pr=.55;f0=-Y;f1=f0-pd;bk=-T;tr='wood';mir=r.random()<.5
     p=body(o,k,0,W,bk,f1,h,k);pw=min(3.1,W*.45);p0=.0 if mir else W-pw;p1=p0+pw
     band(o.mb,k,p,-.22,0,h,h+pr);band(o.mb,'tile',p,-.27,.07,h+pr,h+pr+.13,{},True);cap(o.mb,'tar',p,h+.02)
     for e in edges(o.mb,p):cbox(e,0,e.L,-.22,.05,h,h+pr+.1)
@@ -219,19 +228,19 @@ def spanyol(o,W,T,pd,Y,r):
     for i in range(3):F.b('rust',m-.42+i*.36,m-.3+i*.36,0,.22,h-.02+.06,h+.18)
     sisi(o,W,bk,f1,h,r)
     q=min(1.2,W*.2);o.b('shutter',W/2-.6,W/2+.6,(bk+f1)/2-.45,(bk+f1)/2+.45,h+.12,h+.95,col=True);o.b('iron',W/2-.4,W/2+.4,(bk+f1)/2-.3,(bk+f1)/2+.3,h+.95,h+1.0);atapan(o,W*.25,bk+B_*.3,h+.5,r)
-    c=(p0+p1)/2;return dict(jalan=(c-.65,c+.65),mobil=None,k=k)
+    c=(p0+p1)/2;return dict(jalan=(c-.65,c+.65),mobil=None,k=k,undak=False)
 def ranch(o,W,T,pd,Y,r):
-    B_=T-Y-pd;k=r.choice(['tan','white','mint','blue','siding','sdy','cream']);k2=r.choice(['brick','brick2','cinder','brick']);rf=r.choice(['shg','shingle','shg']);h=2.75;f0=-Y;f1=f0-pd;bk=-T;gw=min(4.2,max(3.5,W*.36));mir=r.random()<.5;g0=0 if mir else W-gw;g1=g0+gw;a,b=(g1,W) if mir else (0,g0)
+    B_=T-Y-pd;k=pilih(['tan','white','mint','blue','siding','sdy','cream'],r);k2=r.choice(['brick','brick2','cinder','brick']);rf=r.choice(['shg','shingle','shg']);h=2.75;f0=-Y;f1=f0-pd;bk=-T;gw=min(4.2,max(3.5,W*.36));mir=r.random()<.5;g0=0 if mir else W-gw;g1=g0+gw;a,b=(g1,W) if mir else (0,g0)
     body(o,k,0,W,bk,f1,h,k2);sl=.34;zr=hip(o,rf,0,W,bk,f0-.35,h,sl,.5)
     # sayap garasi
     p=[o.f.P(u,d,0)[:2] for u,d in((g0,f0),(g1,f0),(g1,f1-.2),(g0,f1-.2))]
     for i,e in enumerate(edges(o.mb,p)):
         if i!=2:e.quad(k,0,e.L,0,0,h)
     band(o.mb,k2,p,0,.05,0,.4);o.col(g0,g1,f1,f0,0,h)
-    ris=.42*gw/2;gable(o.at(0,0),rf,g0,g1,f1-min(B_*.4,2.2),f0,h+.12,ris,'d',.6,.5,k,'frame',ends=(0,1));FG=o.at(0,f0)
-    FG.face(k,[(g0,0,h),(g1,0,h),(g1,0,h+.12),(g0,0,h+.12)],(0,1,0));w=gw-.9;c=(g0+g1)/2;FG.cell(r.choice(['gar1','gar1','gar2']),c-w/2,c+w/2,.06,.02,2.3)
+    zg=h+.22;ris=sl*gw/2;gable(o.at(0,0),rf,g0,g1,max(bk+gw/2+.7,bk+B_*.3),f0,zg,ris,'d',.56,.5,k,'frame',ends=(0,1));FG=o.at(0,f0)
+    FG.face(k,[(g0,0,h),(g1,0,h),(g1,0,zg),(g0,0,zg)],(0,1,0));w=gw-.9;c=(g0+g1)/2;FG.cell(r.choice(['gar1','gar1','gar2']),c-w/2,c+w/2,.06,.02,2.3)
     for q in((c-w/2-.14,c-w/2,.0,2.44),(c+w/2,c+w/2+.14,0,2.44),(c-w/2,c+w/2,2.3,2.44)):FG.b('frame',q[0],q[1],0,.09,q[2],q[3])
-    FG.cell('vent',c-.35,c+.35,.03,h+.32,h+.32+.6);FG.b('warm',c+w/2+.2,c+w/2+.32,.02,.18,1.9,2.15)
+    FG.cell('vent',c-.3,c+.3,.03,zg+.08,zg+.46);FG.b('warm',c+w/2+.2,c+w/2+.32,.02,.18,1.9,2.15)
     # teras rendah di bawah atap, tiang besi/kayu, pinggang bata
     o.b('conc',a,b,f1,f0-.1,0,.16,col=True);n=max(1,round((b-a)/2.8));F=o.at(0,f1)
     for i in range(n+1):
@@ -245,9 +254,9 @@ def ranch(o,W,T,pd,Y,r):
             if e0-.2<x and x+.34<e1+.3:F.b(r.choice(['navy','green']) if 0 else 'green' if k in('white','cream','sdy') else 'wood',x,x+.34,.02,.09,1.04,2.39)
     elif e1-e0>=1.1:win(F,(e0+e1)/2-.55,1.04,1.1,1.3,'jen3',d=.08)
     sisi(o,W,bk,f1,h,r);atapan(o,W*.5,(bk+f1)/2-.5,zr-.3,r)
-    return dict(jalan=(du-.1,du+1.2),mobil=(c-w/2 if 0 else g0+.35,g1-.35),k=k)
+    return dict(jalan=(du-.1,du+1.2),mobil=(c-w/2 if 0 else g0+.35,g1-.35),k=k,undak=False)
 def pondok(o,W,T,pd,Y,r):
-    B_=T-Y-pd;k=r.choice(['mint','pink','blue','white','cream','ochre']);rf=r.choice(['shingle','shg']);h=2.85;f0=-Y;f1=f0-pd;bk=-T;st=r.choice(['green','navy','red','green']);mir=r.random()<.5;F=o.at(0,f1)
+    B_=T-Y-pd;k=pilih(['mint','pink','blue','white','cream','ochre'],r);rf=r.choice(['shingle','shg']);h=2.85;f0=-Y;f1=f0-pd;bk=-T;st=r.choice(['green','navy','red','green']);mir=r.random()<.5;F=o.at(0,f1)
     body(o,k,0,W,bk,f1,h,'cinder');zr=hip(o,rf,0,W,bk,f1,h,.42,.5);pw=2.5;p0=.35 if mir else W-pw-.35;p1=p0+pw
     if W<5.2:p0=(W-pw)*(.12 if mir else .88);p1=p0+pw
     # teras kecil beratap pelana, tiang besi tempa
@@ -269,19 +278,19 @@ def pondok(o,W,T,pd,Y,r):
         u0,u1=u-.15,u+w+.15;n=max(4,int((u1-u0)/.3));shed(F,'gw',u0,u1,.02,2.62,.85,2.18,'gw',False,.05);sl=(2.18-2.62)/.83
         for i in range(0,n,2):x0=u0+(u1-u0)*i/n;x1=u0+(u1-u0)*(i+1)/n;F.face(st,[(x0,.02,2.69),(x1,.02,2.69),(x1,.86,2.245),(x0,.86,2.245)],(0,.5,1));F.b(st,x0,x1,.85,.88,2.0,2.24)
     sisi(o,W,bk,f1,h,r);atapan(o,W*.4,(bk+f1)/2+.3,zr-.35,r)
-    return dict(jalan=(c-.6,c+.6),mobil=None,k=k)
+    return dict(jalan=(c-.6,c+.6),mobil=None,k=k,undak=True)
 def _lot(o,W,T,Y,sw,info,r,n,ss):
     # halaman: rumput kering, jalan setapak, jalur mobil, pagar depan
-    q=min(sw,1.25);j0,j1=info['jalan'];mo=info['mobil'];oj=min(min(ss(j0),ss(j1)),1.6)-.03;om=min(min(ss(mo[0]),ss(mo[1])),1.6)-.03 if mo else 0
+    q=min(sw,1.25);j0,j1=info['jalan'];mo=info['mobil'];oj=min(min(ss(j0),ss(j1)),1.6)-.03;om=min(min(ss(mo[0]),ss(mo[1])),1.6)-.03 if mo else 0;ml=.4 if info['undak'] else -.02
     if Y<1.0:
         if mo:o.b('conc',mo[0],mo[1],-Y+.02,om,0,.12/BS)
-        o.b('conc',j0,j1,-Y+.4,oj,0,.12/BS);return
+        o.b('conc',j0,j1,-Y+ml,oj,0,.12/BS);return
     fr=min(q-.2,.3);cut=sorted([(j0,j1)]+([mo] if mo else []));u=0;G_=[]
     for a,b in cut+[(W,W)]:
         if a-u>.15:G_.append((u,a))
         u=max(u,b)
     for a,b in G_:o.b('grass',a,b,-Y+.0,fr,0,.13/BS) if 0 else o.face('grass',[(a,-Y,.14/BS),(b,-Y,.14/BS),(b,fr,.14/BS),(a,fr,.14/BS)],(0,0,1))
-    o.b('conc',j0,j1,-Y+.4,oj,0,.16/BS)
+    o.b('conc',j0,j1,-Y+ml,oj,0,.16/BS)
     if mo:o.b('conc',mo[0],mo[1],-Y+.02,om,0,.16/BS)
     if Y<1.0:return
     jn=r.choice(['besi','besi','stuko','kayu','hijau']);k=info['k'] if info['k'] in('cream','pink','ochre','white','tan','mint','blue') else 'cinder';H_=1.05
@@ -330,7 +339,7 @@ def house(mb,p,fi,k,clr):
     if W>=8.2:C_=['ranch','ranch','bungalow','spanyol','pondok']
     elif W>=5.4:C_=['bungalow','spanyol','pondok','bungalow']
     else:C_=['bungalow','pondok']
-    m=min(HREP.get(c,0) for c in C_);t=r.choice([c for c in C_ if HREP.get(c,0)<=m+1]);HREP[t]=HREP.get(t,0)+1
+    m=min(HREP.get(c,0) for c in C_);t=r.choice([c for c in C_ if HREP.get(c,0)<=m+1]);t=TIPE[str(n)];HREP[t]=HREP.get(t,0)+1
     pd=1.65 if T>5.6 else 1.3
     if t=='ranch':pd=1.5 if T>5.6 else 1.2
     if t=='pondok':pd=1.25
