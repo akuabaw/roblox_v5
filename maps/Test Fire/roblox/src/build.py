@@ -169,6 +169,7 @@ class Fr:""")
     r("f.P(0,.08,0)[:2],f.P(1,.08,0)[:2]","f.P(0,.09,0)[:2],f.P(1,.09,0)[:2]")
     r("u,u+.3,-.15,.15,.6,.78) for u in(-1","u,u+.3,-.175,.175,.6,.78) for u in(-1");r("f.b('wht',*a,.14,.15)","f.b('wht',*a,.13,.175)");r("f.quad('gy',-3.3,3.3,.13,","f.quad('gy',-3.3,3.3,.16,");r("6.95,1.7,'gk',.16","6.95,1.7,'gk',.19");r("n*.2-.02,n*.2+.002","n*.2-.02,n*.2+.03");r("1.1,1.17,5.4","1.1,1.2,5.4");r("x+.16,.21,.65,.98)","x+.16,.23,.65,.98)");r("x+.12,-.12,.12,0,6) for x in(-2.2","x+.12,-.12,.09,0,6) for x in(-2.2")
 r("for s in D['spawn']:","NC0=len(COLL)\nfor s in D['spawn']:");r("# gedung pusat kota","COLL[NC0:]=[]\n# gedung pusat kota")
+r('\nrep=dict(rumah',"\nimport pickle,json\nexec(compile(open('/home/claude/mapgen/rbx/houses.py').read(),'houses.py','exec'))\nrep=dict(rumah")
 open('city_rbx.py','w').write(S)
 G={'BASE':'/home/claude/mapgen/kit','SGN':SGN,'Q':Q,'__name__':'x','BS':BS,'KF':{} if MODE=='rekam' else json.load(open('kf.json')),'MODE':MODE}
 import bpy;bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -178,10 +179,10 @@ print('rep',G['rep'],'graf',sum(G['HN'].values()))
 REC,COLL,SHELL,D,PR=G['REC'],G['COLL'],G['SHELL'],G['D'],G['PR'];ST=3
 REC[:]=[q for q in REC if not q[0].startswith('SPN_')];NCOL=len(COLL);NREC=len(REC)
 exec(open('garasi.py').read())
-TILE=dict(cream=6.4,pink=6.4,mint=6.4,blue=6.4,ochre=6.4,white=6.4,tan=6.4,brick=3.36,brick2=3.36,cinder=3.2,siding=3.3,siding2=3.3,shingle=3,shutter=1.1,tar=6.4,conc=5,asph=16,lot=16,grass=14)
+TILE=dict(cream=6.4,pink=6.4,mint=6.4,blue=6.4,ochre=6.4,white=6.4,tan=6.4,brick=3.36,brick2=3.36,cinder=3.2,siding=3.3,siding2=3.3,shingle=3,shg=2.6,tile=2.4,sdb=3.3,sdy=3.3,sdw=3.3,shutter=1.1,tar=6.4,conc=5,asph=16,lot=16,grass=14)
 ALPHA={'bars':.96,'fence':1.92}
 def grp(k,prop):
-    if k[:2] in('gf',) or k in('win','sign','fol'):return k,None
+    if k[:2] in('gf',) or k in('win','sign','fol','hs'):return k,None
     if k in ALPHA:return k,ALPHA[k]
     if k.startswith('bg_'):return k,(10.4,12.8)
     if k in TILE and not prop:return k,TILE[k]
@@ -220,7 +221,14 @@ def put(nm):return lambda g:MESH.setdefault(nm.replace('@',g),(g,[]))[1]
 KECIL='bench bins dumpster crates pallets tires boxes sofa barrel cart trash news planter busstop hydrant table barrier stall laundry logs'.split()
 INST=[];ID=lambda p:p
 for t,l,rt,sc in GINST:INST.append((t,l,rt,sc))
+from shapely.geometry import Point as _PP
+import shapely.ops as _so
+HA=_so.unary_union([q[5]['poly'] for q in G['HAREA']]);HP_=[]
+for t,o,u,d,z,rt in G['HINST']:x,y,_=o.f.P(u,d,0);HP_.append((t,(x*BS,y*BS,z*BS),o.f.r+rt,1.0 if t[:4] in('palm','tree') else 1.1))
+PINDAH=0
+print('tipe rumah',G['HREP'])
 for name,mb,col,loc,rot,s in REC:
+    if name.startswith('PRP_') and HA.buffer(.9 if name[4:-4]!='weeds' else .2).contains(_PP(loc[0],loc[1])):PINDAH+=name[4:-4]!='weeds';continue
     if name.startswith('PRP_'):
         t=name[4:-4]
         if t!='weeds':INST.append((t,loc,rot,s*(1.2 if t in KECIL else 1)));continue
@@ -238,6 +246,7 @@ for name,mb,col,loc,rot,s in REC:
         elif name=='GND_Dasar' or name=='GND_Aspal' or name=='GND_Trotoar' or name.startswith('GND_Taman'):poly2(k,False,V,F,U,put('GND_@'),xf)
         else:
             for f,u in zip(F,U):ch=G['CH'](V[f[0]]);poly2(k,False,V,[f],[u],put(f'CK{ch[0]}{ch[1]}_@'),xf)
+INST+=HP_;print('properti lama di tapak rumah',PINDAH,'baru',len(HP_))
 used={t for t,*_ in INST}
 for t in sorted(used):
     for k,(V,F,U) in PR[t].g.items():poly2(k,True,V,F,U,put(f'PR_{t}_@'),ID)
@@ -278,7 +287,7 @@ def separate(lists,rnd=5,TH=.012,GAP=.018):
                     if abs(d)>=TH:continue
                     m=int(np.argmax(abs(A[3])));p1,p2=PG(np.delete(A[2],m,1)),PG(np.delete(C_[2],m,1))
                     if not(p1.is_valid and p2.is_valid) or p1.intersection(p2).area<.0008:continue
-                    fr=[q for q in(A,C_) if q[5][0] in('win','sign') or q[5][0][:2]=='gf']
+                    fr=[q for q in(A,C_) if q[5][0] in('win','sign','hs') or q[5][0][:2]=='gf']
                     if not fr:SISA[tuple(sorted((str(A[5][0]),str(C_[5][0]))))]+=1;continue
                     o=fr[-1];d=d if o is C_ else -d;d=max(d,0) if d>=0 else d
                     if d<0:d=-d;o[2]=o[2]+o[3]*(2*d)
@@ -336,5 +345,5 @@ for k,o in it:
     packs[-1].append((k,o));sz+=b
 for f in os.listdir('out'):os.unlink('out/'+f)
 for i,p in enumerate(packs):glb(f'out/kota_{i+1}.glb',p)
-import pickle;pickle.dump(dict(NCOL=NCOL,GINST=GINST,OUT=OUT,INST=INST,COLL=COLL,SHELL=SHELL,D=D),open('build.pkl','wb'));print('coll',len(COLL),'shell',len(SHELL),'n spawn obj',[o.name for o in bpy.data.objects if o.name[:5]=='SPAWN'][:3])
+import pickle;pickle.dump(dict(NCOL=NCOL,GINST=GINST,OUT=OUT,INST=INST,COLL=COLL,SHELL=SHELL,D=D,HAREA=[(q[0],q[1],q[2],q[3],q[4],q[5]['a'],q[5]['b']) for q in G['HAREA']]),open('build.pkl','wb'));print('coll',len(COLL),'shell',len(SHELL),'n spawn obj',[o.name for o in bpy.data.objects if o.name[:5]=='SPAWN'][:3])
 pickle.dump({o.name:tuple(o.location) for o in bpy.data.objects if o.name[:4] in('SPAW','CAR_','ZONE')},open('mark.pkl','wb'))
