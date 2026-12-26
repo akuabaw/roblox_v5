@@ -14,7 +14,7 @@ def garasi(sp):
     def bc(k,u0,u1,d0,d1,z0,z1):b_(k,u0,u1,d0,d1,z0,z1);col(u0,u1,d0,d1,z0,z1)
     def pr(t,u,d,rot=0,s=1,z=.1):p=F.P(u,d,z);GINST.append((t,p,F.r+rot,s))
     def poly(k,pts,z):
-        q=[F.P(u,d,z) for u,d in pts];mb.add(k,q,[tuple(range(len(q)))])
+        q=[F.P(u,d,z) for u,d in pts];ar=sum(q[i-1][0]*q[i][1]-q[i][0]*q[i-1][1] for i in range(len(q)));q=q if ar>0 else q[::-1];mb.add(k,q,[tuple(range(len(q)))])
     # halaman: dipotong persis di tepi trotoar
     P0=_P([F.P(u,d,0)[:2] for u,d in((0,-.3),(L,-.3),(L,24),(0,24))]).difference(_jalan);P0=max(getattr(P0,'geoms',[P0]),key=lambda g:g.area if g.distance(_Pt(F.P(c,3,0)[:2]))<4 else 0)
     print('halaman',sp['t'],round(P0.area),'m2, tumpang tindih jalan/trotoar',round(P0.intersection(_jalan).area,3))
@@ -33,7 +33,7 @@ def garasi(sp):
         e=min(dmax(u+.17),12)-.6;bc('cinder',u,u+.35,0,e,0,2.6);b_('conc',u-.05,u+.4,0,e+.05,2.6,2.72)
     # bangunan garasi 3 petak (pusat petak = titik mobil)
     U0,U1=c-18.5,c+18.5;DP=8.4;HB=4.5;HT=6.1
-    poly('conc',[(U0,.0),(U1,.0),(U1,DP+.5),(U0,DP+.5)][::1],.1)
+    poly('conc',[(U0,.0),(U1,.0),(U1,DP+.5),(U0,DP+.5)],.115)
     for u in(U0,U1-.45):bc('brick',u,u+.45,0,DP,0,HB)
     b_('cream',U0+.45,U1-.45,0,.05,1.5,HB);b_(tim,U0+.45,U1-.45,0,.12,1.32,1.5);b_('cinder',U0+.45,U1-.45,0,.095,.1,1.32)
     for u in(c-6,c+6):bc('brick',u-.35,u+.35,DP-.75,DP,0,HB);bc('cinder',u-.12,u+.12,.05,2.6,0,2.4);b_(tim,u-.37,u+.37,DP-.77,DP+.02,1.32,1.5)
@@ -50,9 +50,9 @@ def garasi(sp):
         b_(tim,m-.75+(8.05*0),m+.75,DP+.06,DP+.13,HB-.02,HB+1.0) if i else None
         text(F,str(i+2),m if i else m,HB+.17,.42 if not i else .85,'gw',DP+.13 if i else DP+.06)
         # garis petak, panah keluar, noda oli
-        for g in(m-3.1,m+3.0):poly('yel',[(g,.9),(g+.12,.9),(g+.12,DP+.3),(g,DP+.3)],.125)
-        for g in(1.4,3.4,5.4):poly('wht',[(m-.9,g+DP+.2),(m,g+DP+1.1),(m+.9,g+DP+.2),(m+.9,g+DP+.5),(m,g+DP+1.4),(m-.9,g+DP+.5)][::1],.105) if g+DP+1.6<dmax(m) else None
-        for ou,od,rr in((m-.6,3.2,.55),(m+.5,5.6,.38)):poly('tire',[(ou+rr*(1+.2*math.sin(3*t_))*math.cos(t_),od+rr*(1+.15*math.cos(2*t_))*math.sin(t_)) for t_ in[k_*math.tau/12 for k_ in range(12)]],.112)
+        for g in(m-3.1,m+3.0):poly('yel',[(g,.9),(g+.12,.9),(g+.12,DP+.3),(g,DP+.3)],.145)
+        for g in(1.4,3.4,5.4):poly('wht',[(m-.9,g+DP+.2),(m,g+DP+1.1),(m+.9,g+DP+.2),(m+.9,g+DP+.5),(m,g+DP+1.4),(m-.9,g+DP+.5)][::1],.115) if g+DP+1.6<dmax(m) else None
+        for ou,od,rr in((m-.6,3.2,.55),(m+.5,5.6,.38)):poly('tire',[(ou+rr*(1+.2*math.sin(3*t_))*math.cos(t_),od+rr*(1+.15*math.cos(2*t_))*math.sin(t_)) for t_ in[k_*math.tau/12 for k_ in range(12)]],.14)
         # rak alat, meja kerja, lampu
         bc('wood',m-4.9,m-2.3,.08,.85,.95,1.05);b_('iron',m-4.85,m-4.75,.1,.8,.1,.95);b_('iron',m-2.45,m-2.35,.1,.8,.1,.95);b_('red' if i else 'navy',m-4.1,m-3.3,.2,.7,1.05,1.45);b_('iron',m-3.05,m-2.65,.3,.6,1.05,1.3)
         b_('plank',m-4.9,m-2.3,.05,.12,1.65,2.75)
