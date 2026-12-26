@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Rifle Wraith masuk ke Studio
+
+- `ReplicatedStorage.WeaponModels.Wraith`: rifle pendek berperedam dengan scope kotak; 15 mesh, sekitar 26.500 segitiga, panjang 2,75 stud, tekstur 2048
+- Bagian yang bisa digerakkan lewat Motor6D: `MagazineJoint`, `BoltJoint`, `DustCoverJoint` (pintu selongsong, engsel di bawah), `ChargingHandleJoint`
+- `ScopeGlass` (kaca transparan) dan `ScopeReticle` (titik bidik merah) jadi part terpisah; `Aim` tepat di garis titik bidik
+- `Workspace.PajanganSenjata`: ditambah satu contoh Wraith
+- Belum tersambung ke sistem senjata, belum ada animasi, belum diuji saat playtest
+- Aset grup yang dipakai: 115734475898324 (Wraith)
+- Tidak dipakai lagi: 129486425919733 (unggahan pertama, arah normal handguard salah)
+
 ## 2026-12-27: Rifle masuk ke Studio
 
 - `ReplicatedStorage.WeaponModels.Rifle`: gaya AK bersudut dengan handguard segi delapan dan popor rangka; 10 part, 17.951 segitiga, panjang 3,84 stud
