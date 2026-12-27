@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Mobil Taktis menggantikan Mobil Kota
+
+- `Workspace.MobilTaktis`: hitam doff, lebih tinggi, ban segala medan, bemper besi, bull bar dengan lampu sorot, rak atap berisi kotak perlengkapan dan bar LED, pelindung samping, jeruji jendela belakang
+- 11.922 segitiga termasuk empat roda; tekstur 2048 dipakai bersama
+- `BodyCollider` dan `HoodCollider` menahan peluru sampai garis jendela; jendela masih tembus
+- Script `Kemudi` sama, radius roda 1,2
+- `MobilKota` dipindah ke `ServerStorage`
+- Aset grup: 127162316875656
+
 ## 2026-12-27: Lampu depan dan bemper Mobil Kota
 
 - Lampu depan baru: rumah gelap, satu proyektor, satu reflektor, garis DRL tipis, sein kecil di sudut
