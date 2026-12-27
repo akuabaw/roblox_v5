@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Pistol Talon
+
+- Senjata baru `WeaponModels.Talon` dan contohnya di `PajanganSenjata`; pistol dengan red dot, panjang sekitar 0,92 stud
+- 2.036 segitiga, 7 mesh, terbesar Frame 948; detail kecil di normal map (tekstur 2048)
+- `Optic`, `ScopeGlass`, dan `ScopeReticle` menempel di `Slide`, jadi ikut mundur
+- Motor6D: `SlideJoint` (mundur 0,145 stud, atribut `Travel`), `MagazineJoint`, `TriggerJoint`
+- Titik pasang: Muzzle, GripRight, GripLeft, MagazinePoint, Eject, Aim (sejajar titik merah)
+- Aset grup: 112698611160856
+- Belum tersambung ke sistem senjata
+
 ## 2026-12-27: Pistol Viper
 
 - Senjata baru `WeaponModels.Viper` dan contohnya di `PajanganSenjata`; panjang sekitar 1 stud
