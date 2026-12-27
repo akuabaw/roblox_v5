@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: Bodi Pico jadi kotak
+
+- Bodi `MobilPico` dibuat ulang: samping rata, sudut dan garis bodi tegas, atap datar, lampu kotak
+- 10.606 segitiga termasuk roda (sebelumnya 11.910); roda dan script kemudi tidak berubah
+- `RoofCollider` dilebarkan mengikuti atap baru
+- Aset grup baru: 101507113405596 (menggantikan 107152209968032)
+
 ## 2026-12-27: Mobil Pico
 
 - Mobil kota 2 pintu desain sendiri di `Workspace.MobilPico`, sekitar 10 x 6 x 6 stud, 2 kursi
