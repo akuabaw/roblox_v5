@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: Bagian belakang Cobra dirombak
+
+- Balok belakang, pembidik belakang, tuas pengaman, dan buntut rangka disesuaikan dengan foto referensi
+- 3.020 segitiga, terbesar tetap Frame 932; titik `Aim` ikut digeser
+- Aset grup baru: 108537790265182 (menggantikan 95697498694771)
+
 ## 2026-12-27: Pistol Cobra
 
 - Senjata baru `WeaponModels.Cobra` dan contohnya di `PajanganSenjata`; pistol abu-biru dan perunggu dengan senter, panjang sekitar 1,15 stud
