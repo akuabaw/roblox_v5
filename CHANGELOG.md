@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Mobil Sedan sport taktis
+
+- `Workspace.MobilSedan`: rancangan sendiri, sekeluarga dengan `MobilSport`; hidung rendah, bagasi dengan sayap, lampu belakang menyambung, kisi kaca belakang, spakbor berbaut, bar depan, rak, dan bar LED
+- 10.736 segitiga termasuk empat roda; tekstur 2048 dipakai bersama
+- Empat pintu terpisah: `EngselFR`, `EngselFL`, `EngselRR`, `EngselRL`
+- Empat kursi: `DriverSeat`, `PassengerSeat`, `RearSeatR`, `RearSeatL`; atribut `TurunZ` menentukan titik turun
+- Script `Kemudi` disesuaikan untuk empat pintu
+- Aset grup: 112305113493716
+
 ## 2026-12-27: Mobil Sport menggantikan Mobil Taktis
 
 - `Workspace.MobilSport`: bodi bersudut, hidung rendah, atap ceper, kaca depan rebah, lampu tipis, splitter, diffuser, dan spoiler; tetap hitam doff dengan spakbor berbaut, bar depan, rak, dan bar LED
