@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Pistol Viper
+
+- Senjata baru `WeaponModels.Viper` dan contohnya di `PajanganSenjata`; panjang sekitar 1 stud
+- 1.768 segitiga, 7 mesh, terbesar Frame 936; detail kecil di normal map (tekstur 2048)
+- Motor6D: `SlideJoint` (mundur 0,145 stud, atribut `Travel`), `MagazineJoint`, `TriggerJoint`
+- Titik pasang: Muzzle, GripRight, GripLeft, MagazinePoint, Eject, Aim
+- Aset grup: 129440530687312
+- Belum tersambung ke sistem senjata
+
 ## 2026-12-27: Bastion diganti versi ringan
 
 - `WeaponModels.Bastion` dan contohnya di `PajanganSenjata`: 22.171 jadi 4.279 segitiga; semua mesh di bawah 1.000 (terbesar Body 956)
