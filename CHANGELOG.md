@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: Jendela dan atap Mobil Kota
+
+- Jendela samping jadi satu garis kaca dengan sudut belakang melengkung; tiang tengah hitam mengilap
+- Tambahan: list logam di bawah jendela, dudukan spion hitam, alur atap, antena sirip
+- Spoiler dibuat ulang supaya menyatu dengan atap; kaca lebih gelap
+- 11.830 segitiga; aset grup baru: 97101116866294 (menggantikan 76794995631962)
+
 ## 2026-12-27: Mobil Kota menggantikan Pico
 
 - `Workspace.MobilKota`: hatchback 3 pintu desain sendiri dengan gaya realistis, sekitar 7 x 5,5 x 11,7 stud
