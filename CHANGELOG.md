@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Mobil Sport menggantikan Mobil Taktis
+
+- `Workspace.MobilSport`: bodi bersudut, hidung rendah, atap ceper, kaca depan rebah, lampu tipis, splitter, diffuser, dan spoiler; tetap hitam doff dengan spakbor berbaut, bar depan, rak, dan bar LED
+- 9.804 segitiga termasuk empat roda; tekstur 2048 dipakai bersama
+- Pintu, kursi, suspensi, dan script `Kemudi` sama; `KecepatanMaks` naik dari 60 ke 75
+- Rangka tabrak dan kursi diturunkan mengikuti atap baru
+- `MobilTaktis` dipindah ke `ServerStorage`
+- Aset grup: 87092402412051
+
 ## 2026-12-27: Pintu Mobil Taktis bisa dibuka, kaca bening
 
 - Pintu kanan dan kiri jadi mesh terpisah (`DoorR*`, `DoorL*`): bodi, kaca, spion, dan panel dalam ikut berayun
