@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Wraith diganti versi ringan
+
+- `WeaponModels.Wraith` dan contohnya di `PajanganSenjata`: 26.543 jadi 4.462 segitiga; semua mesh di bawah 1.000 (terbesar Handguard 900)
+- Scope tetap tembus; `ScopeGlass`, `ScopeReticle`, dan titik `Aim` tidak berubah. Slot handguard sekarang gambar di tekstur, tidak bolong
+- Detail lain dipindah ke normal map (tekstur 2048); titik pasang dan keempat Motor6D tidak berubah; bayangan dari 8 mesh besar
+- Aset grup baru: 107948925696066 (Wraith ringan)
+- Versi detail 115734475898324 hanya masih dipakai untuk mesh kaca dan titik bidik; file-nya tetap ada di `senjata/wraith/Wraith.glb`
+
 ## 2026-12-27: AK diganti versi ringan
 
 - `WeaponModels.Rifle` dan contohnya di `PajanganSenjata.AK`: 17.951 jadi 3.786 segitiga; semua mesh di bawah 1.000 (terbesar Handguard 880)
