@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: Lampu depan dan bemper Mobil Kota
+
+- Lampu depan baru: rumah gelap, satu proyektor, satu reflektor, garis DRL tipis, sein kecil di sudut
+- Gril, lubang bemper, dan rumah lampu kabut sekarang benar-benar masuk ke bodi; jaring sarang lebah di bawah
+- Tambahan: sensor parkir, tutup kait derek, lipatan bemper; garis kap dihaluskan
+- 11.464 segitiga; aset grup baru: 124118563771049 (menggantikan 97101116866294)
+
 ## 2026-12-27: Jendela dan atap Mobil Kota
 
 - Jendela samping jadi satu garis kaca dengan sudut belakang melengkung; tiang tengah hitam mengilap
