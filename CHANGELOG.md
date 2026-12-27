@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: Senjata diperbesar lagi
+
+- Menggantikan ukuran 1,08 di entri bawah: semua senjata dan pajangan sekarang 1,25 kali ukuran awal; Rifle 1,15 karena modelnya sudah paling panjang
+- Panjang: Rifle 4,41; Carbine_B 3,84; Carbine_A 3,80; Bastion 3,76; Warden 3,45; Wraith 3,43; Fang 1,57; Cobra 1,44; Raptor 1,33; Viper 1,24; Talon 1,15
+- Atribut `Travel` di sendi pistol mengikuti
+
 ## 2026-12-27: Semua senjata diperbesar 8%
 
 - Menggantikan ukuran senjata di entri bawah: semua model di `WeaponModels` dan `PajanganSenjata` sekarang 1,08 kali ukuran awal, sama dengan kenaikan badan pemain dari 5,56 ke 6,0 studs
