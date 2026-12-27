@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: AK diganti versi ringan
+
+- `WeaponModels.Rifle` dan contohnya di `PajanganSenjata.AK`: 17.951 jadi 3.786 segitiga; semua mesh di bawah 1.000 (terbesar Handguard 880)
+- Slot samping handguard tetap tembus; detail lain dipindah ke normal map (tekstur 2048)
+- Ukuran, titik pasang, `MagazineJoint`, dan `BoltJoint` tidak berubah; bayangan hanya dari 6 mesh besar
+- Aset grup baru: 107567006996294 (AK ringan)
+- Versi detail 138222087103484 tidak dipakai lagi di game; file-nya tetap ada di `senjata/rifle/Rifle.glb`
+
 ## 2026-12-27: Warden diganti versi ringan
 
 - `WeaponModels.Warden` dan contohnya di `PajanganSenjata`: 28.965 jadi 2.783 segitiga; Handguard 8.149 jadi 942, semua mesh di bawah 1.000
