@@ -11,25 +11,52 @@ local OFFSET = Vector3.new(2.5, 1, 9)
 local EYE = Vector3.new(0, 1.5, 0)
 local MAX_PITCH = math.rad(75)
 local FIELD_OF_VIEW = 70
-local ZOOM_SPEED = 15
+local ZOOM_SPEED = 9
 local SPRINT_DISTANCE = 4 -- studs kamera mundur saat lari
 local SPRINT_BLEND_SPEED = 6
+local CAR_OFFSET = Vector3.new(0, 2.5, 16) -- kamera di belakang mobil saat duduk
+local FADE_FROM, FADE_TO = 5, 2.5 -- jarak kamera saat badan sendiri mulai memudar dan hilang penuh
 local MOUSE_RADIANS = 0.0063 -- per piksel; Delta sudah memuat sensitivitas dari menu Roblox
 local TOUCH_RADIANS = 0.007
 
 local player = Players.LocalPlayer
 local yaw, pitch = 0, 0
+local lastRecoil = 0 -- derajat recoil yang sudah masuk ke pitch
+local climb = 0 -- radian recoil yang belum kembali; tarikan pemain ke bawah menguranginya
+local BURST_GAP = 0.4 -- detik; peluru yang lebih rapat dari ini satu rentetan (Raptor 0,33)
+local origin = 0 -- pitch sebelum peluru pertama rentetan ini
+local lastShotAt = 0
 local lastCharacter: Model? = nil
 local lookTouch: InputObject? = nil
 local sprint = 0 -- 0 = jalan, 1 = lari penuh
+local faded = false
+
+-- Badan sendiri memudar saat kamera terdorong tembok. LocalTransparencyModifier tidak direplikasi,
+-- jadi pemain lain tetap melihat badan ini utuh.
+local function fadeCharacter(character: Model, distance: number)
+	local amount = math.clamp((FADE_FROM - distance) / (FADE_FROM - FADE_TO), 0, 1)
+	if amount == 0 and not faded then
+		return
+	end
+	faded = amount > 0
+	for _, item in character:GetDescendants() do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			item.LocalTransparencyModifier = amount
+		end
+	end
+end
 
 local function turn(delta: Vector3, scale: number)
+	if player:GetAttribute("MenuOpen") then
+		return
+	end
 	local root = lastCharacter and lastCharacter:FindFirstChild("HumanoidRootPart")
 	if root and root:GetAttribute("Aiming") then
 		scale *= Rules.Player.AimSensitivity
 	end
 	yaw -= delta.X * scale
 	pitch = math.clamp(pitch - delta.Y * scale, -MAX_PITCH, MAX_PITCH)
+	climb = math.max(0, climb - math.max(0, delta.Y * scale))
 end
 
 -- Sentuhan di sisi kanan layar menggeser kamera, termasuk yang mulai dari tombol tembak.
@@ -63,29 +90,51 @@ RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value +
 		-- Baru spawn: hadap ke pusat map (0, 0)
 		lastCharacter = character
 		yaw, pitch = math.atan2(root.Position.X, root.Position.Z), 0
+		lastRecoil = 0
+		climb = 0
 	end
-	UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-	UserInputService.MouseIconEnabled = false
+	local menuOpen = player:GetAttribute("MenuOpen") == true -- menu butuh kursor bebas
+	UserInputService.MouseBehavior = if menuOpen then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
+	UserInputService.MouseIconEnabled = menuOpen
 
-	local recoilPitch = math.rad(root:GetAttribute("RecoilPitch") or 0)
+	-- Recoil menggeser bidikan ke atas, lalu kembali ke titik awal setelah berhenti menembak.
+	-- Yang sudah ditarik turun oleh pemain tidak dikembalikan lagi, jadi bidikan tidak pernah lewat ke bawah titik awal.
+	local recoil = root:GetAttribute("RecoilPitch") or 0
+	local raisedPitch = math.clamp(pitch + math.rad(recoil - lastRecoil), -MAX_PITCH, MAX_PITCH)
+	if recoil > lastRecoil and climb < math.rad(0.1) and os.clock() - lastShotAt > BURST_GAP then
+		origin = pitch
+	end
+	climb = math.clamp(climb + raisedPitch - pitch, 0, math.max(0, raisedPitch - origin))
+	pitch = raisedPitch
+	if recoil > lastRecoil then
+		lastShotAt = os.clock()
+	elseif os.clock() - lastShotAt > Rules.Player.RecoilRecovery.Delay then
+		local back = climb * (1 - math.exp(-Rules.Player.RecoilRecovery.Speed * deltaTime))
+		pitch -= back
+		climb -= back
+	end
+	lastRecoil = recoil
 	local pivot = CFrame.new(root.Position + EYE)
-		* CFrame.fromOrientation(math.clamp(pitch + recoilPitch, -MAX_PITCH, MAX_PITCH), yaw, 0)
+		* CFrame.fromOrientation(pitch, yaw, 0)
 
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { character }
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	params.FilterDescendantsInstances = if seat then { character, seat.Parent } else { character }
 	params.RespectCanCollide = true
 	-- Efek lari dan roll: kamera mundur perlahan, lalu kembali saat berhenti
 	local rolling = time() < (root:GetAttribute("RollEndsAt") or 0)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-	local sprinting = humanoid ~= nil and humanoid.WalkSpeed >= Rules.Player.SprintSpeed and speed > 1
+	local sprinting = humanoid ~= nil and humanoid.WalkSpeed >= Rules.Player.TiredSprintSpeed and speed > 1
 	sprint += ((if sprinting or rolling then 1 else 0) - sprint) * (1 - math.exp(-SPRINT_BLEND_SPEED * deltaTime))
-	local offset = pivot:VectorToWorldSpace(OFFSET + Vector3.new(0, 0, SPRINT_DISTANCE * sprint))
+	local offset = pivot:VectorToWorldSpace(if seat then CAR_OFFSET else OFFSET + Vector3.new(0, 0, SPRINT_DISTANCE * sprint))
 	local wall = workspace:Spherecast(pivot.Position, 0.5, offset, params)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	local fieldOfView = if root:GetAttribute("Aiming") and not rolling then Rules.Player.AimFieldOfView else FIELD_OF_VIEW
 	camera.FieldOfView += (fieldOfView - camera.FieldOfView) * (1 - math.exp(-ZOOM_SPEED * deltaTime))
-	camera.CFrame = pivot.Rotation + pivot.Position + (if wall then offset.Unit * wall.Distance else offset)
+	local distance = if wall then wall.Distance else offset.Magnitude
+	camera.CFrame = pivot.Rotation + pivot.Position + offset.Unit * distance
+	fadeCharacter(character, distance)
 end)

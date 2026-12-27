@@ -27,12 +27,21 @@ return {
 		MaxHealth = 100,
 		MaxVest = 100,
 		HeadshotMultiplier = 2.5,
-		WalkSpeed = 16,
+		WalkSpeed = 12,
 		SprintSpeed = 24,
+		TiredSprintSpeed = 20, -- lari saat energi habis
+		Energy = { DrainTime = 6, RefillTime = 5, RefillDelay = 1 }, -- detik: penuh sampai habis, kosong sampai penuh, jeda setelah berhenti lari
 		ItemWalkSpeed = 8, -- saat memakai heal atau vest
-		AimWalkSpeed = 10,
+		AimWalkSpeed = 8,
+		CrouchWalkSpeed = 6, -- juga saat aim atau memakai item sambil jongkok
+		StopDeceleration = { Sprint = 36, Walk = 20, Aim = 60 }, -- studs/detik² setelah tombol arah dilepas: dari lari ke jalan, dari jalan sampai diam, dan saat aim; makin kecil makin jauh
+		Acceleration = 60, -- studs/detik²: mulai bergerak, dan berganti antara jalan, lari, dan aim
+		JumpHeight = 4.5, -- studs; bawaan Roblox 7,2
 		AimSensitivity = 0.5, -- pengali sensitivitas kamera saat aim
 		AimFieldOfView = 50, -- zoom; normal 70
+		TurnSpeed = 12, -- radian/detik badan berputar ke arah gerak
+		AimTurnSpeed = 14, -- radian/detik badan berputar ke arah bidikan saat aim atau menembak
+		RecoilRecovery = { Delay = 0.15, Speed = 9 }, -- detik setelah peluru terakhir, lalu laju bidikan kembali ke titik awal
 		Roll = { -- hanya bisa saat aim
 			Duration = 1, -- sama dengan panjang klip animasi
 			Speed = 18, -- puncak di tengah roll; awal dan akhir sama dengan AimWalkSpeed
@@ -40,7 +49,7 @@ return {
 		},
 	},
 
-	DefaultLoadout = { Primary = "AssaultRifle", Secondary = "StandardPistol" },
+	DefaultLoadout = { Primary = "Bastion", Secondary = "Viper", Melee = "Fang" },
 	MaxLagCompensation = 0.3, -- detik; batas mundur posisi target saat validasi tembakan
 
 	-- Stok tanpa batas. Tidak batal saat ditembak.

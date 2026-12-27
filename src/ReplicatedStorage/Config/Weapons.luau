@@ -1,12 +1,11 @@
 --!strict
 -- Statistik senjata (GDD: Senjata). Semua angka adalah titik awal untuk playtest.
--- Handling baru diisi untuk senjata yang sudah dikerjakan; Recoil adalah acuan untuk mengisi sisanya.
+-- Key sama dengan nama model di ReplicatedStorage.WeaponModels.
 
 export type Handling = {
 	ReloadTime: number, -- detik
 	Range: number, -- studs
 	RecoilVertical: number, -- derajat per peluru
-	RecoilRecovery: number, -- derajat per detik setelah berhenti menembak
 }
 
 export type Weapon = {
@@ -16,50 +15,68 @@ export type Weapon = {
 	RoundsPerMinute: number,
 	MagazineSize: number,
 	Recoil: "Low" | "LowMedium" | "Medium" | "High",
-	Handling: Handling?,
+	Handling: Handling,
+	LongBarrel: boolean?, -- saat lari larasnya condong ke depan, karena kalau menggantung menembus lantai
 }
 
 local Weapons: { [string]: Weapon } = {
-	AssaultRifle = {
-		DisplayName = "Assault Rifle",
+	Rifle = {
+		DisplayName = "Rifle",
+		LongBarrel = true,
+		Slot = "Primary",
+		BodyDamage = 32,
+		RoundsPerMinute = 530,
+		MagazineSize = 30,
+		Recoil = "High",
+		Handling = {
+			ReloadTime = 2.4,
+			Range = 600,
+			RecoilVertical = 0.9,
+		},
+	},
+	Wraith = {
+		DisplayName = "Wraith",
+		Slot = "Primary",
+		BodyDamage = 21,
+		RoundsPerMinute = 600,
+		MagazineSize = 30,
+		Recoil = "Low",
+		Handling = {
+			ReloadTime = 1.9,
+			Range = 400,
+			RecoilVertical = 0.35,
+		},
+	},
+	Bastion = {
+		DisplayName = "Bastion",
 		Slot = "Primary",
 		BodyDamage = 28,
 		RoundsPerMinute = 600,
 		MagazineSize = 30,
 		Recoil = "Medium",
 		Handling = {
-			ReloadTime = 2.2,
+			ReloadTime = 2.5,
 			Range = 600,
-			RecoilVertical = 0.6,
-			RecoilRecovery = 6,
+			RecoilVertical = 0.55,
 		},
 	},
-	SMG = {
-		DisplayName = "SMG",
-		Slot = "Primary",
-		BodyDamage = 21,
-		RoundsPerMinute = 850,
-		MagazineSize = 30,
-		Recoil = "Low",
-	},
-	Carbine = {
-		DisplayName = "Carbine",
-		Slot = "Primary",
-		BodyDamage = 25,
-		RoundsPerMinute = 700,
-		MagazineSize = 30,
-		Recoil = "LowMedium",
-	},
-	HeavyRifle = {
-		DisplayName = "Heavy Rifle",
+	Warden = {
+		DisplayName = "Warden",
+		LongBarrel = true,
 		Slot = "Primary",
 		BodyDamage = 36,
 		RoundsPerMinute = 450,
 		MagazineSize = 25,
 		Recoil = "High",
+		Handling = {
+			ReloadTime = 2.5,
+			Range = 700,
+			RecoilVertical = 1,
+		},
 	},
-	StandardPistol = {
-		DisplayName = "Standard Pistol",
+
+	Viper = {
+		DisplayName = "Viper",
 		Slot = "Secondary",
 		BodyDamage = 24,
 		RoundsPerMinute = 350,
@@ -69,32 +86,46 @@ local Weapons: { [string]: Weapon } = {
 			ReloadTime = 1.5,
 			Range = 300,
 			RecoilVertical = 1.2,
-			RecoilRecovery = 6,
 		},
 	},
-	CombatPistol = {
-		DisplayName = "Combat Pistol",
+	Talon = {
+		DisplayName = "Talon",
 		Slot = "Secondary",
 		BodyDamage = 28,
 		RoundsPerMinute = 300,
 		MagazineSize = 12,
 		Recoil = "Medium",
+		Handling = {
+			ReloadTime = 1.6,
+			Range = 300,
+			RecoilVertical = 1.6,
+		},
 	},
-	HeavyPistol = {
-		DisplayName = "Heavy Pistol",
+	Raptor = {
+		DisplayName = "Raptor",
 		Slot = "Secondary",
 		BodyDamage = 45,
 		RoundsPerMinute = 180,
 		MagazineSize = 7,
 		Recoil = "High",
+		Handling = {
+			ReloadTime = 1.9,
+			Range = 350,
+			RecoilVertical = 3,
+		},
 	},
-	MachinePistol = {
-		DisplayName = "Machine Pistol",
+	Cobra = {
+		DisplayName = "Cobra",
 		Slot = "Secondary",
 		BodyDamage = 16,
 		RoundsPerMinute = 900,
 		MagazineSize = 20,
 		Recoil = "High",
+		Handling = {
+			ReloadTime = 1.8,
+			Range = 200,
+			RecoilVertical = 0.7,
+		},
 	},
 }
 

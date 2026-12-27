@@ -1,0 +1,101 @@
+--!strict
+-- Suara game. Asset kosong = belum diunggah ke Roblox, jadi dilewati tanpa error.
+-- Semua angka adalah titik awal untuk playtest.
+
+export type Sound = {
+	Asset: string,
+	Volume: number,
+	Voices: number, -- berapa yang boleh tumpang tindih per sumber
+	PitchVariation: number, -- acak +-, supaya pengulangan tidak terdengar seperti mesin
+	LowPass: number?, -- Hz; suara jauh kehilangan nada tinggi
+	Rolloff: { [number]: number }?, -- jarak (studs) ke volume 0-1; kosong = 2D
+}
+
+local Sounds: { [string]: Sound } = {
+	-- Tembakan dua lapis: letusan tajam hanya di dekat, gema rendah terdengar hampir seluruh map
+	RifleShot = {
+		Asset = "rbxassetid://132715506060068",
+		Volume = 1,
+		Voices = 4,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
+	},
+	PistolShot = {
+		Asset = "rbxassetid://113819245110179",
+		Volume = 0.8,
+		Voices = 3,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [30] = 0.75, [100] = 0.3, [250] = 0.08, [400] = 0 },
+	},
+	-- Dari rekaman assets/sounds/wraith.mp3 (tools/make_wraith_sounds.ps1)
+	WraithShot = {
+		Asset = "rbxassetid://116480763757101",
+		Volume = 1.5,
+		Voices = 4,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
+	},
+	WraithEcho = {
+		Asset = "rbxassetid://127640241071780",
+		Volume = 0.8,
+		Voices = 4,
+		PitchVariation = 0.05,
+		LowPass = 1800,
+		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
+	},
+	ShotEcho = {
+		Asset = "rbxassetid://72849715559144",
+		Volume = 0.6,
+		Voices = 4,
+		PitchVariation = 0.05,
+		LowPass = 1800,
+		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
+	},
+	Reload = {
+		Asset = "rbxassetid://114825766407568",
+		Volume = 0.7,
+		Voices = 1,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [10] = 0.8, [30] = 0.3, [60] = 0 },
+	},
+	-- Di badan korban, terdengar oleh orang sekitar
+	BodyHit = {
+		Asset = "rbxassetid://80103948759866",
+		Volume = 0.8,
+		Voices = 3,
+		PitchVariation = 0.08,
+		Rolloff = { [0] = 1, [15] = 0.8, [50] = 0.3, [100] = 0 },
+	},
+	-- Suara yang sama untuk penembak, 2D supaya tetap terdengar saat target jauh
+	HitConfirm = {
+		Asset = "rbxassetid://133736092379633",
+		Volume = 0.45,
+		Voices = 3,
+		PitchVariation = 0.04,
+	},
+	Footstep = {
+		Asset = "rbxassetid://77992685908519",
+		Volume = 0.6,
+		Voices = 2,
+		PitchVariation = 0.1,
+		Rolloff = { [0] = 1, [10] = 0.8, [30] = 0.35, [60] = 0.08, [80] = 0 },
+	},
+}
+
+return {
+	Sounds = Sounds,
+	-- Pitch rendah = kaliber terasa lebih besar
+	Weapons = {
+		Rifle = { Shot = "RifleShot", Pitch = 0.94 },
+		Wraith = { Shot = "WraithShot", Echo = "WraithEcho", Pitch = 1 },
+		Bastion = { Shot = "RifleShot", Pitch = 1.02 },
+		Warden = { Shot = "RifleShot", Pitch = 0.86 },
+		Viper = { Shot = "PistolShot", Pitch = 1 },
+		Talon = { Shot = "PistolShot", Pitch = 0.95 },
+		Raptor = { Shot = "PistolShot", Pitch = 0.8 },
+		Cobra = { Shot = "PistolShot", Pitch = 1.12 },
+	} :: { [string]: { Shot: string, Echo: string?, Pitch: number } }, -- Echo kosong = ShotEcho
+	Stride = 6.5, -- studs per langkah
+	OwnFootstepVolume = 0.5, -- langkah sendiri dikecilkan supaya langkah musuh terdengar
+	ReloadAt = 0.75, -- bagian dari ReloadTime; cocokkan dengan SEAT di Weapon.client
+}

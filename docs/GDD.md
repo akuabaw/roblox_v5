@@ -79,40 +79,138 @@ ronde selesai saat satu tim habis.
 
 | Slot      | Model          | Karakter                         | Damage badan | Peluru/menit | Magazine | Recoil        |
 |-----------|----------------|----------------------------------|--------------|--------------|----------|---------------|
-| Primary   | Assault Rifle  | Serbaguna                        | 28           | 600          | 30       | Sedang        |
-| Primary   | SMG            | Jarak dekat, lincah              | 21           | 850          | 30       | Rendah        |
-| Primary   | Carbine        | Stabil, jarak menengah           | 25           | 700          | 30       | Rendah-sedang |
-| Primary   | Heavy Rifle    | Damage tinggi                    | 36           | 450          | 25       | Tinggi        |
-| Secondary | Pistol Standar | Default pistol round             | 24           | 350          | 15       | Rendah        |
-| Secondary | Combat Pistol  | Seimbang                         | 28           | 300          | 12       | Sedang        |
-| Secondary | Heavy Pistol   | Sakit, lambat                    | 45           | 180          | 7        | Tinggi        |
-| Secondary | Machine Pistol | Terkuat dari mobil, boros peluru | 16           | 900          | 20       | Tinggi        |
+| Primary   | Rifle          | Sakit, recoil naik kuat          | 32           | 530          | 30       | Tinggi        |
+| Primary   | Wraith         | Jarak dekat, tembakan cepat      | 21           | 600          | 30       | Rendah        |
+| Primary   | Bastion        | Serbaguna, primary bawaan        | 28           | 600          | 30       | Sedang        |
+| Primary   | Warden         | Damage tinggi, lambat            | 36           | 450          | 25       | Tinggi        |
+| Secondary | Viper          | Pistol bawaan, pistol round      | 24           | 350          | 15       | Rendah        |
+| Secondary | Talon          | Seimbang                         | 28           | 300          | 12       | Sedang        |
+| Secondary | Raptor         | Sakit, lambat                    | 45           | 180          | 7        | Tinggi        |
+| Secondary | Cobra          | Terkuat dari mobil, boros peluru | 16           | 900          | 20       | Tinggi        |
 
 Headshot mengalikan damage x2,5. Peluru cadangan tidak terbatas, tetapi
 tetap perlu reload.
+
+### Pisau (angka awal)
+
+Setiap pemain membawa pisau Fang di slot ketiga. Menahan tombol serang
+menjalankan dua gerakan bergantian:
+
+| Gerakan | Damage | Kena setelah | Jeda ke serangan berikutnya | Lebar jangkauan |
+|---------|--------|--------------|-----------------------------|-----------------|
+| Tebasan | 40     | 0,2 dtk      | 0,5 dtk                     | 100°            |
+| Tusukan | 55     | 0,22 dtk     | 0,6 dtk                     | 60°             |
+
+- Jangkauan 7 studs dari tengah badan ke tengah badan. Yang kena hanya satu
+  target terdekat di depan pemain, dan tembok menghalangi.
+
+- Tidak ada headshot, peluru, reload, atau aim, jadi roll juga tidak bisa.
+  Ganti senjata atau memakai item sebelum kena membatalkan serangan.
+
+- Angkanya ada di `Config/Melee`.
+
+### Badan pemain
+
+- Semua pemain memakai badan yang sama: bundle Robloxian 2.0 milik Roblox, R15,
+  tinggi skala 1,2 (badan sekitar 6 studs). Kepala, warna kulit, pakaian, dan aksesori tetap milik pemain.
+  Lengan bawah dan telapak dikecilkan (skala di `Config/Avatar`), termasuk hitbox-nya.
+
+- ID badan ada di `Config/Avatar`. Pemain dimunculkan oleh `Services/Spawn`,
+  jadi `Players.CharacterAutoLoads` harus mati di setiap place.
 
 ### Kontrol dan aim
 
 | Aksi               | PC                  | Mobile            |
 |--------------------|---------------------|-------------------|
 | Primary, secondary | 1, 2                | Tombol 1, 2       |
-| Vest, healing      | 3, 4                | Tombol VEST, HEAL |
+| Pisau              | 3                   | Tombol 3          |
+| Vest, healing      | 4, 5                | Tombol VEST, HEAL |
 | Tembak, reload     | Klik kiri, R        | FIRE, RELOAD      |
+| Serang (pisau)     | Klik kiri           | FIRE              |
 | Aim                | Tahan klik kanan    | Ketuk AIM         |
 | Lari               | Tahan Shift kiri    | Ketuk RUN         |
 | Roll (saat aim)    | Spasi               | ROLL              |
+| Jongkok, berdiri   | C                   | Ketuk CROUCH      |
 
-- Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1 atau 2.
+- Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1, 2, atau 3.
   Tekan tombol yang sama lagi untuk menyimpannya.
 
-- Lari 24 studs/detik (angka awal), jalan biasa 16. Lari tidak berlaku
+- Lari 24 studs/detik (angka awal), jalan biasa 12. Lari tidak berlaku
   saat aim atau memakai heal/vest.
+
+- Setelah tombol arah dilepas, pemain masih melangkah sebentar sebelum diam:
+  sekitar 3 studs (0,5 detik) dari jalan dan 9 studs (0,8 detik) dari lari.
+  Di akhir badan tertarik ke belakang, kaki belakang merapat, lalu tubuh tegak.
+  Saat aim jauh lebih singkat (0,1 detik); jongkok atau berada di udara
+  membuatnya berhenti seketika, supaya posisi berlindung tetap tepat.
+  Semua angka awal.
+
+- Kecepatan tidak berubah mendadak: mulai bergerak, dan berganti antara jalan,
+  lari, dan aim, memakai percepatan 60 studs/detik kuadrat (angka awal).
+
+- Lari memakai energi, dengan atau tanpa senjata: habis dalam 6 detik, terisi
+  penuh dalam 5 detik, mulai 1 detik setelah berhenti lari. Saat energi habis
+  pemain tetap bisa lari, tetapi kecepatannya 20 sampai berhenti lari. Bar
+  ENERGY ada di atas vest. Semua angka awal.
+
+- Lari biasa: primary dan secondary dipegang dua tangan melintang di depan dada
+  seperti tentara; badan dan senjata terayun sedikit ke kiri dan kanan mengikuti
+  langkah.
+
+- Lari saat energi habis, dan lari dengan pisau: senjata dibawa di tangan kanan dengan laras
+  turun; tangan kanan hanya terayun sedikit, tangan kiri mengikuti lari.
+  Senjata panjang (Rifle, Warden) larasnya condong ke depan supaya tidak
+  menembus lantai.
+  Menembak, aim, atau reload mengembalikan
+  pose pegang.
+
+- Kamera bebas berputar tanpa memutar badan. Badan menghadap arah gerak,
+  dan berputar ke bidikan hanya saat aim, menembak, atau menyerang dengan
+  pisau. Peluru selalu mengikuti crosshair, juga saat badan masih berputar.
+
+- Saat kamera terdorong tembok sampai dekat badan, badan sendiri memudar
+  supaya tidak menutup layar. Hanya di layar pemain itu; pemain lain tetap
+  melihat badannya utuh.
 
 - Aim memakai zoom ringan (FOV 70 ke 50) tetap dari kamera bahu, tanpa
   scope atau red dot. Saat aim, sensitivitas kamera 50% dan
-  kecepatan jalan 10 studs/detik (angka awal).
+  kecepatan jalan 8 studs/detik (angka awal).
 
-- Roll hanya bisa saat aim dan di tanah: 1 detik, sekitar 15 studs ke
+- Saat aim atau menembak, badan, kepala, dan senjata mengikuti arah bidik
+  ke atas dan ke bawah, dan terlihat oleh semua pemain. Senjata naik ke pose aim
+  dalam 0,25 detik dan badan menyusul bidikan dengan lembut; arah peluru tetap
+  tepat di crosshair. Hitbox badan dan
+  kepala ikut bergerak.
+
+- Diam memegang primary atau secondary: kuda-kuda, pinggul menyamping, kaki kiri
+  di depan, kaki kanan di belakang, lutut ditekuk. Berjalan: badan tetap sedikit
+  menyamping, tetapi kaki melangkah wajar dan saling melewati (bukan jalan
+  kepiting), sedangkan badan bergerak luwes tanpa mengguncang
+  senjata: dada berlawanan arah dengan pinggul sekitar 3 derajat dan kepala
+  tetap lurus. Lari cepat
+  (Shift) memakai langkah lari biasa.
+  Pada primary, telapak kiri menyangga laras dari bawah. Pistol dipegang di sisi kanan badan, tidak di tengah.
+
+- Jalan dan lari tanpa senjata, serta lari cepat, memakai animasi sendiri yang
+  luwes; badan ikut terayun mengikuti langkah. Saat berjalan lengan berayun lebar
+  dan menyusul badan, dan bahu memutar berlawanan dengan pinggul.
+- Di atas semua pose, badan condong sedikit saat kecepatan berubah, dada dan
+  senjata tertinggal sedikit saat badan berputar, dan dada bernapas saat diam.
+  Hanya tampilan: arah peluru tidak berubah.
+
+- Jongkok: tekan sekali untuk turun, sekali lagi untuk berdiri; bisa dengan senjata
+  apa pun, saat aim, dan saat memakai heal/vest. Kecepatan 6 studs/detik. Badan,
+  hitbox, kamera, dan titik keluar peluru ikut turun, jadi pemain bisa
+  berlindung di balik benda rendah. Lari, lompat, dan roll membuat pemain
+  berdiri; tidak bisa berdiri jika ada benda tepat di atas kepala. Tidak
+  mengubah recoil. Semua angka awal.
+
+- Tinggi lompat 4,5 studs (angka awal; bawaan Roblox 7,2).
+
+- Lompat: satu lutut naik dan lengan terayun, lalu lutut menekuk saat
+  mendarat (lebih ringan jika sambil bergerak).
+
+- Roll hanya bisa saat aim dan di tanah: 1 detik, sekitar 14 studs ke
   arah gerak (ke depan jika diam), jeda 0,5 detik. Ada empat animasi
   (depan, belakang, kiri, kanan); badan tetap menghadap bidikan. Selama aim, Spasi
   tidak melompat. Saat roll pemain tidak bisa menembak, tetapi tetap
@@ -127,19 +225,29 @@ tetap perlu reload.
   senjata dan avatar; jejaknya terlihat keluar dari laras. Jika tembok
   menghalangi sebelum titik crosshair, tanda X muncul di titik yang kena.
 
-- Tiap senjata punya tendangan naik dan kecepatan pulih sendiri.
+- Tiap peluru mendorong lengan, bahu kanan, dan senjata ke belakang, sedikit
+  mengangkat badan, dan memunculkan kilat di laras. Ini hanya tampilan.
+
+- Tiap senjata punya tendangan naik sendiri. Setelah berhenti menembak,
+  bidikan kembali ke titik sebelum peluru pertama. Tarikan pemain ke bawah
+  dihitung, jadi bidikan tidak pernah turun melewati titik awal itu.
 
 - Semua angka disimpan di satu ModuleScript config agar mudah
   di-balance.
 
-Angka awal untuk dua senjata pertama (disetujui sebelum playtest Fase 1);
-senjata lain diisi setelah gerbang Fase 1 terasa pas. Damage tidak
-berkurang oleh jarak.
+Angka awal untuk playtest. Damage tidak berkurang oleh jarak. Key config
+senjata sama dengan nama model di `ReplicatedStorage.WeaponModels`.
 
-| Senjata         | Reload  | Jarak     | Recoil naik | Pulih    |
-|-----------------|---------|-----------|-------------|----------|
-| Assault Rifle   | 2,2 dtk | 600 studs | 0,6°        | 6°/detik |
-| Standard Pistol | 1,5 dtk | 300 studs | 1,2°        | 6°/detik |
+| Senjata         | Reload  | Jarak     | Recoil naik |
+|-----------------|---------|-----------|-------------|
+| Rifle           | 2,4 dtk | 600 studs | 0,9°        |
+| Wraith          | 1,9 dtk | 400 studs | 0,35°       |
+| Bastion         | 2,5 dtk | 600 studs | 0,55°       |
+| Warden          | 2,5 dtk | 700 studs | 1°          |
+| Viper           | 1,5 dtk | 300 studs | 1,2°        |
+| Talon           | 1,6 dtk | 300 studs | 1,6°        |
+| Raptor          | 1,9 dtk | 350 studs | 3°          |
+| Cobra           | 1,8 dtk | 200 studs | 0,7°        |
 
 ### Mobil
 
@@ -151,7 +259,8 @@ berkurang oleh jarak.
 
 - 1 mobil berisi 2 orang: pengemudi dan penumpang.
 
-- Di dalam mobil **hanya secondary**; primary terkunci sampai turun.
+- Di dalam mobil **hanya secondary, heal, dan vest**; primary dan pisau
+  otomatis disimpan saat naik dan terkunci sampai turun.
 
 - Pengemudi boleh menembak. Usulan: penumpang menembak normal, pengemudi
   dengan sebaran lebih besar.
@@ -194,10 +303,21 @@ menembus vest.
 | Healing | Tanpa batas | 4 detik            | HP kembali 100   |
 | Vest    | Tanpa batas | 5 detik            | Vest kembali 100 |
 
-Saat memakai item, pemain berjalan pelan (awal 8 studs/detik, normal 16)
+Saat memakai item, pemain berjalan pelan (awal 8 studs/detik, normal 12)
 dan tidak bisa menembak. Aksi
 tidak batal saat ditembak; hanya batal jika dibatalkan pemain atau naik
 mobil.
+
+### Suara
+
+- Tidak memakai suara bawaan Roblox. Semua dibuat dengan
+  `tools/make_sounds.ps1`, kecuali Wraith: letusan dan gemanya dari rekaman
+  `assets/sounds/wraith.mp3` lewat `tools/make_wraith_sounds.ps1`.
+- Tembakan dua lapis: letusan tajam sampai sekitar 500 studs, gema rendah
+  sampai sekitar 1.500 studs, makin jauh makin kecil.
+- Langkah kaki 3D dari kaki masing-masing karakter, terdengar sampai 80
+  studs; lari lebih keras dari jalan dan aim. Langkah sendiri dikecilkan.
+- Angka awal ada di `Config/Sounds`.
 
 ### Map (3 di awal)
 
@@ -333,6 +453,10 @@ menentukan hasilnya. Logika senjata dan mobil ada di
 ReplicatedStorage/Simulation, bukan di Services; Controllers hanya untuk
 kamera, efek, dan HUD.
 
+Badan pemain dan mobil digerakkan lewat fisika (kecepatan atau constraint).
+Jangan menulis CFrame tiap langkah: itu dianggap teleport, sehingga di layar
+pemain lain gerakannya patah-patah.
+
 ReplicatedStorage/Simulation/ Combat  
 ServerScriptService/Services/ Round, Zone, Match, Data,
 Quest, Daily  
@@ -376,7 +500,7 @@ greybox, supaya tidak kerja dua kali.
 
 | Layar                 | Isi utama                                                              | Prioritas |
 |-----------------------|------------------------------------------------------------------------|-----------|
-| HUD tempur            | HP, vest, ammo, skor, timer, minimap zona, kill feed, status ban mobil | P0        |
+| HUD tempur            | HP, vest, energi, ammo, skor, timer, minimap zona, kill feed, status ban mobil | P0        |
 | Persiapan ronde       | Pilih primary, secondary, mobil                                        | P0        |
 | Hasil ronde dan match | Menang, kalah, atau draw; skor, MVP, perubahan rating                  | P0 / P1   |
 | Lobby dan antrean     | Casual, Ranked, party                                                  | P1        |
@@ -413,7 +537,7 @@ Pindah fase hanya jika gerbangnya lolos.
   spawn 1.114 studs).
 
 - [ ] **Fase 1, combat.** 1 rifle + 1 pistol placeholder, hit server,
-  recoil, HP, vest, heal; baru tambah 6 senjata lewat config. Gerbang:
+  recoil, HP, vest, heal; baru tambah senjata lain lewat config. Gerbang:
   1v1 terasa enak di PC dan HP.
 
 - [ ] **Fase 2, mobil.** 1 mobil dulu: handling, 2 kursi, tembak

@@ -47,6 +47,8 @@ local function makeBar(name: string, anchor: Vector2, position: UDim2, color: Co
 end
 
 local center = Vector2.new(0.5, 0.5)
+local _, energyFill, energyLabel = makeBar("Energy", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.88), Color3.fromRGB(225, 190, 60))
+energyLabel.Text = "ENERGY"
 local _, vestFill, vestLabel = makeBar("Vest", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.92), Color3.fromRGB(70, 130, 220))
 local _, healthFill, healthLabel = makeBar("Health", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.96), Color3.fromRGB(70, 180, 90))
 local progress, progressFill, progressLabel = makeBar("Progress", center, UDim2.fromScale(0.5, 0.7), Color3.fromRGB(200, 160, 60))
@@ -75,11 +77,13 @@ for action, spec in {
 	AimAction = { "AIM", 0.68, 0.5, 0.12 },
 	SprintAction = { "RUN", 0.68, 0.35, 0.12 },
 	RollAction = { "ROLL", 0.68, 0.66, 0.12 },
+	CrouchAction = { "CROUCH", 0.8, 0.78, 0.12 },
 	ReloadAction = { "RELOAD", 0.93, 0.5, 0.12 },
 	HealAction = { "HEAL", 0.93, 0.2, 0.12 },
 	VestAction = { "VEST", 0.93, 0.35, 0.12 },
-	PrimaryAction = { "1", 0.7, 0.2, 0.12 },
-	SecondaryAction = { "2", 0.8, 0.2, 0.12 },
+	PrimaryAction = { "1", 0.6, 0.2, 0.12 },
+	SecondaryAction = { "2", 0.7, 0.2, 0.12 },
+	MeleeAction = { "3", 0.8, 0.2, 0.12 },
 } :: { [string]: { any } } do
 	local button = make("TextButton", action, center, UDim2.fromScale(spec[2], spec[3]), UDim2.fromScale(spec[4], spec[4]), touch)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -128,6 +132,14 @@ RunService.RenderStepped:Connect(function()
 	vestLabel.Text = `VEST {math.ceil(vest)}`
 
 	touch.RollAction.Visible = root:GetAttribute("Aiming") == true
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		energyFill.Size = UDim2.fromScale(Combat.Energy(humanoid), 1)
+		touch.CrouchAction.BackgroundColor3 = if humanoid:GetAttribute("Crouching") then Color3.fromRGB(200, 160, 60) else Color3.fromRGB(20, 20, 24)
+	end
+	local onFoot = not (humanoid and humanoid.SeatPart)
+	touch.PrimaryAction.Visible = onFoot
+	touch.MeleeAction.Visible = onFoot
 
 	local slot = root:GetAttribute("Slot")
 	local weapon = if slot ~= "" then Weapons[root:GetAttribute(slot)] else nil
