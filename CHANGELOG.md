@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Bastion diganti versi ringan
+
+- `WeaponModels.Bastion` dan contohnya di `PajanganSenjata`: 22.171 jadi 4.279 segitiga; semua mesh di bawah 1.000 (terbesar Body 956)
+- Slot handguard tetap tembus; detail kecil dipindah ke normal map (tekstur 2048)
+- Titik pasang dan ketiga Motor6D tidak berubah; bayangan dari 8 mesh besar
+- Aset grup baru: 116509372811702 (Bastion ringan)
+- Versi detail 122101864584410 tidak dipakai lagi di game; file-nya tetap ada di `senjata/bastion/Bastion.glb`
+
 ## 2026-12-27: Wraith diganti versi ringan
 
 - `WeaponModels.Wraith` dan contohnya di `PajanganSenjata`: 26.543 jadi 4.462 segitiga; semua mesh di bawah 1.000 (terbesar Handguard 900)
