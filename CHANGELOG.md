@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Pistol Cobra
+
+- Senjata baru `WeaponModels.Cobra` dan contohnya di `PajanganSenjata`; pistol abu-biru dan perunggu dengan senter, panjang sekitar 1,15 stud
+- 2.976 segitiga, 10 mesh, terbesar Frame 932; detail kecil di normal map (tekstur 2048)
+- Bagian atas diam; hanya `Bolt` di belakang yang mundur
+- Motor6D: `BoltJoint` (mundur 0,12 stud, atribut `Travel`), `MagazineJoint`, `TriggerJoint`
+- Titik pasang: Muzzle, GripRight, GripLeft, MagazinePoint, Eject, Aim, LightPoint (ujung senter)
+- Aset grup: 95697498694771
+- Belum tersambung ke sistem senjata; senter belum menyala
+
 ## 2026-12-27: Pistol Raptor
 
 - Senjata baru `WeaponModels.Raptor` dan contohnya di `PajanganSenjata`; pistol dengan laras tembaga dan kompensator, panjang sekitar 1,06 stud
