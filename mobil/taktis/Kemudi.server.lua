@@ -1,6 +1,8 @@
 -- Mobil Taktis: naik lewat prompt, W/S gas dan rem, A/D belok, Spasi turun.
+-- F di dekat pintu: buka atau tutup. Pintu juga membuka sendiri saat naik dan turun.
 -- Atur KecepatanMaks, KecepatanMundur, dan SudutBelok lewat atribut di model mobil.
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local car = script.Parent
 local chassis = car.Chassis
@@ -17,15 +19,49 @@ for _, id in { "FL", "FR" } do
 	front[id] = { att = a, base = a.CFrame }
 end
 
-for _, s in { car.DriverSeat, car.PassengerSeat } do
+local BUKA = math.rad(62)
+local GERAK = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local pintu = {}
+for sisi, arah in { R = 1, L = -1 } do
+	local engsel = car["Engsel" .. sisi]
+	local motor = engsel.Pintu
+	local tombol = engsel.Gagang.BukaTutup
+	local tertutup = motor.C0
+	local d = { terbuka = false }
+	function d.set(buka: boolean)
+		if d.terbuka == buka then
+			return
+		end
+		d.terbuka = buka
+		tombol.ActionText = if buka then "Tutup pintu" else "Buka pintu"
+		TweenService:Create(motor, GERAK, { C0 = tertutup * CFrame.Angles(0, if buka then arah * BUKA else 0, 0) }):Play()
+	end
+	tombol.Triggered:Connect(function()
+		d.set(not d.terbuka)
+	end)
+	pintu[sisi] = d
+end
+
+for s, d in { [car.DriverSeat] = pintu.R, [car.PassengerSeat] = pintu.L } do
 	local prompt = s.Pintu.ProximityPrompt
 	local rider
+	local sibuk = false
 	prompt.Triggered:Connect(function(player)
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if hum and hum.Health > 0 and not s.Occupant then
+		if hum and hum.Health > 0 and not s.Occupant and not sibuk then
+			sibuk = true
+			if not d.terbuka then
+				d.set(true)
+				task.wait(0.4)
+			end
+			sibuk = false
+			if s.Occupant or not hum.Parent or hum.Health <= 0 then
+				return
+			end
 			-- tempatkan dulu di kursi, supaya mobil tidak tertarik ke arah pemain
 			player.Character:PivotTo(s.CFrame * CFrame.new(0, 1.6, 0))
 			s:Sit(hum)
+			task.delay(0.35, d.set, false)
 		end
 	end)
 	s:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -36,10 +72,12 @@ for _, s in { car.DriverSeat, car.PassengerSeat } do
 			-- turun di samping pintu, bukan di dalam bodi
 			local char = rider
 			rider = nil
+			d.set(true)
+			task.delay(1.2, d.set, false)
 			task.wait()
 			if char.Parent then
 				local side = s.Position:Dot(chassis.CFrame.RightVector) > chassis.Position:Dot(chassis.CFrame.RightVector) and 1 or -1
-				char:PivotTo(chassis.CFrame * CFrame.new(side * 5, 2, 0))
+				char:PivotTo(chassis.CFrame * CFrame.new(side * 4.4, 2, 2.4))
 			end
 		end
 	end)
@@ -50,6 +88,11 @@ RunService.Heartbeat:Connect(function(dt)
 	local gas = seat.Occupant and seat.ThrottleFloat or 0
 	local belok = seat.Occupant and seat.SteerFloat or 0
 	local maju = chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector)
+
+	if math.abs(maju) > 8 then -- pintu tidak dibiarkan terbuka saat jalan
+		pintu.R.set(false)
+		pintu.L.set(false)
+	end
 
 	local target, torque = 0, 300 -- lepas gas: melambat pelan
 	if not seat.Occupant then

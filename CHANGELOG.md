@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Pintu Mobil Taktis bisa dibuka, kaca bening
+
+- Pintu kanan dan kiri jadi mesh terpisah (`DoorR*`, `DoorL*`): bodi, kaca, spion, dan panel dalam ikut berayun
+- Engsel: part `EngselR` dan `EngselL` dengan Motor6D `Pintu`; script memutar C0 sampai 62 derajat
+- Tombol F di dekat pintu untuk buka atau tutup; pintu membuka sendiri saat naik dan turun, dan menutup saat mobil jalan
+- Kaca bening (Transparency 0,82); interior, dashboard, dan jok diberi detail
+- 11.917 segitiga; aset grup baru: 92032422395103 (menggantikan 127162316875656)
+
 ## 2026-12-27: Mobil Taktis menggantikan Mobil Kota
 
 - `Workspace.MobilTaktis`: hitam doff, lebih tinggi, ban segala medan, bemper besi, bull bar dengan lampu sorot, rak atap berisi kotak perlengkapan dan bar LED, pelindung samping, jeruji jendela belakang
