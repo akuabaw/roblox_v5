@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Warden diganti versi ringan
+
+- `WeaponModels.Warden` dan contohnya di `PajanganSenjata`: 28.965 jadi 2.783 segitiga; Handguard 8.149 jadi 942, semua mesh di bawah 1.000
+- Detail timbul dipindah ke normal map (tekstur 2048: warna, kilap, logam, normal)
+- Skala 0,85, titik pasang, dan keempat Motor6D tidak berubah; bayangan hanya dari 6 mesh besar
+- Aset grup baru: 137562161357997 (Warden ringan)
+- Versi detail 73618565504441 tidak dipakai lagi di game; file-nya tetap ada di `senjata/warden/Warden.glb`
+
 ## 2026-12-27: Ukuran Warden dikecilkan
 
 - `WeaponModels.Warden` dan contohnya di `PajanganSenjata` diskalakan 0,85 dengan `Model:ScaleTo` supaya sebadan dengan senjata lain; panjang 3,25 jadi 2,76 stud, grip 0,59 jadi 0,50 stud
