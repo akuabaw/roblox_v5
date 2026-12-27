@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Mobil Pico
+
+- Mobil kota 2 pintu desain sendiri di `Workspace.MobilPico`, sekitar 10 x 6 x 6 stud, 2 kursi
+- 11.910 segitiga termasuk keempat roda
+- Roda: `CylindricalConstraint` bermotor plus `SpringConstraint`; roda depan bisa belok
+- Script `Kemudi` di dalam model; atribut `KecepatanMaks` 60, `KecepatanMundur` 20, `SudutBelok` 32
+- `Simulation.Combat`: badan tidak lagi dipaksa menghadap kamera saat duduk (mobil ikut terputar)
+- `Controllers.Camera`: kamera mundur ke belakang mobil dan mengabaikan bodi mobil saat duduk
+- Aset grup: 107152209968032
+
 ## 2026-12-27: Pisau Fang
 
 - Senjata jarak dekat pertama: `WeaponModels.Fang` dan contohnya di `PajanganSenjata`; panjang sekitar 1,25 stud

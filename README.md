@@ -8,5 +8,6 @@ Version control untuk game Roblox. Map saat ini: **Test Fire** (place ID `733273
 - `maps/Test Fire/blender/`: generator kota versi Blender
 - `maps/Test Fire/roblox/`: mesh, tekstur, dan data collider yang dipakai di Studio
 - `senjata/`: mesh dan tekstur senjata
+- `mobil/`: mesh dan script mobil
 
 `map.json` adalah catatan properti utama, bukan file place. File ini tidak bisa dibuka langsung di Studio.
