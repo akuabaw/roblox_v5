@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: Kaki tidak lagi menembus kolong mobil
+
+- Kursi `MobilSport` dan `MobilSedan` dinaikkan 0,4 studs
+- `Kemudi`: selama duduk, telapak kaki ditahan `IKControl` ke attachment `KakiL`/`KakiR` di kursi (arah lutut `LututL`/`LututR`), batas sendi kaki dilepas, lalu dikembalikan saat turun; karakter sendiri tidak diubah
+- `StarterPlayerScripts.Controllers.VehiclePrompt` (baru): tombol pintu dan naik disembunyikan selama duduk
+- Tombol F dan E di luar mobil disusun atas-bawah
+
 ## 2026-12-27: Senjata diperbesar lagi
 
 - Menggantikan ukuran 1,08 di entri bawah: semua senjata dan pajangan sekarang 1,25 kali ukuran awal; Rifle 1,15 karena modelnya sudah paling panjang

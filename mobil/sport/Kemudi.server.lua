@@ -44,9 +44,50 @@ for sisi, arah in { R = 1, L = -1 } do
 	pintu[sisi] = d
 end
 
+-- Selama duduk telapak kaki ditahan di lantai mobil; tanpa ini kaki menembus kolong
+-- Batas sendi avatar menahan paha, jadi dilepas selama duduk. Hasilnya fungsi untuk mengembalikan semuanya.
+local function tahanKaki(s: Instance, char: Model): () -> ()
+	local daftar: { IKControl } = {}
+	local batas: { any } = {}
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	for sisi, nama in { L = "Left", R = "Right" } do
+		local paha, telapak = char:FindFirstChild(nama .. "UpperLeg"), char:FindFirstChild(nama .. "Foot")
+		if hum and paha and telapak then
+			local ik = Instance.new("IKControl")
+			ik.Name = "KakiMobil" .. sisi
+			ik.Type = Enum.IKControlType.Position
+			ik.ChainRoot = paha
+			ik.EndEffector = telapak
+			ik.Target = s["Kaki" .. sisi]
+			ik.Pole = s["Lutut" .. sisi] -- lutut menekuk ke atas
+			ik.SmoothTime = 0
+			ik.Parent = hum
+			table.insert(daftar, ik)
+			for _, bagian in { "UpperLeg", "LowerLeg", "Foot" } do
+				local part = char:FindFirstChild(nama .. bagian)
+				for _, c in if part then part:GetChildren() else {} do
+					if (c:IsA("BallSocketConstraint") or c:IsA("HingeConstraint")) and c.LimitsEnabled then
+						c.LimitsEnabled = false
+						table.insert(batas, c)
+					end
+				end
+			end
+		end
+	end
+	return function()
+		for _, ik in daftar do
+			ik:Destroy()
+		end
+		for _, c in batas do
+			c.LimitsEnabled = true
+		end
+	end
+end
+
 for s, d in { [car.DriverSeat] = pintu.R, [car.PassengerSeat] = pintu.L } do
 	local prompt = s.Pintu.ProximityPrompt
 	local rider
+	local lepasKaki: (() -> ())?
 	local sibuk = false
 	prompt.Triggered:Connect(function(player)
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -68,8 +109,13 @@ for s, d in { [car.DriverSeat] = pintu.R, [car.PassengerSeat] = pintu.L } do
 	end)
 	s:GetPropertyChangedSignal("Occupant"):Connect(function()
 		prompt.Enabled = s.Occupant == nil
+		if lepasKaki then
+			lepasKaki()
+			lepasKaki = nil
+		end
 		if s.Occupant then
 			rider = s.Occupant.Parent
+			lepasKaki = tahanKaki(s, rider)
 		elseif rider then
 			-- turun di samping pintu, bukan di dalam bodi
 			local char = rider
