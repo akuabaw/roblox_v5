@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27: Ukuran senjata dan mobil untuk pemain 6,0 studs
+
+- Patokan: pemain 6,0 studs = 1,80 m, jadi 1 m = 3,33 studs; senapan dibuat sekitar 10% lebih besar dari ukuran asli karena tangan Roblox besar
+- Skala dipasang di Studio dengan `Model:ScaleTo`; file GLB di repo tetap ukuran awal
+- Panjang senapan: Rifle 3,84 ke 3,40; Bastion 3,00 ke 2,85; Wraith 2,75 ke 2,93; Warden 2,76 ke 2,94; Carbine_A 3,04 ke 3,15; Carbine_B 3,07 ke 3,15
+- Pistol dan `Fang` tidak berubah; kalau dikecilkan tertutup tangan
+- `MobilSport` dan `MobilSedan`: skala 1,08; massa dan kekerasan suspensi tetap
+- `Kemudi`: mengikuti skala model, dan membaca gas serta belok dari `MoveAction` sopir karena `VehicleSeat.ThrottleFloat` tetap 0
+- Karakter tidak diubah
+
 ## 2026-12-27: Mobil Sedan sport taktis
 
 - `Workspace.MobilSedan`: rancangan sendiri, sekeluarga dengan `MobilSport`; hidung rendah, bagasi dengan sayap, lampu belakang menyambung, kisi kaca belakang, spakbor berbaut, bar depan, rak, dan bar LED

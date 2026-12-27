@@ -1,13 +1,15 @@
 -- Mobil Sedan (empat pintu, empat kursi): naik lewat prompt, W/S gas dan rem, A/D belok, Spasi turun.
 -- F di dekat pintu: buka atau tutup. Pintu juga membuka sendiri saat naik dan turun.
 -- Atur KecepatanMaks, KecepatanMundur, dan SudutBelok lewat atribut di model mobil.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local car = script.Parent
 local chassis = car.Chassis
 local seat = car.DriverSeat
-local RADIUS = 1.2
+local SKALA = car:GetScale() -- mobil boleh diperbesar dengan ScaleTo, script ini ikut menyesuaikan
+local RADIUS = 1.2 * SKALA
 local RODA = { "FL", "FR", "RL", "RR" }
 
 local wheels, front = {}, {}
@@ -82,16 +84,33 @@ for s, d in {
 			task.wait()
 			if char.Parent then
 				local side = s.Position:Dot(chassis.CFrame.RightVector) > chassis.Position:Dot(chassis.CFrame.RightVector) and 1 or -1
-				char:PivotTo(chassis.CFrame * CFrame.new(side * 4.4, 2, s:GetAttribute("TurunZ")))
+				char:PivotTo(chassis.CFrame * CFrame.new(side * 4.4 * SKALA, 2, s:GetAttribute("TurunZ") * SKALA))
 			end
 		end
 	end)
 end
 
+-- Gas dan belok dibaca dari tombol gerak sopir; VehicleSeat tidak selalu mengisi ThrottleFloat dan SteerFloat
+local function bacaSopir(): (number, number)
+	local hum = seat.Occupant
+	if not hum then
+		return 0, 0
+	end
+	local player = Players:GetPlayerFromCharacter(hum.Parent)
+	local contexts = player and player:FindFirstChild("InputContexts")
+	local aksi = contexts and contexts:FindFirstChild("MoveAction", true)
+	local arah = if aksi then aksi:GetState() else Vector2.zero
+	local besar = math.max(math.abs(arah.X), math.abs(arah.Y))
+	if besar < 0.1 then
+		return seat.ThrottleFloat, seat.SteerFloat
+	end
+	arah *= math.min(1, arah.Magnitude) / besar -- W+D tetap gas penuh
+	return arah.Y, arah.X
+end
+
 local steer = 0
 RunService.Heartbeat:Connect(function(dt)
-	local gas = seat.Occupant and seat.ThrottleFloat or 0
-	local belok = seat.Occupant and seat.SteerFloat or 0
+	local gas, belok = bacaSopir()
 	local maju = chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector)
 
 	if math.abs(maju) > 8 then -- pintu tidak dibiarkan terbuka saat jalan
@@ -110,7 +129,7 @@ RunService.Heartbeat:Connect(function(dt)
 		torque = 4500
 	end
 	for _, c in wheels do
-		c.MotorMaxTorque = torque
+		c.MotorMaxTorque = torque * SKALA
 		c.AngularVelocity = -target / RADIUS
 	end
 
