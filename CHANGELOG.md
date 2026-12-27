@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Mobil Kota menggantikan Pico
+
+- `Workspace.MobilKota`: hatchback 3 pintu desain sendiri dengan gaya realistis, sekitar 7 x 5,5 x 11,7 stud
+- 11.554 segitiga termasuk empat roda; tekstur 2048 (warna, metal/kasar, normal) dipakai bersama semua bagian
+- Warna cat diatur dari `SurfaceAppearance.Color` di part `Paint`
+- Script `Kemudi` sama dengan Pico, hanya radius roda 1,11
+- `MobilPico` dipindah ke `ServerStorage`
+- Aset grup: 76794995631962
+
 ## 2026-12-27: Bodi Pico jadi kotak
 
 - Bodi `MobilPico` dibuat ulang: samping rata, sudut dan garis bodi tegas, atap datar, lampu kotak
