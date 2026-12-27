@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27: Pisau Fang
+
+- Senjata jarak dekat pertama: `WeaponModels.Fang` dan contohnya di `PajanganSenjata`; panjang sekitar 1,25 stud
+- 960 segitiga untuk seluruh pisau (Blade 344, Guard 224, Handle 392); detail gagang di normal map (tekstur 2048)
+- Titik pasang: GripRight, BladeBase, BladeTip (dua yang terakhir untuk jejak tebasan dan deteksi kena)
+- Aset grup: 100277833226584
+- Belum tersambung ke sistem senjata; belum ada sarungnya
+
 ## 2026-12-27: Bagian belakang Cobra dirombak
 
 - Balok belakang, pembidik belakang, tuas pengaman, dan buntut rangka disesuaikan dengan foto referensi
