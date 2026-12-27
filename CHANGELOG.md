@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: Semua senjata diperbesar 8%
+
+- Menggantikan ukuran senjata di entri bawah: semua model di `WeaponModels` dan `PajanganSenjata` sekarang 1,08 kali ukuran awal, sama dengan kenaikan badan pemain dari 5,56 ke 6,0 studs
+- Panjang: Rifle 4,14; Carbine_B 3,32; Carbine_A 3,28; Bastion 3,24; Warden 2,98; Wraith 2,97; Fang 1,35; Cobra 1,24; Raptor 1,15; Viper 1,07; Talon 1,00
+- Atribut `Travel` di sendi pistol ikut dikali 1,08
+
 ## 2026-12-27: Ukuran senjata dan mobil untuk pemain 6,0 studs
 
 - Patokan: pemain 6,0 studs = 1,80 m, jadi 1 m = 3,33 studs; senapan dibuat sekitar 10% lebih besar dari ukuran asli karena tangan Roblox besar
