@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Tekstur bata Lobby
+
+- `Lobby.Garage.brick`: dinding bata yang tampil polos sudah diperbaiki; `SurfaceAppearance` diganti baru berisi gambar warna saja, karena pasangannya dengan normal map gagal dimuat
+
 ## 2026-12-29: Pencahayaan Lobby
 
 - `Lighting`: gaya Realistic, suasana sore (17.2), cahaya dasar lebih gelap supaya lampu dan bayangan terlihat, filter kuning dihapus
