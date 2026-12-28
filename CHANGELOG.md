@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Panel Lobby jadi tombol
+
+- `Controllers.LobbyPanels`: Loadout (L), Daily Reward (K), Shop (B), Quests (J), dan Invite sekarang tombol di sisi layar; isinya pindah ke menu masing-masing, di layar sentuh semua tombol tampil
+
 ## 2026-12-29: Menu Shop di Lobby
 
 - `Controllers.ShopMenu` (baru): menu Shop dengan tab Rifles, Pistols, dan Knives; dibuka dari kartu Shop atau tombol B, hanya di garasi
