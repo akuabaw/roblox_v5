@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Menu Shop di Lobby
+
+- `Controllers.ShopMenu` (baru): menu Shop dengan tab Rifles, Pistols, dan Knives; dibuka dari kartu Shop atau tombol B, hanya di garasi
+- `Config.Shop` (baru): daftar skin, warna, dan harga; masih contoh. Pembelian belum ada, tombol harga menampilkan "COMING SOON"
+- `Controllers.LobbyPanels`: kartu Shop di kanan, quest dipendekkan jadi satu baris; di layar sentuh yang tampil Invite dan Shop
+
 ## 2026-12-29: Panel HUD Lobby
 
 - `Controllers.LobbyPanels` (baru): Loadout, Daily Reward, Invite, dan Quests; hanya tampil di garasi, di layar sentuh hanya Invite
