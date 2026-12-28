@@ -13,7 +13,7 @@ skor 5-5 berarti draw.
 |--------------|----------------------------------------------------|
 | Genre        | Tactical shooter PvP, third person                 |
 | Platform     | PC dan mobile; kontrol mobile dirancang sejak awal |
-| Mode         | Casual (matchmaking) dan Ranked                    |
+| Mode         | FFA, Casual 5v5 (diisi bot), Ranked 5v5            |
 | Alat         | Roblox Studio (Luau), Blender, Figma               |
 | Pilar desain | Aim adil, rotasi mobil, tempo cepat                |
 
@@ -130,7 +130,10 @@ menjalankan dua gerakan bergantian:
 | Aim                | Tahan klik kanan    | Ketuk AIM         |
 | Lari               | Tahan Shift kiri    | Ketuk RUN         |
 | Roll (saat aim)    | Spasi               | ROLL              |
-| Jongkok, berdiri   | C                   | Ketuk CROUCH      |
+| Jongkok, berdiri   | Ctrl kiri           | Ketuk CROUCH      |
+| Naik mobil         | F di samping pintu  | Tombol di pintu   |
+| Turun dari mobil   | F                   | EXIT              |
+| Gas, rem, belok    | W, S, A dan D       | Stik gerak        |
 
 - Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1, 2, atau 3.
   Tekan tombol yang sama lagi untuk menyimpannya.
@@ -146,18 +149,20 @@ menjalankan dua gerakan bergantian:
   Semua angka awal.
 
 - Kecepatan tidak berubah mendadak: mulai bergerak, dan berganti antara jalan,
-  lari, dan aim, memakai percepatan 60 studs/detik kuadrat (angka awal).
+  lari, dan aim, memakai percepatan 34 studs/detik kuadrat (angka awal).
 
 - Lari memakai energi, dengan atau tanpa senjata: habis dalam 6 detik, terisi
   penuh dalam 5 detik, mulai 1 detik setelah berhenti lari. Saat energi habis
-  pemain tetap bisa lari, tetapi kecepatannya 20 sampai berhenti lari. Bar
-  ENERGY ada di atas vest. Semua angka awal.
+  pemain tetap bisa lari, tetapi kecepatannya 18. Energi yang sudah habis baru
+  bisa dipakai lagi setelah terisi 40%; sebelum itu lari tetap 18, lompat tetap
+  rendah, dan energi tidak terpakai. Berlari menahan pengisian. Bar ENERGY ada
+  di atas vest dan berwarna merah selama belum bisa dipakai. Semua angka awal.
 
-- Lari biasa: primary dan secondary dipegang dua tangan melintang di depan dada
+- Lari biasa: primary dipegang dua tangan melintang di depan dada
   seperti tentara; badan dan senjata terayun sedikit ke kiri dan kanan mengikuti
   langkah.
 
-- Lari saat energi habis, dan lari dengan pisau: senjata dibawa di tangan kanan dengan laras
+- Lari saat energi habis, dan lari dengan pistol atau pisau: senjata dibawa di tangan kanan dengan laras
   turun; tangan kanan hanya terayun sedikit, tangan kiri mengikuti lari.
   Senjata panjang (Rifle, Warden) larasnya condong ke depan supaya tidak
   menembus lantai.
@@ -205,14 +210,16 @@ menjalankan dua gerakan bergantian:
   berdiri; tidak bisa berdiri jika ada benda tepat di atas kepala. Tidak
   mengubah recoil. Semua angka awal.
 
-- Tinggi lompat 4,5 studs (angka awal; bawaan Roblox 7,2).
+- Tinggi lompat 4,5 studs (angka awal; bawaan Roblox 7,2). Tiap lompatan memakai
+  15% energi dan menunda pengisian 1 detik. Saat energi habis pemain tetap bisa
+  melompat, tetapi tingginya 50% (sekitar 2,25 studs).
 
 - Lompat: satu lutut naik dan lengan terayun, lalu lutut menekuk saat
   mendarat (lebih ringan jika sambil bergerak).
 
-- Roll hanya bisa saat aim dan di tanah: 1 detik, sekitar 14 studs ke
-  arah gerak (ke depan jika diam), jeda 0,5 detik. Ada empat animasi
-  (depan, belakang, kiri, kanan); badan tetap menghadap bidikan. Selama aim, Spasi
+- Roll hanya bisa saat aim dan di tanah: 0,7 detik, sekitar 14 studs ke
+  arah gerak (ke depan jika diam), jeda 0,5 detik. Ada delapan animasi
+  (empat arah dan serongnya); badan tetap menghadap bidikan. Selama aim, Spasi
   tidak melompat. Saat roll pemain tidak bisa menembak, tetapi tetap
   bisa kena tembak. Di mobile, tombol ROLL hanya muncul saat aim.
 
@@ -221,9 +228,16 @@ menjalankan dua gerakan bergantian:
 - Peluru tidak punya sebaran: selalu tepat ke crosshair, juga saat
   bergerak atau lompat. Recoil hanya naik, tanpa gerakan ke samping.
 
-- Peluru dihitung server dari titik tetap di bahu kanan, sama untuk semua
+- Peluru dihitung server dari titik tetap di bahu kanan (0,8 studs dari tengah
+  badan), sama untuk semua
   senjata dan avatar; jejaknya terlihat keluar dari laras. Jika tembok
-  menghalangi sebelum titik crosshair, tanda X muncul di titik yang kena.
+  menghalangi sebelum titik crosshair, tanda X muncul di titik yang kena. Hanya saat aim dan
+  temboknya dalam jarak 10 studs.
+  Kamera 1,8 studs di kanan badan dan setinggi mata, dekat dengan bahu, supaya
+  ini jarang terjadi
+  (angka awal).
+  Titik keluar sengaja di dalam badan: pemain yang menembak dari sudut kanan
+  selalu memperlihatkan sekitar 11 sampai 15% badannya, jadi bisa ditembak balik.
 
 - Tiap peluru mendorong lengan, bahu kanan, dan senjata ke belakang, sedikit
   mengangkat badan, dan memunculkan kilat di laras. Ini hanya tampilan.
@@ -251,22 +265,50 @@ senjata sama dengan nama model di `ReplicatedStorage.WeaponModels`.
 
 ### Mobil
 
-| Jenis | Kecepatan | HP mobil (awal) | Peran          |
-|-------|-----------|-----------------|----------------|
-| Sport | Tinggi    | 600             | Rebut posisi   |
-| Sedan | Sedang    | 900             | Serbaguna      |
-| SUV   | Rendah    | 1300            | Cover bergerak |
+| Jenis | Kecepatan (awal, studs/detik) | HP mobil (awal) | Peran          |
+|-------|-------------------------------|-----------------|----------------|
+| Sport | 90                            | 600             | Rebut posisi   |
+| Sedan | 75                            | 900             | Serbaguna      |
+| SUV   | 60                            | 1300            | Cover bergerak |
 
 - 1 mobil berisi 2 orang: pengemudi dan penumpang.
+  Pintu terdekat menentukan kursinya; kursi belakang tidak dipakai.
+
+- Naik hanya bisa saat mobil hampir berhenti (di bawah 12 studs/detik).
+  Turun boleh saat mobil jalan; pemain muncul di sisi yang tidak
+  terhalang. Mobil yang terbalik menegakkan diri sendiri.
+  Badan pemain tidak bisa mendorong mobil yang diam.
+
+- Selama di mobil, aksesoris kepala selain rambut disembunyikan dan
+  kembali saat turun.
 
 - Di dalam mobil **hanya secondary, heal, dan vest**; primary dan pisau
   otomatis disimpan saat naik dan terkunci sampai turun.
 
-- Pengemudi boleh menembak. Usulan: penumpang menembak normal, pengemudi
-  dengan sebaran lebih besar.
+- Pengemudi dan penumpang boleh menembak. Pengemudi memegang setir dengan
+  dua tangan; saat memegang pistol, tangan kiri tetap di setir. Dada,
+  kepala, dan lengan mengikuti arah bidikan.
+
+- Arah tembak dibatasi 120 derajat ke kiri dan ke kanan dari depan mobil
+  untuk kedua kursi (angka awal). Di luar batas itu pistol turun, tidak
+  bisa menembak, dan crosshair memudar.
+
+- Peluru dari dalam mobil melewati orang di kursi sebelah tanpa damage.
 
 - Mobil hancur tidak bisa dipakai lagi di ronde itu; semua mobil
   di-reset tiap ronde.
+  Bangkainya tetap jadi cover.
+
+- Di bawah 40% HP mobil berasap hitam. Saat HP habis, mesin mati dan
+  mobil terbakar 4,5 detik, lalu meledak. Penumpang masih bisa turun
+  selama terbakar.
+
+- Ledakan memberi 200 damage ke yang masih di dalam, mengecil sampai nol
+  di jarak 22 studs. Tembok menahan ledakan, vest menyerap dulu, dan
+  mobil lain tidak ikut rusak (angka awal).
+
+- Damage ke mobil sama dengan damage badan senjata. Peluru tembus
+  jendela, dan peluru dari dalam tidak mengenai mobil sendiri.
 
 ### Ban mobil bisa pecah
 
@@ -282,6 +324,7 @@ mobil dikendalikan. Penurunan di bawah adalah angka awal.
 
 Tiap ban punya HP sendiri (awal 60), terpisah dari HP mobil, dan
 dihitung server. Ban kembali utuh di ronde baru.
+Peluru yang kena ban tidak mengurangi HP mobil.
 
 ### Zona
 
@@ -310,13 +353,18 @@ mobil.
 
 ### Suara
 
-- Tidak memakai suara bawaan Roblox. Semua dibuat dengan
-  `tools/make_sounds.ps1`, kecuali Wraith: letusan dan gemanya dari rekaman
-  `assets/sounds/wraith.mp3` lewat `tools/make_wraith_sounds.ps1`.
+- Langkah, lompat, dan jatuh memakai suara bawaan Roblox. Di dalam mobil
+  tidak ada suara langkah.
+- Suara tempur dibuat dengan
+  `tools/make_sounds.ps1`, kecuali Wraith, Warden, dan Bastion. Wraith:
+  letusan teredam `assets/sounds/Wraith2.wav` dan gemanya `Silenced_Echo.wav`.
+  Warden: letusan dan gema dari rekaman `assets/sounds/wraith.mp3` lewat
+  `tools/make_wraith_sounds.ps1`.
+  Bastion: `assets/sounds/Bastion.wav` dan gemanya `Bastion_Echo.wav`.
 - Tembakan dua lapis: letusan tajam sampai sekitar 500 studs, gema rendah
   sampai sekitar 1.500 studs, makin jauh makin kecil.
-- Langkah kaki 3D dari kaki masing-masing karakter, terdengar sampai 80
-  studs; lari lebih keras dari jalan dan aim. Langkah sendiri dikecilkan.
+- Gema bisa dimatikan di `Config/Sounds`: `EchoEnabled = false` untuk semua
+  senjata, atau `Echo = false` pada satu senjata.
 - Angka awal ada di `Config/Sounds`.
 
 ### Map (3 di awal)
@@ -333,16 +381,102 @@ greybox. Titik spawn, mobil, dan zona sudah ditandai di dalamnya:
 
 ## GDD: Matchmaking, ranked, quest, daily
 
+### Mode permainan
+
+Semua angka di bagian ini angka awal.
+
+| Mode       | Pemain               | Server           | Rating | Kapan dibuka                   |
+|------------|----------------------|------------------|--------|--------------------------------|
+| FFA        | Sampai 12, tanpa tim | Lobby, tanpa antre  | Tidak  | Pertama, saat game masih sepi  |
+| Casual 5v5 | 10, kekurangan diisi bot | Privat       | Tidak  | Setelah ronde stabil           |
+| Ranked 5v5 | 10, semua pemain asli | Privat          | Ya     | Setelah pemain cukup ramai     |
+
+**FFA**
+
+- FFA dimainkan di Lobby, di satu arena kecil
+  yang jauh dari area menu dan shooting range. Pemain hanya dipindah posisinya,
+  tanpa teleport antar place, jadi anggota party tetap di server yang sama.
+
+- Semua pemain di arena saling lawan, tanpa mobil. Pemain di luar arena tidak
+  bisa memberi atau menerima damage. Paling banyak 12 pemain per arena; satu
+  party masuk bersama atau tidak sama sekali. Sementara ini arena penuh berarti
+  ditolak dengan pesan; antrean slot kosong belum dibuat.
+
+- Masuk lewat PLAY, pilih FFA, lalu START. Tombol LOBBY (P) di kiri atas untuk
+  kembali kapan saja. Skor pemain mulai dari nol tiap masuk; waktu match baru
+  jalan saat ada pemain di arena.
+
+- Arena: sekitar 200-250 studs per sisi, dibuat di Blender dari sedikit mesh
+  yang dipakai ulang. Arena pertama: Container yard
+  (`assets/arenas/container_yard/`), sekitar 9 ribu triangle dan 6 tekstur
+  maksimal 1024x1024. Terpasang di Lobby (Test Fire) di pusat (800, 0, 0)
+  dan terhubung ke mode FFA. Batasnya Attribute `ArenaZone` di Workspace.
+
+- Spawn dan respawn (3 detik) di titik acak di arena, minimal 60 studs dari
+  musuh terdekat, kebal 2 detik. Titiknya Part `SPAWN_FFA_n` di folder
+  `Penanda` (16-20 titik).
+
+- Match (Test Ingame) khusus Casual dan Ranked. Script FFA lama di sana, dengan
+  map acak dari Bukit, Pantai, dan PusatKota, hanya sisa untuk tes di Studio
+  sampai alur ronde 5v5 dibuat, dan tidak dikembangkan lagi.
+
+- Tiap map 5v5 dikelilingi dinding tak terlihat `BatasMap` di folder `Tabrakan`,
+  rapat di tepi kota supaya pemain tidak naik ke gunung atau keluar ke laut.
+
+- Senjata dipilih bebas lewat menu tes (M) sampai ada loadout.
+
+- Selesai saat ada yang mencapai 25 kill, atau kill terbanyak setelah 10
+  menit. Hasil 3 besar tampil 10 detik, lalu skor direset dan match baru
+  dimulai di arena yang sama.
+
+**Casual 5v5**
+
+- Antre paling lama 45 detik, lalu slot kosong diisi bot. Pemain asli
+  dibagi rata ke dua tim.
+
+- Pemain baru boleh menggantikan bot di awal ronde berikutnya.
+
+- Bot diberi tanda BOT. Kill terhadap bot tidak dihitung untuk quest.
+
+- Versi pertama: bot tidak menyetir, hanya berjalan kaki atau menumpang, dan
+  muncul lebih dekat ke zona.
+
+**Ranked 5v5**
+
+- Harus 10 pemain asli. Tidak ada bot dan tidak ada pengganti, kecuali
+  pemain yang sama rejoin.
+
+- Mencari rating berdekatan (±100), melebar tiap 15 detik. Selisih rating
+  tertinggi dan terendah dalam satu party maksimal 300; diperketat ke 200
+  saat game sudah ramai.
+
+- Pemain keluar: rating turun dan cooldown antrean.
+
 ### Matchmaking
 
-- Antrean dari lobby, solo atau party sampai 5.
+- Antre solo atau party sampai 5. Party diantrekan sebagai satu kelompok.
 
-- 10 pemain terkumpul, lalu dipindah ke server match privat.
+- Antre bisa dimulai dari menu Lobby atau **sambil main FFA**, karena keduanya
+  di server yang sama. Antrean disimpan di MemoryStore yang dibaca semua server.
 
-- Ranked mencari rating berdekatan (awal ±100), melebar tiap 15 detik.
+- Party: anggota boleh main FFA, latihan, atau diam di menu tanpa keluar dari
+  party. Saat match ketemu, seluruh party dipindah bersama ke Match.
 
-- Pemain keluar di Ranked: rating turun dan cooldown antrean. Slot bisa
-  diisi lagi jika ia rejoin.
+- Selama antre tampil tulisan kecil "Searching...". Saat match ketemu tampil
+  "Match Found" dengan tombol Accept, 10 detik.
+
+- Semua pemain match dipindah ke satu server privat yang sama, walaupun
+  berasal dari server berbeda. Skor FFA disimpan sebelum pindah.
+
+- Pemain di region yang sama didahulukan supaya ping rendah.
+
+- Setelah match, Play Again mengantrekan party yang sama.
+
+| Kejadian                                | Penanganan                                                                  |
+|-----------------------------------------|-----------------------------------------------------------------------------|
+| Match ketemu saat pemain masih loading  | Undangan disimpan, dibaca begitu pemain sampai                              |
+| Pemain keluar dari game saat antre      | Terhapus dari antrean setelah sekitar 30 detik                              |
+| Tidak menekan Accept atau gagal pindah  | Casual: diganti bot. Ranked: match batal, yang lain kembali ke antrean depan |
 
 ### Ranked
 
@@ -372,6 +506,9 @@ untuk quest.
 | Mingguan | Menang 10 match    | 800           |
 | Mingguan | 20 kill dari mobil | 600           |
 
+Kill dan match di FFA ikut dihitung untuk quest. Untuk quest menang, FFA
+dihitung menang jika masuk 3 besar.
+
 ### Claim daily
 
 | Hari | 1   | 2   | 3   | 4   | 5   | 6   | 7          |
@@ -391,7 +528,7 @@ antrean sampai hasil, lalu ranked, quest, dan daily.
 
 | Metrik                    | Target                       |
 |---------------------------|------------------------------|
-| Waktu antre casual        | di bawah 60 detik saat ramai |
+| Waktu antre casual        | maksimal 45 detik, lalu bot  |
 | Lama match                | 8-20 menit                   |
 | Match selesai tanpa error | minimal 98%                  |
 | FPS di HP kelas menengah  | minimal 30                   |
@@ -410,14 +547,16 @@ P0 wajib untuk playtest, P1 wajib untuk rilis, P2 setelah rilis.
 | F05 | Sistem ronde 5v5                              | P0        | Pistol round, menang 5, deuce, dan draw di 5-5 lolos uji                                                                           |
 | F06 | Zona mengecil                                 | P0        | Sinkron di semua client; damage dari server                                                                                        |
 | F07 | 1 map final                                   | P0        | Rotasi mobil dan cover sudah diuji 10 pemain                                                                                       |
-| F08 | Matchmaking + party                           | P1        | 10 pemain masuk server privat; gagal teleport dicoba ulang                                                                         |
+| F08 | Matchmaking + party                           | P1        | Antre dari Lobby dan dari FFA; pemain dari server berbeda masuk server privat yang sama; gagal teleport dicoba ulang               |
 | F09 | Penyimpanan data                              | P1        | Rating, koin, progres tidak hilang atau dobel saat pindah server                                                                   |
-| F10 | Ranked                                        | P1        | Rating berubah sekali per match; penalti leaver jalan                                                                              |
+| F10 | Ranked                                        | P1        | Hanya mulai dengan 10 pemain asli; rating berubah sekali per match; penalti leaver jalan                                           |
 | F11 | Quest hadiah                                  | P1        | Progres dihitung server; hadiah hanya bisa diklaim sekali                                                                          |
 | F12 | Claim daily                                   | P1        | Berdasarkan waktu server, bukan jam perangkat                                                                                      |
 | F13 | 3 map + ban map                               | P1        | Ketiga map lolos uji performa                                                                                                      |
 | F14 | Spectate setelah mati                         | P1        | Hanya bisa menonton rekan setim                                                                                                    |
 | F15 | Practice range, leaderboard global, shop skin | P2        | Tidak mengubah keseimbangan                                                                                                        |
+| F16 | Mode FFA                                      | P0        | Masuk tanpa antre; respawn tidak di dekat musuh; skor dihitung server                                                              |
+| F17 | Bot di Casual                                 | P1        | Match tetap mulai saat pemain kurang dari 10; bot digantikan pemain di awal ronde                                                  |
 
 ### Di luar lingkup rilis awal
 
@@ -436,12 +575,35 @@ senjata.
 
 ## Arsitektur teknis Roblox
 
-Gunakan satu experience dengan dua jenis place: Lobby dan Match. Server
-match menjadi satu-satunya penentu damage, skor, dan hadiah.
+Gunakan satu experience dengan dua place: Lobby dan Match. Server match
+menjadi satu-satunya penentu damage, skor, dan hadiah.
+
+- **Lobby** (start place, sekarang bernama Test Fire): menu, party, antrean,
+  quest, shop, shooting range, dan arena FFA. Gerak, animasi, dan senjata sama dengan
+  Match, tanpa map pertandingan dan mobil yang bisa dikendarai.
+
+- Di Lobby senjata hanya bisa dipakai di dalam shooting range (Attribute
+  `WeaponZone` di Workspace). Keluar dari sana senjata otomatis disimpan,
+  dan pemain tidak bisa saling melukai. Arena FFA menjadi
+  pengecualian: senjata dan damage aktif di dalamnya.
+
+- Menu Play di Lobby (sementara, sebelum antrean Fase 4): FFA masuk
+  arena di Lobby, Casual masuk server privat bersama pemain lain dari lobby yang
+  sama, Ranked masih terkunci. Client hanya mengirim nama mode; tujuan, server,
+  dan kunci mode ditentukan server.
+
+- Access Control for Places di Creator Dashboard dipasang ke "Secure within
+  universe only", supaya Match hanya bisa dimasuki lewat teleport dari server.
+
+- **Match** (sekarang bernama Test Ingame): semua map 5v5 dan gameplay.
+  Server privatnya untuk Casual dan Ranked.
+
+- Senjata, mobil, dan combat hanya diedit di Match. Perubahan di satu place
+  tidak ikut otomatis ke place lain.
 
 | Bagian       | Isi                                                      | Teknologi                                                         |
 |--------------|----------------------------------------------------------|-------------------------------------------------------------------|
-| Lobby        | Antrean, party, quest, daily, shop                       | MemoryStoreService, TeleportService (ReserveServer)               |
+| Lobby        | Antrean, party, quest, daily, shop                       | MemoryStoreService, TeleportService (ReservedServerId)            |
 | Match server | RoundService, ZoneService, WeaponService, VehicleService | RemoteEvent, validasi server                                      |
 | Data         | Profil, rating, koin, progres                            | DataStoreService dengan session locking (mis. ProfileStore)       |
 | Client       | Kamera, input, recoil, HUD                               | LocalScript dan ModuleScript                                      |
@@ -503,7 +665,7 @@ greybox, supaya tidak kerja dua kali.
 | HUD tempur            | HP, vest, energi, ammo, skor, timer, minimap zona, kill feed, status ban mobil | P0        |
 | Persiapan ronde       | Pilih primary, secondary, mobil                                        | P0        |
 | Hasil ronde dan match | Menang, kalah, atau draw; skor, MVP, perubahan rating                  | P0 / P1   |
-| Lobby dan antrean     | Casual, Ranked, party                                                  | P1        |
+| Lobby dan antrean     | FFA, Casual, Ranked, party, status antre, Match Found                  | P1        |
 | Ban map               | 3 kartu map                                                            | P1        |
 | Quest, daily, ranked  | Progres dan tombol klaim                                               | P1        |
 | Kontrol mobile        | Tembak, aim, heal, vest, kemudi                                        | P0        |
@@ -536,19 +698,21 @@ Pindah fase hanya jika gerbangnya lolos.
   jarak spawn disetujui (map City final: jalan sekitar 48 studs, jarak
   spawn 1.114 studs).
 
-- [ ] **Fase 1, combat.** 1 rifle + 1 pistol placeholder, hit server,
+- [ ] **Fase 1, combat (90%).** 1 rifle + 1 pistol placeholder, hit server,
   recoil, HP, vest, heal; baru tambah senjata lain lewat config. Gerbang:
   1v1 terasa enak di PC dan HP.
 
-- [ ] **Fase 2, mobil.** 1 mobil dulu: handling, 2 kursi, tembak
+- [ ] **Fase 2, mobil (80%; dimulai sebelum gerbang Fase 1 lolos, keputusan pemilik).** 1 mobil dulu: handling, 2 kursi, tembak
   secondary, HP mobil, ban pecah; lalu 2 jenis lain. Gerbang: tidak ada
   bug terbang atau pemain tersangkut.
 
-- [ ] **Fase 3, ronde.** State machine, tim 5v5, spawn, pistol round,
-  skor, deuce, zona, spectate. Gerbang: playtest 10 orang menyelesaikan
+- [ ] **Fase 3, FFA lalu ronde (20%).** FFA dulu (respawn dan skor), lalu state
+  machine, tim 5v5, spawn, pistol round, skor, deuce, zona, spectate. Jumlah
+  pemain per match tidak dikunci 10. Gerbang: playtest 10 orang menyelesaikan
   3 match.
 
-- [ ] **Fase 4, online.** Lobby, party, antrean, teleport, simpan data.
+- [ ] **Fase 4, online.** Lobby, party, antrean, teleport, simpan data. Antre
+  dari Lobby dulu, lalu dari FFA, terakhir bot untuk Casual.
   Gerbang: match jalan dari antrean sampai kembali ke lobby.
 
 - [ ] **Fase 5, progres.** Ranked, quest, daily, koin. Gerbang: tidak
@@ -577,7 +741,7 @@ Pindah fase hanya jika gerbangnya lolos.
 | Risiko                                             | Penanganan                                                                              |
 |----------------------------------------------------|-----------------------------------------------------------------------------------------|
 | Fisika mobil dan tembak dari mobil tidak sinkron   | Prototipe di Fase 2, uji dengan ping tinggi sebelum lanjut                              |
-| Antrean 10 pemain sulit penuh saat game masih sepi | Sediakan custom room dan opsi casual 3v3 sementara                                      |
+| Antrean 10 pemain sulit penuh saat game masih sepi | FFA tanpa antre, Casual diisi bot, Ranked dibuka setelah ramai; custom room dengan kode |
 | Vest dan heal tanpa batas membuat ronde molor      | Jalan pelan saat memakai item, zona menembus vest; atur waktu pakai dari hasil playtest |
 | Scope terlalu besar                                | Tahan P2; map 2 dan 3 setelah gameplay stabil                                           |
 | Cheat (aimbot, speed)                              | Validasi server, log, dan report                                                        |

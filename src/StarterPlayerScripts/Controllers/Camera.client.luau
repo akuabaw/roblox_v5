@@ -7,7 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Rules = require(game:GetService("ReplicatedStorage").Config.Rules)
 
-local OFFSET = Vector3.new(2.5, 1, 9)
+local OFFSET = Vector3.new(1.8, 0.3, 9) -- Y 0,3 = crosshair sejajar mata dan dekat tinggi laras; X makin dekat ke titik keluar peluru (0,8), makin jarang peluru terhalang tepi dinding; di bawah 1,7 topi lebar menutupi crosshair
 local EYE = Vector3.new(0, 1.5, 0)
 local MAX_PITCH = math.rad(75)
 local FIELD_OF_VIEW = 70

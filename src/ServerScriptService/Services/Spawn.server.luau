@@ -1,21 +1,10 @@
 --!strict
--- Memunculkan pemain dengan badan yang sama untuk semua (Config/Avatar). Players.CharacterAutoLoads harus mati.
+-- Memunculkan pemain saat masuk dan setelah mati. Cara dan tempat munculnya ada di Spawner.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
-local Avatar = require(ReplicatedStorage.Config.Avatar)
-
-local function spawnCharacter(player: Player)
-	if not player.Parent then
-		return
-	end
-	local ok, message = pcall(player.LoadCharacterWithAvatarRulesAsync, player, { AvatarRules = Avatar.AvatarRules })
-	if not ok and player.Parent then
-		warn(`Uniform body failed for {player.UserId}: {message}`)
-		player:LoadCharacterAsync() -- lebih baik badan sendiri daripada tidak spawn
-	end
-end
+local Spawner = require(ServerScriptService.Spawner)
 
 local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(function(character)
@@ -23,11 +12,16 @@ local function onPlayerAdded(player: Player)
 		humanoid.Died:Once(function()
 			task.wait(Players.RespawnTime)
 			if player.Character == character then
-				spawnCharacter(player)
+				Spawner.Spawn(player)
 			end
 		end)
 	end)
-	spawnCharacter(player)
+	Spawner.Spawn(player)
+end
+
+-- Tunggu Services/PilihMap selesai memasang map
+while not workspace:GetAttribute("MapSiap") do
+	task.wait()
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)

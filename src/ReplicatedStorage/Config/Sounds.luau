@@ -27,17 +27,49 @@ local Sounds: { [string]: Sound } = {
 		PitchVariation = 0.03,
 		Rolloff = { [0] = 1, [30] = 0.75, [100] = 0.3, [250] = 0.08, [400] = 0 },
 	},
-	-- Dari rekaman assets/sounds/wraith.mp3 (tools/make_wraith_sounds.ps1)
+	-- Letusan teredam: assets/sounds/Wraith2.wav dan gemanya Silenced_Echo.wav
 	WraithShot = {
+		Asset = "rbxassetid://106615862498004",
+		Volume = 1.2,
+		Voices = 4,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
+	},
+	WraithEcho = {
+		Asset = "rbxassetid://135863735086359",
+		Volume = 0.8,
+		Voices = 4,
+		PitchVariation = 0.05,
+		LowPass = 1800,
+		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
+	},
+	-- Dari rekaman assets/sounds/wraith.mp3 (tools/make_wraith_sounds.ps1)
+	WardenShot = {
 		Asset = "rbxassetid://116480763757101",
 		Volume = 1.5,
 		Voices = 4,
 		PitchVariation = 0.03,
 		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
 	},
-	WraithEcho = {
+	WardenEcho = {
 		Asset = "rbxassetid://127640241071780",
 		Volume = 0.8,
+		Voices = 4,
+		PitchVariation = 0.05,
+		LowPass = 1800,
+		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
+	},
+	-- assets/sounds/Bastion.wav dan gemanya Bastion_Echo.wav
+	BastionShot = {
+		Asset = "rbxassetid://133766567635464",
+		Volume = 0.7,
+		Voices = 4,
+		PitchVariation = 0.03,
+		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
+	},
+	BastionEcho = {
+		Asset = "rbxassetid://79908519490072",
+		Volume = 1,
 		Voices = 4,
 		PitchVariation = 0.05,
 		LowPass = 1800,
@@ -73,29 +105,20 @@ local Sounds: { [string]: Sound } = {
 		Voices = 3,
 		PitchVariation = 0.04,
 	},
-	Footstep = {
-		Asset = "rbxassetid://77992685908519",
-		Volume = 0.6,
-		Voices = 2,
-		PitchVariation = 0.1,
-		Rolloff = { [0] = 1, [10] = 0.8, [30] = 0.35, [60] = 0.08, [80] = 0 },
-	},
 }
 
 return {
 	Sounds = Sounds,
+	EchoEnabled = true, -- false = matikan echo semua senjata; satu senjata saja: Echo = false di bawah
 	-- Pitch rendah = kaliber terasa lebih besar
 	Weapons = {
 		Rifle = { Shot = "RifleShot", Pitch = 0.94 },
 		Wraith = { Shot = "WraithShot", Echo = "WraithEcho", Pitch = 1 },
-		Bastion = { Shot = "RifleShot", Pitch = 1.02 },
-		Warden = { Shot = "RifleShot", Pitch = 0.86 },
+		Bastion = { Shot = "BastionShot", Echo = "BastionEcho", Pitch = 1 },
+		Warden = { Shot = "WardenShot", Echo = "WardenEcho", Pitch = 1 },
 		Viper = { Shot = "PistolShot", Pitch = 1 },
 		Talon = { Shot = "PistolShot", Pitch = 0.95 },
 		Raptor = { Shot = "PistolShot", Pitch = 0.8 },
 		Cobra = { Shot = "PistolShot", Pitch = 1.12 },
-	} :: { [string]: { Shot: string, Echo: string?, Pitch: number } }, -- Echo kosong = ShotEcho
-	Stride = 6.5, -- studs per langkah
-	OwnFootstepVolume = 0.5, -- langkah sendiri dikecilkan supaya langkah musuh terdengar
-	ReloadAt = 0.75, -- bagian dari ReloadTime; cocokkan dengan SEAT di Weapon.client
+	} :: { [string]: { Shot: string, Echo: (string | false)?, Pitch: number } }, -- Echo kosong = ShotEcho, false = tanpa echo
 }

@@ -23,6 +23,9 @@ Game PvP 5v5 berbasis ronde di Roblox.
 ## Repo
 
 - `.claude/skills/` berisi skill pihak ketiga. Jika sarannya bertentangan dengan file ini atau GDD, file ini dan GDD yang menang.
-- `src/` disusun sesuai lokasi di Roblox Studio.
+- `src/` disusun sesuai lokasi di Roblox Studio, untuk kedua place. Match (Test Ingame) memakai semuanya kecuali script khusus Lobby; Lobby (Test Fire) memakai script yang sama tanpa `PilihMap`, `Seated`, dan `Controllers/Vehicle`. Khusus Lobby: `Config/Modes`, `Config/Shop`, `Config/CoinPacks`, `Interface`, `Services/Matchmaking`, `Services/Party`, `Controllers/PlayMenu`, `Controllers/PartyMenu`, `Controllers/LobbyPanels`, `Controllers/ShopMenu`, `Controllers/Vignette`.
+- `src_lobby/` berisi versi Lobby dari script yang isinya berbeda dengan Match (`HUD`, `Camera`, `TestWeaponMenu`). Jangan salin versi Match ke Lobby untuk ketiganya; ubah masing-masing.
+- Perbedaan di Lobby diatur Attribute Workspace: `WeaponZone` (batas shooting range), `ArenaZone` (batas arena FFA), dan `MapSiap`. Edit script di Match dulu, lalu salin ke Lobby.
 - `maps/` berisi catatan properti map, bukan file place.
+- `assets/arenas/` berisi model arena FFA (Blender, kit FBX, tekstur, script pemasang). Kit diimpor sekali, lalu script yang menyusunnya.
 - Catat setiap perubahan di `CHANGELOG.md`.

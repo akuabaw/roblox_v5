@@ -9,6 +9,7 @@ local CONTEXT_NAME = "GameplayContext"
 
 local GROUPS: { any } = {
 	require(script.Combat),
+	require(script.Vehicle),
 }
 
 local Simulation = {}
@@ -47,6 +48,11 @@ local function simulate(deltaTime: number)
 		end
 		for _, group in GROUPS do
 			group.SimulatePlayer(player, character, humanoid, root, context, deltaTime)
+		end
+	end
+	for _, group in GROUPS do
+		if group.Simulate then -- yang tidak terikat ke satu pemain, misalnya mobil
+			group.Simulate(deltaTime)
 		end
 	end
 end

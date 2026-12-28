@@ -7,8 +7,10 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Rules = require(ReplicatedStorage.Config.Rules)
+local Vehicles = require(ReplicatedStorage.Config.Vehicles)
 local Weapons = require(ReplicatedStorage.Config.Weapons)
 local Combat = require(ReplicatedStorage.Simulation.Combat)
+local Vehicle = require(ReplicatedStorage.Simulation.Vehicle)
 
 local player = Players.LocalPlayer
 local context = player:WaitForChild("GameplayContext")
@@ -47,6 +49,13 @@ local function makeBar(name: string, anchor: Vector2, position: UDim2, color: Co
 end
 
 local center = Vector2.new(0.5, 0.5)
+local carBar, carFill, carLabel = makeBar("Car", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.84), Color3.fromRGB(170, 175, 185))
+-- Empat ban dilihat dari atas, depan mobil di atas
+local tires = make("Frame", "Tires", Vector2.new(0, 1), UDim2.fromScale(0.62, 0.96), UDim2.fromScale(0.08, 0.15), gui)
+tires.SizeConstraint = Enum.SizeConstraint.RelativeYY
+for name, corner in { WheelFL = Vector2.new(0, 0), WheelFR = Vector2.new(1, 0), WheelRL = Vector2.new(0, 1), WheelRR = Vector2.new(1, 1) } do
+	make("Frame", name, corner, UDim2.fromScale(corner.X, corner.Y), UDim2.fromScale(0.3, 0.38), tires).BackgroundTransparency = 0
+end
 local _, energyFill, energyLabel = makeBar("Energy", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.88), Color3.fromRGB(225, 190, 60))
 energyLabel.Text = "ENERGY"
 local _, vestFill, vestLabel = makeBar("Vest", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.92), Color3.fromRGB(70, 130, 220))
@@ -63,7 +72,7 @@ crosshairGui.Parent = player.PlayerGui
 local crosshair = make("Frame", "Dot", center, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(5, 5), crosshairGui)
 crosshair.BackgroundTransparency = 0
 
--- Muncul di titik yang akan kena saat tembok menghalangi peluru sebelum sampai ke crosshair
+-- Muncul saat aim, di titik yang akan kena, kalau tembok dekat menghalangi peluru sebelum sampai ke crosshair
 local blockedMark = make("TextLabel", "Blocked", center, UDim2.new(), UDim2.fromOffset(22, 22), crosshairGui)
 blockedMark.BackgroundTransparency = 1
 blockedMark.TextColor3 = Color3.fromRGB(255, 70, 70)
@@ -84,6 +93,7 @@ for action, spec in {
 	PrimaryAction = { "1", 0.6, 0.2, 0.12 },
 	SecondaryAction = { "2", 0.7, 0.2, 0.12 },
 	MeleeAction = { "3", 0.8, 0.2, 0.12 },
+	EnterAction = { "EXIT", 0.6, 0.35, 0.12 },
 } :: { [string]: { any } } do
 	local button = make("TextButton", action, center, UDim2.fromScale(spec[2], spec[3]), UDim2.fromScale(spec[4], spec[4]), touch)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -135,11 +145,34 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		energyFill.Size = UDim2.fromScale(Combat.Energy(humanoid), 1)
+		-- Merah selama energi habis dan belum bisa dipakai lagi
+		energyFill.BackgroundColor3 = if humanoid:GetAttribute("Exhausted") then Color3.fromRGB(220, 60, 50) else Color3.fromRGB(225, 190, 60)
 		touch.CrouchAction.BackgroundColor3 = if humanoid:GetAttribute("Crouching") then Color3.fromRGB(200, 160, 60) else Color3.fromRGB(20, 20, 24)
 	end
 	local onFoot = not (humanoid and humanoid.SeatPart)
-	touch.PrimaryAction.Visible = onFoot
-	touch.MeleeAction.Visible = onFoot
+	local armed = Combat.WeaponsAllowed(root.Position)
+	for _, name in { "FireAction", "AimAction", "ReloadAction", "SecondaryAction" } do
+		touch[name].Visible = armed
+	end
+	touch.PrimaryAction.Visible = onFoot and armed
+	touch.MeleeAction.Visible = onFoot and armed
+	touch.EnterAction.Visible = not onFoot -- naik lewat tombol di mobilnya
+
+	local car = Combat.CarOf(character)
+	local chassis = car and car:FindFirstChild("Chassis")
+	local carHealth = chassis and chassis:GetAttribute("Health")
+	carBar.Visible = carHealth ~= nil
+	tires.Visible = carHealth ~= nil
+	if car and chassis and carHealth then
+		carFill.Size = UDim2.fromScale(carHealth / Vehicles.Types[car:GetAttribute("VehicleType")].MaxHealth, 1)
+		carLabel.Text = if carHealth > 0 then `CAR {math.ceil(carHealth)}` else "GET OUT!"
+		for _, tire in tires:GetChildren() do
+			local left = chassis:GetAttribute(tire.Name) / Vehicles.TireMaxHealth
+			tire.BackgroundColor3 = if left <= 0 then Color3.fromRGB(220, 60, 50)
+				elseif left < 1 then Color3.fromRGB(225, 190, 60)
+				else Color3.fromRGB(70, 180, 90)
+		end
+	end
 
 	local slot = root:GetAttribute("Slot")
 	local weapon = if slot ~= "" then Weapons[root:GetAttribute(slot)] else nil
@@ -162,14 +195,19 @@ RunService.RenderStepped:Connect(function()
 	progressFill.Size = UDim2.fromScale(math.clamp(1 - remaining / duration, 0, 1), 1)
 
 	local blocked = false
-	if weapon then
+	if weapon and root:GetAttribute("Aiming") then
 		local camera = workspace.CurrentCamera
 		local trace = Combat.Trace(character, root, camera.CFrame, (weapon.Handling :: Weapons.Handling).Range, 0)
-		blocked = (trace.AimPoint - trace.Origin).Magnitude - (trace.HitPoint - trace.Origin).Magnitude > 1
+		local distance = (trace.HitPoint - trace.Origin).Magnitude
+		blocked = distance <= Rules.Player.BlockedMarkRange and (trace.AimPoint - trace.Origin).Magnitude - distance > 1
 		local point = camera:WorldToViewportPoint(trace.HitPoint)
 		blockedMark.Position = UDim2.fromOffset(point.X, point.Y)
 	end
-	blockedMark.Visible = blocked
+	-- Di mobil: crosshair memudar kalau arahnya terlalu ke belakang untuk ditembak
+	local seat = weapon and (humanoid :: Humanoid).SeatPart :: BasePart?
+	local reachable = not seat or Vehicle.CanAim((humanoid :: Humanoid):GetAttribute("AimYaw") or 0)
+	crosshair.BackgroundTransparency = if reachable then 0 else 0.75
+	blockedMark.Visible = blocked and reachable
 
 	local hit = os.clock() < hitUntil
 	crosshair.Size = if hit then UDim2.fromOffset(12, 12) else UDim2.fromOffset(5, 5)

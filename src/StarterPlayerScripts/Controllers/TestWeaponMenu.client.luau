@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Combat = require(ReplicatedStorage.Simulation.Combat)
 local Weapons = require(ReplicatedStorage.Config.Weapons)
 
 local player = Players.LocalPlayer
@@ -61,6 +62,9 @@ toggle.Position = UDim2.fromScale(0.02, 0.12)
 toggle.Size = UDim2.fromScale(0.13, 0.06)
 
 local function setOpen(open: boolean)
+	if open and player:GetAttribute("MenuOpen") then
+		return -- menu lain sedang terbuka
+	end
 	panel.Visible = open
 	player:SetAttribute("MenuOpen", open)
 	context.Enabled = not open -- klik di menu tidak ikut menembak
@@ -83,10 +87,22 @@ toggle.Activated:Connect(function()
 	setOpen(not panel.Visible)
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if input.KeyCode == Enum.KeyCode.M and not processed then
+	if input.KeyCode == Enum.KeyCode.M and toggle.Visible and not processed then
 		setOpen(not panel.Visible)
 	end
 end)
 
-setOpen(true)
+local zoned = workspace:GetAttribute("WeaponZone") ~= nil
+setOpen(not zoned)
+toggle.Visible = not zoned
 gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Lobby: menu hanya ada di dalam shooting range
+while zoned do
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	toggle.Visible = root ~= nil and Combat.WeaponsAllowed(root.Position)
+	if panel.Visible and not toggle.Visible then
+		setOpen(false)
+	end
+	task.wait(0.2)
+end
