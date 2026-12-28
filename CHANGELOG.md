@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Menu Crew dan Profile di Lobby
+
+- `Controllers.LobbyPanels`: tombol Quests diganti Crew (G); quest dibuka dari kartu di kiri bawah atau J, tombolnya hanya tampil di layar sentuh
+- Menu Crew: nama, warna lambang, dan pratinjau anggota; tampilan saja, tombol Create menampilkan "COMING SOON"
+- Menu Profile (I atau klik kartu pemain): kill, menang, K/D, dan senjata favorit, dibaca dari atribut pemain `Kills`, `Deaths`, `Wins`, `FavoriteWeapon`, `FavoriteWeaponKills`; belum ada yang mengisinya
+
 ## 2026-12-29: Pilihan mode masuk ke layar lobby, kartu sorotan di HUD
 
 - `Controllers.PartyMenu`: layar lobby punya tab mode (FFA, Casual, Ranked terkunci), hanya ketua yang bisa mengganti; HUD menampilkan 5 slot party di atas Play
