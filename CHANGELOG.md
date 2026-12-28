@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28: HUD Lobby
+
+- `ReplicatedStorage.Interface` (baru): warna, font, panel miring, dan siluet senjata sesuai desain Figma "Versus 5 - HUD" (page HUD v2); panel miring dibuat dari `UIGradient`, tanpa gambar yang diunggah
+- `Controllers.PlayMenu`: tampilan baru untuk tombol Play dan menu mode, ditambah kartu pemain (nama, foto, lokasi, jumlah pemain di lobby); di shooting range tombol Play pindah ke atas
+- `Controllers.TestWeaponMenu`: tampilan baru, senjata yang sedang dipakai berwarna kuning
+- `Controllers.HUD`: bar HP, vest, energy, dan crosshair disembunyikan di garasi, tetap tampil di shooting range
+- Versi lama ketiga script ada di `ServerStorage.Cadangan_SebelumHUDLobby`
+
 ## 2026-12-27: Kaki tidak lagi menembus kolong mobil
 
 - Kursi `MobilSport` dan `MobilSedan` dinaikkan 0,4 studs
