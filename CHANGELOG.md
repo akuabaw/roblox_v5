@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Bar darah lebih tipis, panjang, dan ujungnya miring
+
+- `Controllers.HUD`: bar darah dan vest dipanjangkan dan ditipiskan; saat berkurang, ujung isinya, sisa darah yang baru hilang, dan batas warna angkanya ikut miring
+- `Interface.Slant` bisa dipanggil ulang saat ukuran panel berubah
+
 ## 2026-12-29: Angka darah dan vest di dalam bar
 
 - `Controllers.HUD`: bar darah dan vest dibesarkan, angkanya pindah ke dalam potongan pertama; warna angka gelap di bagian terisi dan terang di bagian kosong
