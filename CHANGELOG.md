@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Pencahayaan Lobby
+
+- `Lighting`: gaya Realistic, suasana sore (17.2), cahaya dasar lebih gelap supaya lampu dan bayangan terlihat, filter kuning dihapus
+- `Workspace.Lobby.Lights`: lampu gantung, panel segi enam, Armory, dan lampu dinding lebih kuat; lampu gantung dan panel segi enam sekarang punya bayangan
+- Setelan lama ada di `ServerStorage.Cadangan_CahayaLobby`
+
 ## 2026-12-29: Vignette
 
 - `Controllers.Vignette` (baru): gelap tipis di bawah, kiri, dan kanan layar, di belakang semua HUD; bagian atas tidak digelapkan. Lebar dan pekatnya diatur di `BOTTOM` dan `SIDES`
