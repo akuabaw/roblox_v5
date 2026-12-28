@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Kusen pintu shooting range
+
+- `Lobby.ShootingRange.Door_Trim_Cover` (baru): pelat tipis kuning di sisi bawah kusen; sebelumnya dinding bata dan kusen ada di tinggi yang sama sehingga tampilannya robek
+
 ## 2026-12-29: Bar darah 5 potongan, ujungnya miring
 
 - `Controllers.HUD`: bar ditipiskan dan lebarnya jadi 560; bar darah jadi 5 potongan panjang (20 darah per potongan) supaya angka 100 muat; saat berkurang, ujung isinya, sisa darah yang baru hilang, dan batas warna angkanya ikut miring
