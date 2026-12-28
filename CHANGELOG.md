@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Angka darah dan vest di dalam bar
+
+- `Controllers.HUD`: bar darah dan vest dibesarkan, angkanya pindah ke dalam potongan pertama; warna angka gelap di bagian terisi dan terang di bagian kosong
+- Bayangan gelap di belakang angka dihapus karena tidak diperlukan lagi
+
 ## 2026-12-29: Silau Lobby dan bayangan angka darah
 
 - `Lighting`: glow dan pantulan dikurangi, lampu segi enam di atas mobil diredupkan; mobil dan karakter tidak silau lagi
