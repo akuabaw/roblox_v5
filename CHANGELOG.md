@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Animasi kill FFA lebih heboh
+
+- `Controllers.FFAHud`: serpihan plat, bayangan merah-biru pada nama, kilap, cincin di crosshair, "+1" yang terbang ke papan skor, badan korban menyala dengan percikan, dan sentakan kamera; makin kuat tiap kill beruntun
+- Sentakan kamera hanya memutar pada sumbu pandang dan mengubah zoom, jadi arah bidikan tidak bergeser
+
 ## 2026-12-29: Efek kill dan leaderboard Tab di FFA
 
 - `Controllers.FFAHud`: tanda eliminasi baru: nama menghantam plat, kilat putih, X di crosshair (kuning untuk headshot), kilat di tepi layar, 5 potongan kill beruntun, dan bunyi yang nadanya naik; mulai kill beruntun ke-4 warnanya merah
