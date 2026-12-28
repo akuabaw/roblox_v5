@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29: Pilihan mode masuk ke layar lobby, kartu sorotan di HUD
+
+- `Controllers.PartyMenu`: layar lobby punya tab mode (FFA, Casual, Ranked terkunci), hanya ketua yang bisa mengganti; HUD menampilkan 5 slot party di atas Play
+- `Controllers.PlayMenu`: Play (P) selalu membuka layar lobby; menu Select Mode, tombol O, dan hitung mundur dihapus
+- `Services.Party`: FFA juga bisa pakai party; status siap diulang saat mode berganti
+- `Controllers.LobbyPanels`: kartu sorotan di kanan (skin dari Shop dan Daily) dan pelacak quest di kiri bawah, isinya bergantian dan bisa diklik; tidak tampil di layar sentuh
+
 ## 2026-12-29: Hover dan efek tekan di semua tombol
 
 - `ReplicatedStorage.Interface`: setiap tombol membesar dan lebih terang saat disorot, mengecil saat ditekan; atribut `NoHover` mematikannya (dipakai kartu mode yang terkunci)
