@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29: Party 5v5 di Lobby
+
+- `Services.Party` (baru, server): party maksimal 5 orang (`Rules.TeamSize`); undang, terima atau tolak dalam 15 detik, siap, keluar, keluarkan anggota, dan mulai oleh ketua
+- `Controllers.PartyMenu` (baru): layar party 5 slot, daftar pemain yang bisa diundang (teman Roblox dulu), dan pop up undangan (Y terima, N tolak)
+- `Services.Matchmaking`: memindahkan satu party sekaligus ke server yang sama
+- `Controllers.PlayMenu`: mode dengan `Private = true` (Casual, nanti Ranked) membuka layar party; FFA tetap langsung hitung mundur
+- Undangan hanya untuk pemain di server Lobby yang sama; belum dites dengan dua pemain sungguhan
+
 ## 2026-12-29: HUD Lobby disusun ulang
 
 - `Controllers.LobbyPanels`: Loadout (L), Shop (B), Quests (J), Daily (K), dan Invite jadi satu daftar berikon di kiri tengah; coins di kanan atas; di layar sentuh jadi deretan ikon di kanan atas
