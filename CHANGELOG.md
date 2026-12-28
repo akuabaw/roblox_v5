@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Hover dan efek tekan di semua tombol
+
+- `ReplicatedStorage.Interface`: setiap tombol membesar dan lebih terang saat disorot, mengecil saat ditekan; atribut `NoHover` mematikannya (dipakai kartu mode yang terkunci)
+- `Controllers.PlayMenu`: dua garis di kiri tombol Play melebar saat disorot
+
 ## 2026-12-29: Party 5v5 di Lobby
 
 - `Services.Party` (baru, server): party maksimal 5 orang (`Rules.TeamSize`); undang, terima atau tolak dalam 15 detik, siap, keluar, keluarkan anggota, dan mulai oleh ketua
