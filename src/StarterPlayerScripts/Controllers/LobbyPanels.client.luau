@@ -697,7 +697,7 @@ end)
 
 -- Tombol hanya tampil di garasi, saat tidak ada menu
 while true do
-	gui.Enabled = not player:GetAttribute("MenuOpen") and not player:GetAttribute("InRange")
+	gui.Enabled = not player:GetAttribute("MenuOpen") and not player:GetAttribute("InRange") and not player:GetAttribute("InArena")
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	layoutNav(touch)
 	spotlight.Holder.Visible, tracker.Holder.Visible = not touch, not touch -- layar HP terlalu sempit

@@ -423,7 +423,7 @@ RunService.RenderStepped:Connect(function(deltaTime: number)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local health = root and root:GetAttribute("Health")
-	gui.Enabled = health ~= nil
+	gui.Enabled = health ~= nil and not player:GetAttribute("HudHidden") -- disembunyikan layar mati dan hasil (Controllers/FFAHud)
 	if not (root and health) then
 		return
 	end
@@ -443,7 +443,7 @@ RunService.RenderStepped:Connect(function(deltaTime: number)
 	end
 	-- Di Lobby bar dan crosshair hanya tampil di shooting range
 	vitals.Visible = armed
-	crosshairGui.Enabled = armed
+	crosshairGui.Enabled = armed and not player:GetAttribute("HudHidden")
 	touch.PrimaryAction.Visible = onFoot and armed
 	touch.MeleeAction.Visible = onFoot and armed
 	touch.EnterAction.Visible = not onFoot -- naik lewat tombol di mobilnya

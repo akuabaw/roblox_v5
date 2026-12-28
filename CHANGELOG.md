@@ -3,6 +3,7 @@
 ## 2026-12-29: Progres fase
 
 - Fase 2 (mobil) ditandai 80%, Fase 3 (FFA lalu ronde) 20%. Gerbang keduanya belum lolos
+- Repo disamakan lagi dengan Test Fire: `FFAHud` baru, serta `HUD` Lobby, `LobbyPanels`, dan `PartyMenu` versi terbaru
 
 ## 2026-12-29: FFA dimainkan di arena Lobby (Test Fire)
 

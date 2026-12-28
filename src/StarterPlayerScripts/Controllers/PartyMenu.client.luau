@@ -436,10 +436,11 @@ local function renderHud()
 end
 renderHud()
 local function updateHud()
-	hud.Enabled = not player:GetAttribute("MenuOpen") and not player:GetAttribute("InRange") and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+	hud.Enabled = not player:GetAttribute("MenuOpen") and not player:GetAttribute("InRange") and not player:GetAttribute("InArena") and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 end
 player:GetAttributeChangedSignal("MenuOpen"):Connect(updateHud)
 player:GetAttributeChangedSignal("InRange"):Connect(updateHud)
+player:GetAttributeChangedSignal("InArena"):Connect(updateHud)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateHud)
 updateHud()
 
