@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29: Efek kill dan leaderboard Tab di FFA
+
+- `Controllers.FFAHud`: tanda eliminasi baru: nama menghantam plat, kilat putih, X di crosshair (kuning untuk headshot), kilat di tepi layar, 5 potongan kill beruntun, dan bunyi yang nadanya naik; mulai kill beruntun ke-4 warnanya merah
+- Bunyi memakai `HitConfirm` dari `Config.Sounds` dan suara bawaan Roblox; volumenya di `thump` dan `ding`
+- Tahan Tab: leaderboard semua pemain (kill, mati, K/D), hanya di FFA
+- Spanduk kill beruntun dihapus karena sudah tampil di tanda eliminasi
+
 ## 2026-12-29: HUD FFA sesuai desain
 
 - `Controllers.FFAHud` (baru): papan skor, papan peringkat, kill feed, tanda eliminasi dan kill beruntun, spanduk (lead, sisa kill), layar mati, dan layar hasil. Hanya membaca `leaderstats`, `MatchEndsAt`, dan `MatchResult`; script server tidak diubah
