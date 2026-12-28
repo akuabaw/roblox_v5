@@ -1,10 +1,18 @@
 # Changelog
 
+## 2026-12-29: Panel HUD Lobby
+
+- `Controllers.LobbyPanels` (baru): Loadout, Daily Reward, Invite, dan Quests; hanya tampil di garasi, di layar sentuh hanya Invite
+- Tampilan saja, sistem data belum ada. Panel membaca atribut pemain `Level`, `XP` (0-1), `Coins`, `DailyDay` (1-7), dan `Quest_<Id>` dari `Config.Rewards`; tombol Claim menampilkan "COMING SOON"
+- `Controllers.PlayMenu`: level, XP, dan coins di kartu pemain; tombol mode terakhir di atas Play (tersimpan lewat teleport setting selama satu sesi)
+- Daftar pemain bawaan Roblox dimatikan di Lobby karena menempati tempat Invite dan Quests
+- `ReplicatedStorage.Interface`: hitungan panel miring diperbaiki untuk panel yang lebar
+
 ## 2026-12-29: Panel senjata HUD v2
 
 - `Controllers.HUD`: teks peluru diganti panel senjata di kanan bawah: nama, siluet model, peluru, bar sesuai isi magazin, dan slot 1-5; di layar sentuh panel pindah ke kanan atas tanpa slot
 - `Controllers.PlayMenu`: petunjuk Alt pindah ke kiri di shooting range supaya tidak bertabrakan
-- `Controllers.HUD`: progress reload, heal, dan vest memakai bar 12 potongan dengan sisa detik; kuning untuk reload, putih untuk heal, biru untuk vest (belum dites di playtest)
+- `Controllers.HUD`: progress reload, heal, dan vest memakai bar 12 potongan dengan sisa detik; kuning untuk reload, putih untuk heal, biru untuk vest
 
 ## 2026-12-28: HUD Lobby
 
