@@ -4,7 +4,7 @@
 
 - `Controllers.HUD`: teks peluru diganti panel senjata di kanan bawah: nama, siluet model, peluru, bar sesuai isi magazin, dan slot 1-5; di layar sentuh panel pindah ke kanan atas tanpa slot
 - `Controllers.PlayMenu`: petunjuk Alt pindah ke kiri di shooting range supaya tidak bertabrakan
-- Belum dites di playtest
+- `Controllers.HUD`: progress reload, heal, dan vest memakai bar 12 potongan dengan sisa detik; kuning untuk reload, putih untuk heal, biru untuk vest (belum dites di playtest)
 
 ## 2026-12-28: HUD Lobby
 
