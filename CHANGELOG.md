@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Menu Get Coins di Lobby
+
+- Tombol tambah di sebelah coins, di HUD Lobby dan di menu Shop, membuka menu Get Coins (U)
+- `Config.CoinPacks` (baru): 6 paket coins dengan harga Robux; masih contoh, persentase bonus dihitung otomatis dari paket pertama
+- Tampilan saja: tombol beli menampilkan "COMING SOON". Butuh Developer Product, DataStore, dan `ProcessReceipt` di server sebelum dijual
+
 ## 2026-12-29: Menu Crew dan Profile di Lobby
 
 - `Controllers.LobbyPanels`: tombol Quests diganti Crew (G); quest dibuka dari kartu di kiri bawah atau J, tombolnya hanya tampil di layar sentuh
