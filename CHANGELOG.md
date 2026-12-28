@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Vignette
+
+- `Controllers.Vignette` (baru): gelap tipis di bawah, kiri, dan kanan layar, di belakang semua HUD; bagian atas tidak digelapkan. Lebar dan pekatnya diatur di `BOTTOM` dan `SIDES`
+
 ## 2026-12-29: Bar darah HUD v2
 
 - `Controllers.HUD`: bar HP, vest, dan energy lama diganti satu panel di bawah tengah: angka darah, 10 potongan darah, 4 potongan vest, garis energy, dan sisa vest
