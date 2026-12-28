@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Silau Lobby dan bayangan angka darah
+
+- `Lighting`: glow dan pantulan dikurangi, lampu segi enam di atas mobil diredupkan; mobil dan karakter tidak silau lagi
+- `Controllers.HUD`: bayangan gelap halus di belakang angka darah dan vest, memudar ke semua sisi; pekatnya diatur di `SHADE_STRENGTH`
+
 ## 2026-12-29: Tekstur bata Lobby
 
 - `Lobby.Garage.brick`: dinding bata yang tampil polos sudah diperbaiki; `SurfaceAppearance` diganti baru berisi gambar warna saja, karena pasangannya dengan normal map gagal dimuat
