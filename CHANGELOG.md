@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Bar darah HUD v2
+
+- `Controllers.HUD`: bar HP, vest, dan energy lama diganti satu panel di bawah tengah: angka darah, 10 potongan darah, 4 potongan vest, garis energy, dan sisa vest
+- Darah yang baru hilang tampil merah sebentar lalu menyusut; di bawah 30% bar darah jadi merah dan yang baru hilang putih pudar
+- Di Lobby hanya tampil di shooting range
+
 ## 2026-12-29: Menu Get Coins di Lobby
 
 - Tombol tambah di sebelah coins, di HUD Lobby dan di menu Shop, membuka menu Get Coins (U)
