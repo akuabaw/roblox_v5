@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: HUD Lobby disusun ulang
+
+- `Controllers.LobbyPanels`: Loadout (L), Shop (B), Quests (J), Daily (K), dan Invite jadi satu daftar berikon di kiri tengah; coins di kanan atas; di layar sentuh jadi deretan ikon di kanan atas
+- `Controllers.PlayMenu`: Play pindah ke kanan bawah dengan pilihan mode di atasnya (O); Play (P) langsung memakai mode terpilih setelah hitung mundur 3 detik yang bisa dibatalkan; menggantikan tombol mode terakhir
+- Kartu pemain hanya berisi nama, level, dan XP; petunjuk Alt di kiri bawah
+
 ## 2026-12-29: Panel Lobby jadi tombol
 
 - `Controllers.LobbyPanels`: Loadout (L), Daily Reward (K), Shop (B), Quests (J), dan Invite sekarang tombol di sisi layar; isinya pindah ke menu masing-masing, di layar sentuh semua tombol tampil
