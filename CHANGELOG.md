@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29: HUD FFA sesuai desain
+
+- `Controllers.FFAHud` (baru): papan skor, papan peringkat, kill feed, tanda eliminasi dan kill beruntun, spanduk (lead, sisa kill), layar mati, dan layar hasil. Hanya membaca `leaderstats`, `MatchEndsAt`, dan `MatchResult`; script server tidak diubah
+- Siapa membunuh siapa ditebak di client dari kill dan mati yang naik bersamaan; dua kill di detik yang sama bisa tertukar di kill feed
+- `Controllers.FFA` (tampilan sementara) dimatikan, isinya tidak diubah
+- `Controllers.HUD`: disembunyikan selama attribute pemain `HudHidden`; `LobbyPanels` dan `PartyMenu` tidak tampil selama `InArena`
+- Versi sebelumnya ada di `ServerStorage.Cadangan_SebelumFFAHud`
+
 ## 2026-12-29: Kusen pintu shooting range
 
 - `Lobby.ShootingRange.Door_Trim_Cover` (baru): pelat tipis kuning di sisi bawah kusen; sebelumnya dinding bata dan kusen ada di tinggi yang sama sehingga tampilannya robek
