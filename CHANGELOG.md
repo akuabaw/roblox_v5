@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Animasi mengambil dan menyimpan senjata
+
+- `Controllers.Holster`: tangan kanan meraih rifle di punggung (0,5 detik) atau pistol di paha (0,32 detik) lewat `IKControl`; senjata yang disimpan kembali ke tempatnya. Waktunya diatur di `DRAW` dan `STOW_TIME`
+- Hanya tampilan: senjata tetap bisa langsung dipakai, dan animasi berhenti saat menembak, reload, roll, mati, atau naik mobil
+
 ## 2026-12-29: Senjata di punggung dan paha
 
 - `Controllers.Holster` (baru): rifle yang tidak dipegang tampil di punggung, pistol di paha kanan, untuk semua pemain, di Lobby dan arena; disembunyikan saat duduk di mobil
