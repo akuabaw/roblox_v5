@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Tanda arah tembakan di FFA
+
+- `Controllers.HitDirection`: sayatan merah di sekitar bidikan menunjuk ke arah asal tembakan, sisi layar yang kena memerah, dan pinggir layar berdenyut saat HP 25 ke bawah. Hanya tampilan; layar berputar tipis pada sumbu pandang, jadi bidikan tidak bergeser
+- Penembak dicari di client dari attribute yang sudah ada (`ShotCount`, `ShotAt`, `MeleeCount`), jadi server tidak diubah. Kalau tidak ketemu, tanda tidak muncul
+- Gambar gerakan milik grup: `rbxassetid://100099008168101` (masuk) dan `rbxassetid://95343276639546` (hilang)
+
 ## 2026-12-29: Senjata di punggung dan paha di Test Ingame
 
 - `Controllers.Holster` disalin apa adanya dari Test Fire ke Test Ingame, termasuk animasi mengambil dan menyimpan; berlaku juga untuk bot. Kalau salah satu diubah, samakan yang lain
