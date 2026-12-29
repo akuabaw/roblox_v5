@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Senjata di punggung dan paha
+
+- `Controllers.Holster` (baru): rifle yang tidak dipegang tampil di punggung, pistol di paha kanan, untuk semua pemain, di Lobby dan arena; disembunyikan saat duduk di mobil
+- Hanya tampilan di client: salinan model mengikuti badan tanpa disambung ke karakter, jadi `Combat` dan karakter tidak berubah. Letak dan kemiringannya diatur di `SPOTS`
+
 ## 2026-12-29: HUD Lobby dikecilkan
 
 - `Interface.LobbyScale` (baru, 0.8): satu angka untuk ukuran HUD Lobby (kartu pemain, coins, tombol menu, sorotan, quest, party, Play, Weapons, petunjuk ALT dan TAB); menu yang dibuka, bar darah, dan panel senjata tidak ikut
