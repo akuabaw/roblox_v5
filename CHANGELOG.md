@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Suara peluru lewat
+
+- `Controllers.BulletFlyby` (baru, sama persis di Test Fire dan Test Ingame): peluru musuh yang lewat kurang dari 12 studs dari kepala berbunyi dari arahnya, makin dekat makin keras (`rbxassetid://71781011660623`, milik grup; file dari pemilik game)
+- Tidak berbunyi untuk peluru rekan setim, yang mengenai kita, dan yang tertahan tembok sebelum sampai
+- Keras, jarak, dan variasi nada ada di bagian atas script (`VOLUME`, `RANGE`, `PITCH`)
+
 ## 2026-12-29: Crosshair, hitmark, dan angka damage
 
 - `ReplicatedStorage.Reticle` (baru, sama persis di Test Fire dan Test Ingame): crosshair "Siku" yang melebar saat menembak dan merah saat mengarah ke musuh; hitmark biru (vest), putih (badan), kuning (kepala), merah (kill); angka damage dijumlahkan selama tembakan beruntun
