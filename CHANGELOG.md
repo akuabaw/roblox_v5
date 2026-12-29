@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Crosshair, hitmark, dan angka damage
+
+- `ReplicatedStorage.Reticle` (baru, sama persis di Test Fire dan Test Ingame): crosshair "Siku" yang melebar saat menembak dan merah saat mengarah ke musuh; hitmark biru (vest), putih (badan), kuning (kepala), merah (kill); angka damage dijumlahkan selama tembakan beruntun
+- `Controllers.HUD` memanggilnya tiap frame; tanda X kill lama di `FFAHud` dan `RoundHud` diganti `Reticle.Kill()`
+- Ukuran ada di bagian atas `Reticle` (`ARM`, `GAP`, `NUMBER_SIZE`, `STYLES`); gambar `rbxassetid://120386270151373`, milik grup
+
 ## 2026-12-29: Tulisan ronde tidak pecah lagi
 
 - `Controllers.RoundHud` (Test Ingame): 3 2 1, FIGHT, dan ROUND WON / LOST / DRAW memakai gambar (`rbxassetid://116985428463648`, milik grup, Roboto Condensed 800 italic), karena huruf Roblox dibatasi ukuran 100
