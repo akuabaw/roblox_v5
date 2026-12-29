@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: Notif kill FFA "nama ditebas"
+
+- `Controllers.FFAHud`: nama korban muncul lalu ditebas jadi dua belahan yang terpental; di bawahnya 5 potongan kill beruntun, merah mulai kill ke-4
+- Dibuang: plat kuning, serpihan, cincin, kilat layar, bayangan warna, dan "+1"; goyangan kamera dikecilkan
+- Suara kill sementara memakai `HitConfirm`; ganti `killSound.SoundId` kalau suaranya sudah dipilih
+
 ## 2026-12-29: Animasi kill FFA lebih heboh
 
 - `Controllers.FFAHud`: serpihan plat, bayangan merah-biru pada nama, kilap, cincin di crosshair, "+1" yang terbang ke papan skor, badan korban menyala dengan percikan, dan sentakan kamera; makin kuat tiap kill beruntun
