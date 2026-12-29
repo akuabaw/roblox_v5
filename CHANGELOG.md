@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Warna hover tombol nyangkut
+
+- Test Fire: tombol kembali ke warna awal setelah menunya ditutup. `Interface.OnState` menggantikan pembacaan `GuiState` langsung; keadaan direset saat tombol atau induknya disembunyikan, dan hanya satu tombol yang bisa aktif
+- Dipakai oleh semua tombol dari `Interface.Plate`, kartu profil dan PLAY (`PlayMenu`), serta menu kiri (`LobbyPanels`)
+
 ## 2026-12-29: Suara tombol
 
 - `Controllers.ButtonSound` (Test Fire dan Test Ingame): satu suara untuk semua tombol UI dan pintasan keyboard yang membuka atau menutup menu (`rbxassetid://87168298816388`, milik grup; dari file pilihan pemilik game)
