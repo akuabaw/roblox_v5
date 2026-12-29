@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Rifle diambil lewat atas bahu
+
+- `Controllers.Holster`: rifle di punggung dibalik (gagang di atas bahu kanan, laras ke bawah); tangan kanan mengambil dan menyimpannya lewat atas bahu (`OVER`, `ELBOW`)
+- Tangan kiri baru memegang setelah senjata sampai di depan dada (`LEFT_TIME`), jadi tidak lagi menyilang di depan muka
+
 ## 2026-12-29: Animasi mengambil dan menyimpan senjata
 
 - `Controllers.Holster`: tangan kanan meraih rifle di punggung (0,5 detik) atau pistol di paha (0,32 detik) lewat `IKControl`; senjata yang disimpan kembali ke tempatnya. Waktunya diatur di `DRAW` dan `STOW_TIME`
