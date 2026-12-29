@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Papan skor 5v5 sesuai desain Figma
+
+- `Controllers.RoundHud` (Test Ingame): ikon orang per pemain, poin ronde di bawah angka tiap tim, serta waktu dan bar zona sendiri; menempel ke tepi atas layar (ScreenGui `RoundScore`)
+- Jam utama saat tempur = sisa waktu sampai zona habis, karena ronde tidak punya batas waktu
+
 ## 2026-12-29: Senjata lebih hitam
 
 - `SurfaceAppearance.Color` semua model di `WeaponModels` (Test Fire dan Test Ingame) dikali 0,26 / 0,35 / 0,50 supaya tidak tampak coklat di cahaya sore; (0,70, 0,74, 0,82) menjadi kira-kira (0,18, 0,26, 0,41)
