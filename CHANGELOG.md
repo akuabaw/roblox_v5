@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Awal ronde 5v5
+
+- `Controllers.RoundHud` (Test Ingame): GET READY diganti sabuk tipis berisi nomor ronde dan skor (muncul setelah menu senjata ditutup), petunjuk kecil dengan garis waktu di bawah papan skor, hitungan 3 2 1, lalu sabuk FIGHT (ScreenGui `RoundStart`)
+- Pistol round dan match point punya tulisan sendiri; match point merah. Syaratnya mengikuti `RoundRules`, termasuk deuce
+
 ## 2026-12-29: Notif hasil ronde "Sabuk"
 
 - `Controllers.RoundHud` (Test Ingame): ROUND WON, LOST, dan DRAW jadi sabuk miring warna tim yang membelah layar, skor menimpa di ujungnya, dan MVP ronde di bawahnya (ScreenGui `RoundSash`)
