@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Notif hasil ronde "Sabuk"
+
+- `Controllers.RoundHud` (Test Ingame): ROUND WON, LOST, dan DRAW jadi sabuk miring warna tim yang membelah layar, skor menimpa di ujungnya, dan MVP ronde di bawahnya (ScreenGui `RoundSash`)
+- Kalau kill terakhir milik sendiri, sabuk mundur 1,3 detik supaya notif kill sempat terlihat
+
 ## 2026-12-29: Panel mobil sesuai desain Figma
 
 - `Controllers.HUD` (Test Ingame): panel mobil pindah ke tengah bawah di atas bar darah; ikon mobil dan ban dari atas, "TIRE OUT", darah mobil 12 potong, dan bar kuning kecepatan (penuh = `MaxSpeed`)
