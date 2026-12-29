@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-30: Suspensi dan belokan mobil di Test Ingame
+
+Penyebab goyang: roda fisik di atas `SpringConstraint` bergetar halus 17 kali per detik walau jalannya rata. Goyang badan di laju penuh 0,087 -> 0,000 rad/detik; salah tebak saat menyetir di kota 1-3 -> 0 per detik.
+
+- `Simulation.Vehicle`: suspensi dihitung di kode (`SUSPENSION`, `Spherecast` per roda), badan dan roda satu benda padat, gaya tetap `Lift` menahan berat mobil
+- `Simulation.Vehicle`: belok dihitung per gandar depan dan belakang; ada selip kecil, badan miring, dan melebar kalau terlalu kencang (`SIDE_GRIP`, `FRONT_GRIP`, `REAR_GRIP`, `PEDAL_GRIP`, `WEIGHT_SHIFT`, `HEAVY_STEER`, `FORCE_HEIGHT`)
+- `Controllers.Vehicle`: `DrawWheels` menggambar roda naik-turun, berbelok, dan berputar; roda fisiknya diam
+- `ServerStorage.Vehicles` Sport dan Sedan: `Pegas*` dan `Roda*` dihapus, ban dan pelek memakai Weld `Putar` dengan attribute `Rest`
+- `Config.Vehicles`: `SteerReturnSpeed` 7 -> 6
+- Cara menyetel dan membuat mobil baru: `ServerStorage.CATATAN_PERUBAHAN_BACA_DULU`. Cadangan: `ServerStorage.Cadangan_SebelumBanDanBelok`
+- Belum dites: main online dengan ping sebenarnya, dan ban pecah dengan suspensi baru
+
 ## 2026-12-30: Getaran layar dan mobil di Test Ingame
 
 Penyebab: client salah menebak simulasi server (Server Authority), lalu mengulang seluruh simulasi. Salah tebak per detik di Studio: diam di dekat bot 9 -> 0, jalan kaki 3 -> 2, menyetir 19 -> 1-3.
