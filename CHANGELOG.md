@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Panel mobil sesuai desain Figma
+
+- `Controllers.HUD` (Test Ingame): panel mobil pindah ke tengah bawah di atas bar darah; ikon mobil dan ban dari atas, "TIRE OUT", darah mobil 12 potong, dan bar kuning kecepatan (penuh = `MaxSpeed`)
+
 ## 2026-12-29: Papan skor 5v5 sesuai desain Figma
 
 - `Controllers.RoundHud` (Test Ingame): ikon orang per pemain, poin ronde di bawah angka tiap tim, serta waktu dan bar zona sendiri; menempel ke tepi atas layar (ScreenGui `RoundScore`)
