@@ -1,5 +1,262 @@
 # Changelog
 
+## 2026-12-30: Tanda progres fase 95%
+
+- `docs/GDD.md`: Fase 1 sampai 6 ditandai 95% (keputusan pemilik). Fase 0 tetap selesai, Fase 7 tidak diubah
+
+## 2026-12-30: Mobil beku di layar sopir, dan badan tertinggal saat naik
+
+- Mobil beku setelah bot naik (klip 02:32): perbaikan getar pukul 02:13 membuat badan bot tidak ditebak client, dan begitu bot duduk seluruh mobil ikut tidak ditebak. Sudah diganti di Studio pukul 02:48; di sini ditiru ulang dan diuji
+- Bug kedua, jarang: kalau koreksi server tiba tepat setelah pemain duduk, Roblox mematikan `SeatWeld` di layar pemain itu saja, jadi badannya tertinggal di jalan. `Simulation/Vehicle` (`reattachRiders`) memasangnya lagi dalam 0,25 detik
+- `Simulation/Vehicle` (`readDriver`): tidak error lagi kalau karakter sopir dihapus saat ganti ronde
+- `tests/vehicle_seat.luau`: pemeriksaan sambungan kursi
+- Lolos tes di Studio: 89 kali naik dengan ping 110 ms yang naik-turun (6 kali putus sendiri, semuanya pulih dalam 0,2 detik), dua client satu mobil, jadi penumpang bot, turun saat melaju, ban pecah, dan mobil terbalik
+- Belum dites: server online lewat internet, dan tabrakan keras berdampingan
+
+Disalin dari Studio ke repo:
+
+- Mobil dan kamera: getaran, suspensi, dan belokan baru (`Simulation/Vehicle`, `Config/Vehicles`, `Controllers/Vehicle`, `Controllers/Camera`, `Controllers/Prediction` baru). `Simulation/Vehicle` dan `Config/Vehicles` juga disalin ke Test Fire
+- Kill feed: `FeedMotion` (baru), `Controllers/RoundHud`, dan `Controllers/FFAHud`; papan skor FFA menempel ke tepi atas
+- Heal dan vest dengan tangan kosong: `Controllers/ItemUse` (baru), `Simulation/Combat`, dan `Bots`
+- `Simulation/Client` dan `Simulation/Server`: pemicu satu baris yang selama ini belum ada di repo
+
+## 2026-12-30: Ban map satu pemain satu suara, dan podium saat draw
+
+- Ban map: suara semua pemain digabung, bukan per tim. Map dengan suara ban paling sedikit dimainkan; seri diundi. Kartu menampilkan jumlah suara dan nama pemilih dari kedua tim
+- Podium saat draw: tiap pemain melihat timnya sendiri. Team B punya tempat sendiri di tiap map (`DrawPodium` di `Config/Maps`), jadi kedua tim tidak bertumpuk dan tidak saling terlihat
+- Sorotan mouse di kartu map hilang setelah pemilihan selesai
+
+## 2026-12-30: Ban map, perkenalan tim, dan podium pemenang
+
+- Ban map (`MapBan`, `Controllers/MapBan`): semua pemain memilih bersamaan lewat klik, ketukan, atau tombol 1/2/3; suara dihitung server. Map yang tersisa dipasang `MapLoader` (menggantikan `Services/PilihMap`)
+- Perkenalan sekali di awal match, dan podium pemenang setelah match dengan nama, K / D / A, dan damage (`Services/Round`, `Controllers/Cinematic`). Letak podium tiap map ada di `Config/Maps`, durasinya di `Config/Rules`
+- `MatchRecord` menyimpan map, jadi server yang dibuka lagi tidak mengulang ban
+- `Simulation`: badan pemain sendiri yang di-anchor tetap memutar pose di client-nya. Disalin ke Lobby bersama `Config/Rules`
+- Layar hadiah: tulisan pembuka VICTORY / DEFEAT dipindah ke podium, dan daftar tim yang kalah tetap terisi
+- Di HP: hitung mundur layar hasil tidak lagi menimpa baris level, dan tombol LEAVE disembunyikan selama cinematic
+- Untuk tes di Studio: attribute Workspace `MapAktif` = `Pantai`, `PusatKota`, atau `Bukit` melewati ban; `Acak` memakai ban
+- Belum dites: suara dari beberapa pemain asli dan HP asli (layar HP hanya lewat simulator Studio)
+
+## 2026-12-30: Simpan data lolos tes dengan DataStore asli
+
+- Tes di Studio (`PlayerData_Studio`), tanpa perubahan kode: simpan di Lobby, buka di Match, dan kembali; data dibuka di dua server; lose untuk pemain yang sudah keluar
+- Belum dites: teleport antar place yang sudah di-publish
+
+## 2026-12-30: Quest main 3 match hanya untuk Casual
+
+- `Services/FFA`: match FFA tidak lagi menambah progres quest main match. Kill dan menang (3 besar) di FFA tetap dihitung
+- `Config/Rewards`: teks quest menjadi "Play 3 Casual matches"
+
+## 2026-12-30: Kill bot dihitung untuk quest, dan klaim quest otomatis
+
+- `Services/Round`: kill bot menambah progres quest 10 kill dan 20 kill dari mobil. Statistik Casual tetap hanya pemain asli
+- `PlayerData`: quest yang selesai tetapi belum diklaim memberi koinnya otomatis saat reset, atau saat pemain main lagi
+- GDD: skin daily hari ke-7 dicatat sementara, diatur ulang setelah skin asli ada
+
+## 2026-12-30: Data pemain tersimpan dan tersambung di Lobby dan Match
+
+- `ProfileStore` (library resmi, lisensi di `docs/licenses/ProfileStore.txt`) dan `PlayerData` di kedua place: XP, koin, statistik Casual, kill per senjata, pilihan senjata, skin, quest, dan daily
+- `Earnings`: XP dan koin dihitung dan disimpan di server; layar hasil di Match dan FFA hanya menampilkan angka dari server. Pindahan rumus level ke `Config/Rewards`
+- Match (`Services/Round`, `MatchRecord`): kill, death, win, dan lose Casual tersimpan. Bot tidak dihitung, match yang tidak dihitung tetap memberi XP dan koin, dan pemain yang tidak kembali dicatat lose
+- Lobby (`Services/Economy`, `Services/FFA`): klaim daily dan quest, beli dan pasang skin senjata, dan hadiah FFA. Shop memakai dua kali tekan untuk membeli
+- Skin senjata tampil di senjata yang dipegang dan yang di punggung (`Combat`, `Holster`), terlihat oleh semua pemain
+- Pilihan senjata terakhir dipakai lagi saat masuk; menu senjata di Match menyorot senjata yang benar-benar dipegang (dulu selalu menyorot bawaan)
+- Teks LEAVE dan ABANDON memberi tahu bahwa match dicatat lose
+- Repo: `FFAHud` dan `HUD` Lobby disamakan dengan versi `Reticle` di Test Fire
+- `tests/player_data.luau`: pemeriksaan level, daily, quest, dan perubahan sebelum data dimuat
+
+## 2026-12-29: Assist, damage, dan pemberitahuan lawan keluar
+
+- Papan Tab: kolom ASSISTS dan DAMAGE, dihitung server (`Services/Round`, `Combat.OnDamage`, `Rules.Assist`). Tidak masuk database
+- "ALL ENEMIES LEFT" muncul saat semua lawan asli keluar sebelum 4 ronde selesai (attribute `Unscored`, `Rules.Score.ScoredAfter`); papan Tab menampilkan NOT SCORED. Hilang kalau ada lawan yang kembali
+- Daftar pemain bawaan Roblox dimatikan di Match, dan `leaderstats` di Match dihapus. Di layar sentuh, papan lengkap dibuka dengan mengetuk papan skor
+- Repo: `RoundHud`, `HUD`, `Reticle`, `BulletFlyby`, dan `BulletImpact` disamakan dengan versi terbaru di Test Ingame
+
+## 2026-12-29: Casual tidak lagi mulai tanpa lawan pemain asli
+
+- `Queue` (Test Fire): setelah 2 menit, match hanya mulai kalau kedua tim punya pemain asli. Satu orang atau satu party terus menunggu kelompok lain
+- Match yang sudah berjalan tetap lanjut melawan bot kalau semua lawan keluar
+
+## 2026-12-29: Rencana data pemain dan leaderboard
+
+- GDD: daftar data yang disimpan, leaderboard Level, Kill, Win, Rank, dan kill bot tidak masuk statistik tetapi tetap memberi XP dan koin. Win dihitung kalau tim lawan punya minimal 1 pemain asli. Kurva level tetap. Belum ada kode
+- GDD: aturan crew, level crew, dan urutan daftar anggota; level, K/D, dan profil anggota bisa dilihat saat offline. Belum ada kode
+- GDD: match yang ditinggal semua lawan sebelum 4 ronde selesai tidak dihitung win/lose, tetapi tetap memberi XP dan koin. Belum ada kode
+- GDD: pemain yang keluar dari Casual dan tidak kembali dicatat lose; draw bukan win maupun lose. Belum ada kode
+- GDD: aturan assist (40 damage dalam 10 detik); yang disimpan K/D dulu, assist belum. Belum ada kode
+
+## 2026-12-29: Papan spawn bawaan Studio dihapus dari Match
+
+- `Workspace.SpawnLocation` di Test Ingame dihapus; dulu ikut dipindah ke tiap map dan terlihat di jalan. Pemain muncul lewat `Spawner`
+- `Services/PilihMap`: kode yang memindahkan papan itu dihapus
+
+## 2026-12-29: Pemain tidak lagi meluncur di badan mobil kosong
+
+- `Simulation/Vehicle`: badan mobil licin hanya saat disetir. Mobil kosong kembali ke permukaan aslinya, jadi pemain yang berjalan ke mobil tidak terlempar (laju sampai 38, padahal lari maksimal 24)
+
+## 2026-12-29: Turun mobil di sisi kursi, dan tidak lagi amblas ke badan mobil
+
+- `Simulation/Vehicle`: turun di sisi kursinya, lalu sisi satunya, lalu atap. Sebelumnya kotak pembatas jalan yang miring dianggap penghalang, jadi pemain selalu muncul di atap
+- Mobil langsung padat saat sopir turun, dan orang di atap tidak lagi dihitung sebagai orang di dalam mobil
+- Orang yang berdiri di samping mobil tidak menghalangi tempat turun
+
+## 2026-12-29: Mobil yang disetir menembus pemain, dan gesekan antar mobil lebih halus
+
+- `Simulation/Vehicle`: collision group untuk mobil, roda, pemain, dan orang di kursi. Mobil padat lagi setelah berhenti tanpa sopir dan tidak ada orang di dalam badannya
+- Roda tidak lagi menabrak mobil lain (roda menonjol dari badan dan saling menggigit), dan badan mobil tanpa gesekan
+- Mobil dalam 100 studs ikut diprediksi selama pemain di mobil. Server menyalin input sopir ke attribute `Input` di Chassis
+- `Controllers/Smooth` menghaluskan semua mobil yang diprediksi, bukan hanya mobil sendiri
+- Tes di Studio dengan latency tiruan 80 ms: mobil berdampingan tanpa sentakan; saat bergesekan 3-12 dari 300 frame
+
+## 2026-12-29: Ban lebih mudah pecah, dan repo disamakan dengan Studio
+
+- HP ban 60 menjadi 25. Damage senjata turun saat disamakan dengan Lobby, jadi ban butuh 5-8 peluru; sekarang kembali 2-4 peluru. Ban mobil tim sendiri tetap kebal
+- Disalin dari Test Ingame: HUD 5v5 baru (`HUD`, `RoundHud` dan `Rewards`, `Zone`, `LeaveMenu`, `TestWeaponMenu`), kill feed dan statistik di `Services/Round`, `Config/MatchRewards`, `Holster`, `ButtonSound`, `HitDirection`, `Camera`, `Interface`
+- Disalin dari Test Fire: `FFAHud` dan `Rewards`, `Config/FFARewards`, `LobbyPanels`, `PartyMenu`, `PlayMenu`, serta `Camera`, `TestWeaponMenu`, dan `HitDirection` versi Lobby
+- Hasil match tampil 15 detik (dulu 10)
+
+## 2026-12-29: Bot menyetir mobil, mencari musuh, dan tidak lagi tersangkut
+
+- Script baru `ServerScriptService/BotDriving`: memilih kursi, naik, menyetir, memutari halangan, mundur kalau macet, dan turun. Bot memakai tombol naik dan simulasi mobil yang sama dengan pemain
+- `Simulation/Vehicle` membaca attribute `Drive` di karakter bot sebagai setir dan gas (disalin juga ke Lobby)
+- `Nav`: sambungan dan jalan pintas sekarang mengikuti tanah. Sebelumnya rute bisa naik langsung ke teras yang tidak bisa dipanjat; itu penyebab bot tersangkut di PusatKota. Tambah rute khusus mobil, dan rute yang memutari mobil parkir
+- `Bots`: mendatangi suara tembakan, mencari di sekitar musuh terdekat, maju kalau tembakannya tidak kena, dan mencari rute lain setelah tersangkut
+- Angka baru di `Config/Bots`. Membuat peta rute sekarang sekitar 2 detik di awal server (dulu 0,6)
+- Tes di Studio: sebelum perubahan 13 kali tersangkut dalam satu ronde di PusatKota; sesudahnya 0 di dua ronde terakhir
+
+## 2026-12-29: Model Carbine dihapus
+
+- `Carbine_A` dan `Carbine_B` dihapus dari `ReplicatedStorage.WeaponModels` di Match karena tidak dipakai script mana pun
+
+## 2026-12-29: Angka senjata sama di Lobby dan Match
+
+- `Config/Weapons` milik Lobby disalin ke Match: damage badan menjadi 8-14 (sebelumnya 16-45). Laju tembak, magazine, dan recoil Rifle, Wraith, dan Warden ikut berubah. Versi terpisah di `src_lobby/` dihapus
+- Damage ke mobil dan ban memakai angka yang sama, jadi mobil sekarang lebih tahan. HP mobil tidak diubah
+
+## 2026-12-29: Mobil tidak lagi muncul di pembatas beton
+
+- PusatKota: `CAR_B2` menindih pembatas beton dan `SPAWN_B5` ada di belakangnya; keduanya dipindah ke jalan di depan pembatas, (92, 48,5, -1467) dan (88, 47,9, -1452)
+- Bukit: `CAR_B2` menindih pembatas beton; dipindah ke (5643, 68,5, 3074)
+- Dicek: ke-6 titik mobil dan 10 titik pemain di Pantai, PusatKota, dan Bukit terhadap penghalang; hanya tiga titik itu yang bermasalah. Di PusatKota dan Bukit semua mobil muncul rata
+
+## 2026-12-29: Angka senjata FFA dipisah dari Match
+
+- `Config/Weapons` di Lobby sengaja berbeda untuk FFA (damage badan 8-14, di Match 16-45). Versi Lobby disimpan di `src_lobby/`; Match tidak diubah
+
+## 2026-12-29: Pemain yang rejoin tidak lagi muncul di atas bot
+
+- `Services/Round`: bot yang diganti dibuang dulu, baru pemain dicarikan titik spawn. Sebelumnya kelima titik masih terisi, jadi pemain ditaruh di atas bot
+- Lolos tes di Studio: masuk saat persiapan langsung menggantikan bot dan berdiri 14 studs dari rekan terdekat; masuk saat tempur menonton rekan, lalu main di ronde berikutnya. Tim tetap 5 lawan 5
+- GDD: FFA selesai di 50 kill dan hasilnya tampil 15 detik, sesuai `Config/Rules` di Lobby
+
+## 2026-12-29: Keluar dari match, rejoin, dan abandon
+
+- Match: tombol LEAVE (P) dengan konfirmasi (`Controllers/LeaveMenu`, `ReturnToLobby`). Setelah match selesai semua pemain dipindah bersama ke Lobby
+- Lobby: pemain yang keluar atau terputus dari match yang masih berjalan mendapat pilihan REJOIN MATCH atau ABANDON MATCH (`Controllers/RejoinMenu`, `Services/Matchmaking`). Selama belum memilih, ia dan party-nya tidak bisa antre
+- `MatchRecord`: match yang sedang berjalan dan skornya dicatat di MemoryStore. Kalau semua pemain keluar dan servernya tutup, REJOIN dalam sekitar 5 menit membuka lagi match dengan map, tim, dan skor yang sama; ronde yang terpotong diulang
+- Jumlah kill di papan skor kembali saat pemain masuk lagi ke server yang sama
+- `Services/Round`: error kecil saat mobil dihapus di pergantian ronde diperbaiki
+- Lolos tes di Studio: LEAVE dan akhir match memindahkan ke Lobby; pilihan muncul saat masuk Lobby; rejoin memindahkan ke Match; abandon tidak dibuat lagi oleh server match; match yang sudah selesai ditolak; skor dan tim dilanjutkan
+- Belum dites: masuk lagi ke server privat yang sama setelah publish, termasuk map dan jumlah kill
+
+## 2026-12-29: Antrean Casual antar server dan bot
+
+- Lobby, `Queue`: pemain di server Lobby mana pun masuk satu antrean Casual (MemoryStore) dan tetap di servernya sampai match ketemu. Match dimulai saat ada 10 pemain, atau setelah kelompok terlama menunggu 2 menit (`Config/Modes.Queue`)
+- Party antre sebagai satu kelompok dan selalu satu tim. Pemain yang keluar dari game atau dari party langsung terhapus dari antrean. Selama ketua antre, party tidak bisa menambah anggota
+- Lobby, `Controllers/QueueHud`: lama menunggu, jumlah pemain di antrean, tombol CANCEL (Backspace), dan MATCH FOUND. Antre tetap jalan sambil main FFA
+- Match, `Services/Round`: susunan tim dibaca dari antrean. Slot kosong diisi bot sampai 5 lawan 5; pemain yang datang menggantikan bot di awal ronde berikutnya
+- Match, `Bots`: bot memakai simulasi senjata, damage, heal, dan vest yang sama dengan pemain. Angkanya di `Config/Bots`; Attribute Workspace `Bots` = false mematikannya
+- Match, `Nav`: peta jalan kaki dibuat sendiri saat server mulai, karena navmesh Roblox menembus dinding tipis di map ini. `ZonePlan` memakai peta yang sama
+- Nama rekan, minimap, spectate, dan MVP mengenal bot lewat `Fighters`
+- `Combat` dan `Simulation` sama di kedua place
+- Lolos tes di Studio: pembagian tim 6000 kasus acak; antrean dan party dengan 3 client; susunan tim dari antrean dengan 3 client; pemain keluar dan pindah tim digantikan bot; rekan setim tidak saling melukai; ronde berisi bot selesai di Bukit dan Pantai
+- Belum dites: dua server Lobby sungguhan yang antre bersama, dan pindah place setelah publish. Quest nanti harus mengabaikan kill terhadap bot (tag `Bot`)
+
+## 2026-12-29: Lari saat heal, jeda lompat, dan darah per kill di FFA
+
+- Heal dan vest: pemain tetap bisa lari dan jalan dengan kecepatan biasa. `ItemWalkSpeed` dihapus
+- Lompat tidak lagi memakai energi; gantinya jeda 1 detik antar lompatan (`JumpCooldown`). Lompat rendah saat energi habis tetap ada. `JumpCost` dihapus
+- FFA: tiap kill mengembalikan 50 HP, maksimal 100 (`FFA.HealOnKill`)
+- `Rules`, `Combat`, dan `Vehicle` sama di kedua place
+- Lolos tes di Studio: menahan Spasi melompat tiap 1,08 detik setinggi 4,76 studs tanpa memakai energi, 2,35 studs saat energi habis; heal dan vest selesai sambil lari 24; kill di FFA (2 client) 30 menjadi 80 HP dan 80 menjadi 100
+
+## 2026-12-29: Match FFA tidak pernah berakhir
+
+- Penyebab: `Services/FFA` menyimpan teks peringkat top 3 di attribute `MatchResult`, padahal Attribute string maksimal 50 byte. Dengan beberapa pemain teksnya lebih panjang, `finish` error, dan loop match mati
+- `MatchResult` sekarang hanya penanda selesai. Peringkat dihitung `Controllers/FFAHud` seperti sebelumnya
+- Match 5v5 punya risiko yang sama untuk nama tampilan berhuruf non-Latin: `RoundMVP` sekarang berisi UserId dan jumlah kill, dan namanya dicari `Controllers/RoundHud`
+- Lolos tes FFA 3 client: kill ke-25 lewat tembakan, waktu habis, dan match berikutnya mulai dari nol. MVP dites dengan nilai contoh
+
+## 2026-12-29: Warna mobil sesuai tim
+
+- `Services/Round`: bodi mobil biru untuk Team A dan merah untuk Team B (warna di `Config/Vehicles.TeamPaint`)
+- Aturan skin: mobil berubah ke skin pengemudinya dan tetap memakainya setelah ia turun, sampai pemilik skin lain menyetir. Ronde baru mulai lagi dari warna tim. Dibaca dari attribute `CarSkin` (Color3) di Player, yang belum diisi siapa pun karena toko dan penyimpanan skin mobil belum ada
+- Lolos tes di Studio dengan skin contoh: penumpang tidak mengubah warna, pengemudi mengubah, skin tetap setelah turun, pengemudi tanpa skin tidak mengubah, skin lain menggantikan, bangkai tetap gosong
+- `Config/Vehicles` disalin ke Lobby
+
+## 2026-12-29: Titik spawn tidak bisa bentrok
+
+- `Services/Round`: nomor titik spawn dihitung ulang tiap spawn dari nomor yang belum dipakai rekan setim. Sebelumnya dibagikan saat masuk tim, jadi bisa bentrok kalau pemain dipindah tim di luar `Round` (terjadi saat tes)
+- Dicek: 5 titik per tim di Pantai, PusatKota, dan Bukit berjarak minimal 13,4 studs satu sama lain dan dari mobil
+- Lolos tes 3 client di Bukit: pembagian normal, dan ketiganya dipaksa ke satu tim. Lima pemain dalam satu tim belum dites
+
+## 2026-12-29: Tes deuce, draw, dan spectate
+
+- Minimap dinaikkan sedikit
+- Lolos tes dengan 1 server dan 3 client di Studio: 5-4 saat deuce belum mengakhiri match, 5-5 berakhir draw, 4-6 dimenangkan tim yang unggul 2, spawn bertukar setelah ronde 4 dan tiap ronde saat deuce, match baru mulai dari 0-0 dengan pistol round
+- Lolos tes spectate: klik kiri dan kanan mengganti rekan yang ditonton, dan kamera pindah sendiri kalau rekan itu mati. Tombol sentuh di HP belum dites
+
+## 2026-12-29: Tes dua pemain dan perbaikan simulasi
+
+- Minimap: panah pemain mengikuti arah badan, dan titik putih arah zona dihapus
+- Diperbaiki di kedua place: `Simulation` di client sekarang hanya mensimulasikan pemainnya sendiri. Sebelumnya, saat pemain lain ikut diprediksi Roblox, `GetCameraState` error tiap frame dan simulasi mobil di frame itu ikut berhenti
+- Lolos tes dengan 1 server dan 2 client di Studio: pembagian tim, rekan tampil di minimap dan musuh tidak, label nama hanya untuk rekan, tembakan ke rekan 0 damage, tembakan ke musuh kena, spectate, ronde selesai karena tim habis, skor dan MVP, mobil lawan menolak F, dan satu pemain keluar di tengah ronde
+- Belum dites: HP, lebih dari dua pemain, FFA dengan dua pemain, dan server sungguhan (ping)
+
+## 2026-12-29: Minimap, nametag, dan backpack
+
+- Radar polos di Test Ingame diganti minimap: jalan, atap bangunan, rumput, dan air di sekitar pemain, berputar mengikuti kamera. Yang tampil hanya posisi sendiri dan rekan setim; rekan yang jauh ditempel di tepi
+- Gambar tiap map difoto dari atas dari mesh map aslinya dan diunggah ke Roblox; ID dan titik tengahnya di `Config/Minimap`. Kalau jalan atau bangunan map berubah, gambarnya harus dibuat ulang
+- Nametag bawaan (`StarterPlayer.NameDisplayDistance` dan `HealthDisplayDistance` = 0) dan backpack bawaan (`Controllers/CoreUi`) dimatikan di kedua place
+- Lolos tes sendirian di Studio: posisi dan arah minimap di Pantai, PusatKota, dan Bukit, lingkaran zona, naik mobil; backpack mati di kedua place
+- Belum dites: titik rekan setim (butuh dua pemain) dan HP
+
+## 2026-12-29: Zona 3 tahap dan mobil per tim
+
+- Zona seperti PUBG di Test Ingame: besar, sedang, kecil, lalu menutup. Letaknya acak tiap ronde, selalu di dalam zona sebelumnya dan di dalam pembatas kota. Baru: `Simulation/Zone`, `ZonePlan`, dan `Controllers/Zone` (dinding zona, radar, peringatan); `Config/Zone` diisi ulang
+- Ronde tidak lagi punya batas waktu 120 detik; jam di layar menghitung pergerakan zona, dan ronde selesai saat satu tim habis. Aturan sementara saat waktu habis dihapus
+- Tiap tim mendapat 2 Sport dan 1 Sedan (`Rules.TeamCars`). Mobil hanya bisa dinaiki tim pemiliknya
+- `Vehicle` dan `Rules` sudah disamakan di kedua place. Barrier spawn dibuat lebih terlihat
+- Lolos tes: 40 zona acak di tiap map (Pantai, PusatKota, Bukit) tidak ada yang keluar pembatas atau keluar dari zona sebelumnya; satu ronde penuh sampai zona menutup; mobil bertanda tim musuh menolak F, mobil sendiri bisa dinaiki
+- Belum dites: dua pemain atau lebih, dan HP
+
+## 2026-12-29: Alur ronde Casual 5v5 di Test Ingame
+
+- Meja dan pajangan senjata dihapus dari Workspace; `PilihMap` sekarang hanya menggeser `SpawnLocation`
+- Baru: `Services/Round` (Waiting, Prep, Combat, RoundEnd, MatchEnd), `RoundRules` (skor, deuce, draw, tukar spawn; dengan cek mandiri), dan `Controllers/RoundHud` (skor, waktu, hasil, nama rekan setim, spectate)
+- Tiap ronde: dua tim di titik `SPAWN_A/B`, 3 mobil baru per tim, barrier sampai fase tempur, satu nyawa. Ronde 1 hanya secondary
+- `Spawner` Match memakai titik dari `Round`. `Services/Spawn` dihapus dari Match dan sekarang khusus Lobby
+- `Combat`: rekan setim tidak saling melukai, dan damage mati di luar fase tempur. `Combat`, `Rules`, dan `TestRange` sudah disamakan di kedua place
+- Menu senjata terbuka sendiri di fase persiapan dan terkunci saat tempur
+- Zona diabaikan dulu: saat waktu habis, pemenangnya tim dengan pemain hidup terbanyak, lalu total HP dan vest
+- Lolos tes sendirian di Studio (PusatKota, Bukit, Pantai): match penuh 5-0, tukar spawn di ronde 5, match baru, barrier, pistol round, damage per fase, kill, MVP, dan mobil
+- Belum dites: dua pemain atau lebih (rekan setim, spectate, ronde yang selesai karena tim habis), dan HP
+- Belum dibuat: bot, ban map, zona, minimap, kill feed, dan kembali ke Lobby
+
+## 2026-12-29: Test Ingame dibersihkan
+
+- Dihapus dari Workspace: 3 mobil, `ScaleReference` (6 karakter pembanding tinggi), dan `Rig`. Dihapus dari `ServerStorage.Maps`: 113 titik `SPAWN_FFA_n`
+- Satu Sedan dan satu Sport disimpan di `ServerStorage.Vehicles` tanpa tag `Vehicle`; pasang tag itu setelah mobil ditaruh di Workspace
+- Titik 5v5 di tiap map tetap ada: `SPAWN_A1-5`, `SPAWN_B1-5`, `CAR_A1-3`, `CAR_B1-3`, dan `ZONE_1-3`
+- Lolos tes: spawn di PusatKota, Pantai, dan Bukit; mobil dari `ServerStorage.Vehicles` bisa dipasang, dan Sport bisa dikendarai
+
+## 2026-12-29: Script FFA dihapus dari Test Ingame
+
+- Dihapus di Test Ingame: `Services/FFA` dan `Controllers/FFA`. `Spawner` dan `PilihMap` tetap ada, hanya bagian FFA-nya dibuang (attribute `Mode` tidak dipakai lagi)
+- Tidak diubah: `Combat` dan `Rules` (dipakai bersama Lobby)
+- `Spawner` sekarang berbeda di dua place: versi Lobby pindah ke `src_lobby/ServerScriptService/`
+- Lolos tes di PusatKota: spawn, tembak, respawn, naik dan jalankan mobil. Spawn juga dicek di Pantai dan Bukit
+
 ## 2026-12-29: Progres fase
 
 - Fase 2 (mobil) ditandai 80%, Fase 3 (FFA lalu ronde) 20%. Gerbang keduanya belum lolos

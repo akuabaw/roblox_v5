@@ -123,6 +123,8 @@ local BUTTON_BITS: { [string]: number } = {
 	HealAction = 64,
 	CrouchAction = 128,
 	SprintAction = 256,
+	FireAction = 512,
+	AimAction = 1024,
 }
 
 -- Riwayat posisi target untuk lag compensation; hanya diisi di server, yang tidak pernah di-rollback.
@@ -134,7 +136,7 @@ function Combat.ApplyDamage(health: number, vest: number, damage: number): (numb
 	return math.max(0, health - (damage - absorbed)), vest - absorbed
 end
 
--- Energi 0 sampai 1. Attribute Energy = (nilai, sejak waktu, laju per detik), jadi hanya dikirim saat mulai atau berhenti lari, dan saat lompat.
+-- Energi 0 sampai 1. Attribute Energy = (nilai, sejak waktu, laju per detik), jadi hanya dikirim saat mulai atau berhenti lari.
 function Combat.Energy(humanoid: Humanoid): number
 	local energy = humanoid:GetAttribute("Energy") :: Vector3
 	return math.clamp(energy.X + energy.Z * math.max(0, time() - energy.Y), 0, 1)
@@ -304,12 +306,33 @@ function Combat.Trace(character: Model, root: BasePart, camera: CFrame, range: n
 	}
 end
 
+-- Nama tim karakter ini, pemain maupun bot; nil untuk dummy
+function Combat.TeamOf(character: Instance): string?
+	local player = Players:GetPlayerFromCharacter(character :: Model)
+	if player then
+		return if player.Team then player.Team.Name else nil
+	end
+	return character:GetAttribute("Team")
+end
+
+Combat.Bots = {} :: { any } -- hanya server; diisi Services/Round, disimulasikan seperti pemain
+
 -- Hanya di server
-Combat.OnKill = function(_killer: Player, _victim: Model) end -- hanya server; diisi Services/FFA. Jangan yield di dalamnya
+Combat.OnKill = function(_killer: Player, _victim: Model) end -- hanya server; diisi Services/FFA atau Services/Round. Jangan yield di dalamnya
+Combat.OnDamage = function(_attacker: Player, _victim: Model, _amount: number) end -- sama; hanya HP dan vest yang benar-benar berkurang, tanpa mobil
+
+-- Match 5v5: damage hanya berlaku di fase tempur. Lobby tidak punya RoundState.
+local function outsideCombat(): boolean
+	local state = workspace:GetAttribute("RoundState")
+	return state ~= nil and state ~= "Combat"
+end
 
 local function damageTarget(player: Player, target: BasePart, damage: number, headshot: boolean)
 	local lobby = workspace:GetAttribute("WeaponZone") ~= nil
 	local victim = Players:GetPlayerFromCharacter(target.Parent)
+	if outsideCombat() or (player.Team and Combat.TeamOf(target.Parent :: Instance) == player.Team.Name) then
+		return -- rekan setim tidak bisa saling melukai
+	end
 	if lobby and victim and not (player:GetAttribute("InArena") and victim:GetAttribute("InArena")) then
 		return -- di lobby hanya sesama peserta arena yang bisa saling melukai
 	end
@@ -323,9 +346,11 @@ local function damageTarget(player: Player, target: BasePart, damage: number, he
 			return
 		end
 	else
-		local health, vest = Combat.ApplyDamage(target:GetAttribute("Health") :: number, target:GetAttribute("Vest") :: number, damage)
+		local oldHealth, oldVest = target:GetAttribute("Health") :: number, target:GetAttribute("Vest") :: number
+		local health, vest = Combat.ApplyDamage(oldHealth, oldVest, damage)
 		target:SetAttribute("Health", health)
 		target:SetAttribute("Vest", vest)
+		Combat.OnDamage(player, target.Parent :: Model, oldHealth - health + oldVest - vest)
 		if health <= 0 then
 			Combat.OnKill(player, target.Parent :: Model)
 		end
@@ -539,7 +564,16 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	local rollEndsAt = root:GetAttribute("RollEndsAt") :: number
 	local rolling = now < rollEndsAt
 
-	-- Heal dan vest: tekan untuk mulai, tekan lagi untuk batal
+	-- CATATAN (heal dan vest, 2026-12-30): tangan harus kosong. Mulai = senjata disimpan dan slotnya diingat di attribute
+	-- ItemSlot (Humanoid). Selesai atau batal = senjata itu dipegang lagi. Tombol 1-3, tembak, dan bidik membatalkan.
+	-- Gerakan tangan, perban, dan rompi yang terlihat ada di Controllers.ItemUse.
+	-- Tekan untuk mulai, tekan lagi untuk batal
+	local itemBefore = item
+	local triggered = pressed("FireAction")
+	triggered = pressed("AimAction") or triggered
+	if triggered and item ~= "" and (humanoid:GetAttribute("ItemSlot") or "") ~= "" then
+		item = ""
+	end
 	for name, action in { Heal = "HealAction", Vest = "VestAction" } do
 		if pressed(action) then
 			if item == name then
@@ -547,6 +581,8 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 			elseif item == "" and not rolling then
 				item = name
 				reloadEndsAt = 0
+				humanoid:SetAttribute("ItemSlot", slot)
+				slot = ""
 				root:SetAttribute("ItemEndsAt", now + Rules.Items[name].UseTime)
 			end
 		end
@@ -554,6 +590,9 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	if item ~= "" and now >= root:GetAttribute("ItemEndsAt") then
 		root:SetAttribute(if item == "Heal" then "Health" else "Vest", Rules.Items[item].RestoreTo)
 		item = ""
+	end
+	if itemBefore ~= "" and item == "" then
+		slot = humanoid:GetAttribute("ItemSlot") or ""
 	end
 
 	-- Di mobil hanya secondary yang bisa dipakai; primary dan pisau otomatis disimpan
@@ -571,8 +610,10 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 
 	-- Tekan tombol senjata yang sedang dipegang untuk menyimpannya
 	for name, action in { Primary = "PrimaryAction", Secondary = "SecondaryAction", Melee = "MeleeAction" } do
-		if pressed(action) and armed and item == "" and not rolling and (name == "Secondary" or not seated) then
-			slot = if slot == name then "" else name
+		local banned = name == "Primary" and workspace:GetAttribute("PistolRound") == true
+		if pressed(action) and armed and not banned and not rolling and (name == "Secondary" or not seated) then
+			slot = if slot == name and itemBefore == "" then "" else name
+			item = ""
 			reloadEndsAt = 0
 		end
 	end
@@ -688,7 +729,7 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	local wantsRun = if coastSpeed > 0 then coastSpeed > Rules.Player.WalkSpeed + 1 else held("SprintAction") and moving
 	-- Menembak menghentikan lari: badan menghadap bidikan, jadi kaki melangkah ke arah gerak seperti saat jalan
 	local shooting = gunConfig and raised
-	local running = wantsRun and item == "" and not (aiming or shooting or rolling or seated or crouching)
+	local running = wantsRun and not (aiming or shooting or rolling or seated or crouching)
 	local fast = running and grounded
 	-- Energi habis: tetap bisa lari dan lompat, tapi lebih pelan dan rendah, sampai terisi lagi ke RecoverAt. Selama itu energi tidak terpakai.
 	local energy = Combat.Energy(humanoid)
@@ -704,12 +745,12 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	-- Baru lepas dari lantai dengan laju lompat; lari menanjak atau jatuh dari tepi tidak secepat itu
 	local jumped = tiredJump or not (onFloor or seated or rolling) and (humanoid:GetAttribute("AirTime") or 0) < GROUND_GRACE
 		and root.AssemblyLinearVelocity.Y > 0.6 * math.sqrt(2 * workspace.Gravity * jumpHeight)
+	if jumped then
+		humanoid:SetAttribute("JumpReadyAt", now + Rules.Player.JumpCooldown) -- dibaca Vehicle
+	end
 	local direction = if not running then 1 elseif exhausted then 0 else -1 -- mengisi, diam, atau terpakai
-	if jumped or math.sign((humanoid:GetAttribute("Energy") :: Vector3).Z) ~= direction then
+	if math.sign((humanoid:GetAttribute("Energy") :: Vector3).Z) ~= direction then
 		local config = Rules.Player.Energy
-		if jumped and not exhausted then
-			energy = math.max(0, energy - config.JumpCost)
-		end
 		humanoid:SetAttribute("Energy", if running
 			then Vector3.new(energy, now, direction / config.DrainTime)
 			else Vector3.new(energy, now + config.RefillDelay, 1 / config.RefillTime))
@@ -975,8 +1016,6 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 		then rollSpeed
 		elseif coastSpeed > 0 then coastSpeed
 		elseif crouching then Rules.Player.CrouchWalkSpeed
-		elseif item ~= ""
-		then Rules.Player.ItemWalkSpeed
 		elseif aiming then Rules.Player.AimWalkSpeed
 		elseif tired then Rules.Player.TiredSprintSpeed
 		elseif held("SprintAction") and not shooting then Rules.Player.SprintSpeed
@@ -1046,6 +1085,15 @@ local function setShown(model: Instance, shown: boolean)
 end
 
 -- Mengganti senjata di satu slot; hanya di server. name harus sudah divalidasi pemanggil.
+-- color = skin milik pemain (attribute Skin_<senjata>, diisi ServerScriptService/PlayerData); nil = warna asli
+function Combat.PaintWeapon(model: Model, color: Color3?)
+	for _, item in model:GetDescendants() do
+		if color and item:IsA("SurfaceAppearance") and (item.Parent :: Instance).Name ~= "MagRounds" then
+			item.Color = color
+		end
+	end
+end
+
 function Combat.SetWeapon(character: Model, slot: "Primary" | "Secondary" | "Melee", name: string)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local folder = character:FindFirstChild("Weapons") or Instance.new("Folder")
@@ -1057,6 +1105,8 @@ function Combat.SetWeapon(character: Model, slot: "Primary" | "Secondary" | "Mel
 	end
 
 	local model = ReplicatedStorage.WeaponModels[name]:Clone()
+	local owner = Players:GetPlayerFromCharacter(character)
+	Combat.PaintWeapon(model, owner and owner:GetAttribute("Skin_" .. name) :: Color3?)
 	setShown(model, false)
 	local body = model:FindFirstChild("Root") :: BasePart
 	local hand = character:WaitForChild("RightHand") :: BasePart
@@ -1168,6 +1218,8 @@ local function onCharacterAdded(character: Model)
 	character:AddTag(TAG) -- terakhir: Health dipasang di sini dan menandai karakter siap
 end
 
+Combat.SetupCharacter = onCharacterAdded -- untuk bot, yang bukan Player
+
 local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
@@ -1177,6 +1229,9 @@ end
 
 -- Ledakan mobil: tembok menahan, vest menyerap dulu
 local function onCarExploded(car: Instance, chassis: BasePart)
+	if outsideCombat() then
+		return
+	end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = CollectionService:GetTagged(TAG)
 	params:AddToFilter(car)

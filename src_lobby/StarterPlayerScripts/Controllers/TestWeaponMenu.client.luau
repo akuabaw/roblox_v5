@@ -56,7 +56,7 @@ holderGui.Name = "WeaponsButton"
 holderGui.ResetOnSpawn = false
 holderGui.DisplayOrder = 2
 holder.Parent = holderGui
-Interface.Fit(holder, 1920, 1080, 0.55)
+Interface.Fit(holder, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 local toggle = Interface.Plate("TextButton", "Toggle", 0, 108, 262, 60, COLORS.Ink, 0.15, holder) :: TextButton
 Interface.Label("Title", "WEAPONS", 0, 13, 262, 34, HEAVY, COLORS.Bone, CENTER, toggle)
 local keyPlate = Interface.Plate("Frame", "KeyPlate", 252, 108, 70, 60, COLORS.Amber, 0, holder)

@@ -1,12 +1,13 @@
 --!strict
 -- Mobil: naik-turun, handling, HP, dan ban pecah. HP ada di attribute Chassis: Health, dan satu per roda (WheelFL, ...). Mobil = model ber-tag Vehicle dengan attribute VehicleType (Config/Vehicles).
 -- Roda tidak punya gesekan; gas, rem, belok, dan cengkeram dihitung di sini sebagai satu gaya dan satu torsi pada Chassis.
--- Suspensi, pantulan, dan tabrakan tetap dari fisika. Di dalam Simulate: jangan yield, jangan os.clock.
+-- Suspensi juga dihitung di sini (lihat SUSPENSION); pantulan dan tabrakan tetap dari fisika. Di dalam Simulate: jangan yield, jangan os.clock.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
 local TweenService = game:GetService("TweenService")
 
 local Vehicles = require(ReplicatedStorage.Config.Vehicles)
@@ -15,29 +16,52 @@ local TAG = "Vehicle"
 local CHARACTER_TAG = "Damageable"
 local WHEELS = { "FL", "FR", "RL", "RR" }
 local SEATS = { "DriverSeat", "PassengerSeat" } -- GDD: 2 orang per mobil; kursi belakang tidak dipakai
-local GROUND_REACH = 0.5 -- studs di bawah roda yang masih dihitung menapak
-local SIDE_GRIP = 9 -- laju gerak menyamping dihentikan, per detik; makin kecil makin meluncur
+-- CATATAN (ban, 2026-12-30): suspensi dihitung di sini, bukan SpringConstraint. Badan dan roda satu benda padat; tiap roda
+-- mengukur jarak tanah dengan Spherecast lalu mendorong badan ke atas. Roda fisik di atas pegas bergetar halus 17 kali per
+-- detik walau jalannya rata, dan itu yang terasa seperti ban tidak bulat. Part WheelFL dst. tetap ada untuk hit dan ban pecah,
+-- tetapi menembus map. Naik-turun, belok, dan putaran ban yang terlihat digambar di Controllers.Vehicle.
+local SUSPENSION = {
+	Rest = 1.62, -- studs dari pangkal pegas ke as roda saat mobil diam
+	Droop = 0.7, -- roda bisa turun sejauh ini dari posisi diam
+	Bump = 0.55, -- roda bisa naik sejauh ini, setelah itu pegas jadi sangat keras
+	Stiffness = 210, -- per detik²; makin kecil makin empuk
+	Damping = 17.5, -- per detik; makin kecil makin lama mengayun
+	Cast = 0.8, -- jari-jari Spherecast; melewati sambungan jalan dan tepi trotoar dengan halus
+}
+-- CATATAN (belok, 2026-12-30): cengkeram dihitung per gandar (depan dan belakang), bukan satu untuk seluruh badan.
+-- Badan berputar karena ban depan menarik ke samping, jadi ada selip kecil, badan miring, dan mobil melebar kalau terlalu kencang.
+local SIDE_GRIP = 11 -- laju selip tiap gandar dihentikan, per detik; makin kecil makin meluncur
+local FRONT_GRIP, REAR_GRIP = 1.2, 1.4 -- batas gaya samping, pengali Grip mobil; belakang lebih besar supaya mobil tidak mudah melintir
+local PEDAL_GRIP = 0.25 -- bagian cengkeram yang terpakai saat gas atau rem penuh
+local WEIGHT_SHIFT = 0.12 -- rem memindah cengkeram ke depan, gas ke belakang
+local HEAVY_STEER = 0.45 -- setir makin berat di laju tinggi; 0 = sama di semua laju
 local STOP_GRIP = 40 -- pengganti SIDE_GRIP saat hampir berhenti, supaya mobil parkir tidak merayap
 local HOLDS = { HoldFront = -5, HoldRear = 5 } -- pengunci mobil diam: nama dan jarak dari tengah
+local DRIVEN_CONSTRAINTS = { "HoldFront", "HoldRear", "Lift" } -- nilainya ditulis simulateCar
 local HOLD_SPEED, RELEASE_SPEED = 1, 8 -- tanpa gas: dikunci di bawah yang pertama, baru lepas di atas yang kedua (ditabrak mobil)
 local HOLD_ACCELERATION = 300 -- kekuatan tiap pengunci; menahan badan pemain, tetapi kalah oleh tabrakan mobil
-local MAX_SIDE_GRIP = 150 -- studs/detik²; benturan dari samping tetap bisa menggeser mobil
-local TURN_RESPONSE = 10 -- laju putaran badan menyusul setir, per detik
 local RIGHTING_RATE = 2.5 -- rad/detik menuju tegak saat roda tidak menapak
 local WOBBLE_RATE = 5 -- rad/detik oleng karena ban pecah
 local WRECK_COLOR = Color3.fromRGB(28, 26, 25)
 local BLAST_LIFT = 35 -- studs/detik; mobil terlempar ke atas saat meledak
 local AIR_RIGHTING, FLIPPED_RIGHTING = 3, 30 -- kekuatannya: di udara lembut; tergeletak terbalik cukup kuat untuk mengangkat mobil
 local ROLL_DRAG, AIR_DRAG = 5, 0.3 -- perlambatan saat gas dilepas: tetap, dan per studs/detik
-local FORCE_HEIGHT = -2 -- studs dari Chassis; di bawah titik berat, jadi badan sedikit miring saat belok dan menunduk saat mengerem
+local FORCE_HEIGHT = -1.7 -- studs dari Chassis; di bawah titik berat, jadi badan sedikit miring saat belok dan menunduk saat mengerem
 local DOOR_SIDE = 3.4 -- studs dari tengah mobil ke pintu
 local EXIT_SIDE = 5
+local EXIT_BOX, EXIT_LIFT = Vector3.new(2, 3.4, 2), 2.5 -- ruang badan yang harus kosong saat turun, dan tingginya dari Chassis (melewati trotoar)
+local EXIT_DROP = 9 -- studs; tanpa tanah sedekat ini di bawahnya, sisi itu dianggap terhalang
 local DOOR_ANGLE = math.rad(62)
 local DOOR_TIME = 0.3
+local BOARD_RANGE = 35 -- studs; mobil sedekat ini selalu ditebak walau disetir orang lain, karena bisa kita naiki
+local PREDICT_RANGE, FORGET_RANGE = 100, 140 -- studs; mobil sedekat ini ikut diprediksi selama kita di mobil, dilepas di atas yang kedua
+-- Collision group. Ghost = sedang disetir: menembus pemain, tetap menabrak mobil lain dan map
+local GROUPS = { Character = "Character", Rider = "Rider", Body = "CarBody", Wheel = "CarWheel", GhostBody = "GhostCarBody", GhostWheel = "GhostCarWheel" }
 
 local Vehicle = {}
 
 Vehicle.Tag = TAG
+Vehicle.Suspension = SUSPENSION -- dipakai Controllers.Vehicle untuk menggambar roda
 Vehicle.OnExplode = function(_car: Instance, _chassis: BasePart) end -- diisi Combat, yang mengatur damage ke pemain
 Vehicle.Actions = {
 	EnterAction = { Enum.KeyCode.F },
@@ -46,6 +70,17 @@ Vehicle.Actions = {
 local function doorPosition(chassis: BasePart, seat: BasePart, side: number): Vector3
 	local offset = chassis.CFrame:PointToObjectSpace(seat.Position)
 	return chassis.CFrame * Vector3.new(math.sign(offset.X) * side, 1, offset.Z)
+end
+
+-- Titik berdiri di samping pintu kursi ini
+function Vehicle.DoorPosition(car: Instance, seat: BasePart): Vector3
+	return doorPosition(car:FindFirstChild("Chassis") :: BasePart, seat, EXIT_SIDE)
+end
+
+-- Mobil bertanda attribute Team hanya untuk tim itu; tanpa tanda bebas dipakai
+function Vehicle.CanUse(car: Instance, player: Player): boolean
+	local owner = car:GetAttribute("Team")
+	return owner == nil or (player.Team ~= nil and player.Team.Name == owner)
 end
 
 -- yaw = derajat dari depan mobil. Di luar batas badan tidak bisa berputar lebih jauh, jadi tidak bisa menembak.
@@ -154,7 +189,7 @@ local function enter(player: Player, car: Model, seat: Seat)
 			and chassis.AssemblyLinearVelocity.Magnitude <= Vehicles.EnterMaxSpeed
 			and (doorPosition(chassis, seat, DOOR_SIDE) - root.Position).Magnitude <= Vehicles.EnterDistance + 1
 	end
-	if boarding[seat] or not allowed() then
+	if boarding[seat] or not Vehicle.CanUse(car, player) or not allowed() then
 		return
 	end
 	boarding[seat] = true
@@ -171,22 +206,24 @@ local function enter(player: Player, car: Model, seat: Seat)
 	setDoor(car, seat, false)
 end
 
--- Turun di samping pintu; kalau terhalang, sisi lain, belakang, lalu atap
-local function placeOutside(car: Model, seat: BasePart, character: Model)
+-- Turun di sisi kursinya; kalau terhalang di sisi lain, dan kalau keduanya terhalang di atap
+local function placeOutside(car: Model, seat: BasePart, character: Model, humanoid: Humanoid)
 	local chassis = car:FindFirstChild("Chassis") :: BasePart
-	local own = doorPosition(chassis, seat, EXIT_SIDE)
-	local params = OverlapParams.new()
-	params.FilterDescendantsInstances = { car, character }
+	local at = chassis.CFrame:PointToObjectSpace(seat.Position)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { car, table.unpack(CollectionService:GetTagged(CHARACTER_TAG)) } -- orang di samping mobil tidak menghalangi
 	params.RespectCanCollide = true
-	local rayParams = RaycastParams.new()
-	rayParams.FilterDescendantsInstances = params.FilterDescendantsInstances
-	rayParams.RespectCanCollide = true
-	local position = chassis.Position + Vector3.new(0, 7, 0)
-	for _, candidate in { own, doorPosition(chassis, seat, -EXIT_SIDE), chassis.CFrame * Vector3.new(0, 1, 10) } do
-		candidate += Vector3.new(0, 1.5, 0)
-		local reachable = not workspace:Raycast(chassis.Position + Vector3.new(0, 1.5, 0), candidate - chassis.Position - Vector3.new(0, 1.5, 0), rayParams)
-		if reachable and #workspace:GetPartBoundsInBox(CFrame.new(candidate), Vector3.new(2.5, 4, 2.5), params) == 0 then
-			position = candidate
+	local standing = humanoid.HipHeight + (humanoid.RootPart :: BasePart).Size.Y / 2 + 0.1
+	local roof = car:FindFirstChild("RoofCollider") :: BasePart?
+	local position = (if roof then roof.Position + Vector3.new(0, roof.Size.Y / 2, 0) else chassis.Position + Vector3.new(0, 3.5, 0)) + Vector3.new(0, standing, 0)
+	for _, side in { math.sign(at.X), -math.sign(at.X) } do
+		local lift = Vector3.new(0, EXIT_LIFT, 0)
+		local from = chassis.CFrame * Vector3.new(0, 0, at.Z) + lift
+		local beside = chassis.CFrame * Vector3.new(side * EXIT_SIDE, 0, at.Z) + lift
+		-- Blockcast, bukan GetPartBoundsInBox: kotak pembatas jalan yang miring menutupi sisi yang sebenarnya kosong
+		local ground = not workspace:Blockcast(CFrame.new(from), EXIT_BOX, beside - from, params) and workspace:Raycast(beside, Vector3.new(0, -EXIT_DROP, 0), params)
+		if ground then
+			position = ground.Position + Vector3.new(0, standing, 0)
 			break
 		end
 	end
@@ -207,6 +244,9 @@ local function toggleSeat(player: Player)
 	end
 	local best, bestCar: Model?, bestSeat: Seat? = Vehicles.EnterDistance, nil, nil
 	for _, car in CollectionService:GetTagged(TAG) do
+		if not Vehicle.CanUse(car, player) then
+			continue -- mobil musuh tidak menghalangi mobil sendiri di dekatnya
+		end
 		local chassis = car:FindFirstChild("Chassis") :: BasePart?
 		for _, name in SEATS do
 			local seat = car:FindFirstChild(name) :: Seat?
@@ -288,6 +328,92 @@ function Vehicle.Damage(car: Instance, part: string, damage: number): boolean
 	return true
 end
 
+local function setupGroups()
+	for _, group in GROUPS do
+		PhysicsService:RegisterCollisionGroup(group)
+	end
+	for _, wheel in { GROUPS.Wheel, GROUPS.GhostWheel } do -- roda menonjol dari badan; tanpa ini roda yang berputar saling menggigit saat mobil bergesekan
+		for _, other in { GROUPS.Body, GROUPS.Wheel, GROUPS.GhostBody, GROUPS.GhostWheel } do
+			PhysicsService:CollisionGroupSetCollidable(wheel, other, false)
+		end
+	end
+	for _, wheel in { GROUPS.Wheel, GROUPS.GhostWheel } do -- roda ditahan suspensi, bukan tabrakan
+		PhysicsService:CollisionGroupSetCollidable(wheel, "Default", false)
+	end
+	PhysicsService:CollisionGroupSetCollidable(GROUPS.Character, GROUPS.GhostBody, false)
+	PhysicsService:CollisionGroupSetCollidable(GROUPS.Character, GROUPS.GhostWheel, false)
+	for _, group in GROUPS do -- badan orang di kursi ikut bergerak bersama mobil; tanpa ini badannya yang menyeret pemain
+		PhysicsService:CollisionGroupSetCollidable(GROUPS.Rider, group, false)
+	end
+end
+
+local function groupCharacter(character: Instance)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local group = if humanoid and humanoid.SeatPart then GROUPS.Rider else GROUPS.Character
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = group
+		end
+	end
+end
+
+local surfaces: { [BasePart]: PhysicalProperties } = {} -- permukaan asli badan mobil
+
+-- Badan licin hanya saat disetir, supaya meluncur di badan mobil lain; di mobil kosong pemain akan ikut meluncur di atasnya
+local function setGhost(car: Instance, ghost: boolean)
+	for _, part in car:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			local wheel = part.Name:match("^Wheel") ~= nil
+			part.CollisionGroup = if ghost then (if wheel then GROUPS.GhostWheel else GROUPS.GhostBody) else (if wheel then GROUPS.Wheel else GROUPS.Body)
+			if not wheel then
+				if not surfaces[part] then
+					surfaces[part] = part.CurrentPhysicalProperties
+					part.Destroying:Once(function()
+						surfaces[part] = nil
+					end)
+				end
+				local surface = surfaces[part]
+				part.CustomPhysicalProperties = if ghost then PhysicalProperties.new(surface.Density, 0, 0, 100, 100) else surface
+			end
+		end
+	end
+end
+
+-- Mobil padat lagi setelah berhenti tanpa sopir, dan setelah tidak ada orang di dalam badannya (kalau tidak, orang itu terlempar)
+local function updateGhost(car: Instance)
+	local chassis, seat = car:FindFirstChild("Chassis") :: BasePart?, car:FindFirstChild("DriverSeat") :: VehicleSeat?
+	if not (chassis and seat and chassis:FindFirstChild("DrivePoint")) then
+		return
+	end
+	local ghost = chassis.CollisionGroup == GROUPS.GhostBody
+	local moving = seat.Occupant ~= nil or chassis.AssemblyLinearVelocity.Magnitude > RELEASE_SPEED
+	if moving == ghost then
+		return
+	end
+	if ghost then -- kotaknya berhenti di bawah atap: orang yang berdiri di atap tidak dihitung
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = CollectionService:GetTagged(CHARACTER_TAG)
+		params.RespectCanCollide = true
+		for _, part in workspace:GetPartBoundsInBox(chassis.CFrame * CFrame.new(0, 0.35, 0), Vector3.new(chassis.Size.X, 4.7, chassis.Size.Z), params) do
+			local character = part:FindFirstAncestorOfClass("Model")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid and not humanoid.SeatPart then
+				return
+			end
+		end
+	end
+	setGhost(car, moving)
+end
+
+local function onCharacterAdded(character: Instance)
+	groupCharacter(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()
+		groupCharacter(character)
+	end)
+end
+
 local function setupSeat(car: Model, seat: Seat, displayName: string)
 	-- Tombol di layar untuk pemain sentuh; Controllers/Vehicle menyembunyikannya di PC
 	local attachment = Instance.new("Attachment")
@@ -326,7 +452,8 @@ local function setupSeat(car: Model, seat: Seat, displayName: string)
 		end
 		if left and left.Parent then
 			if left.Health > 0 then
-				placeOutside(car, seat, left.Parent :: Model)
+				placeOutside(car, seat, left.Parent :: Model, left)
+				updateGhost(car) -- langsung padat; menunggu langkah berikutnya memberi celah untuk menembus
 				setDoor(car, seat, true)
 				task.delay(0.8, setDoor, car, seat, false)
 			end
@@ -344,10 +471,9 @@ local function setupCar(car: Instance)
 	for _, wheel in WHEELS do
 		local part = car:WaitForChild("Wheel" .. wheel) :: BasePart
 		part.CustomPhysicalProperties = PhysicalProperties.new(part.CurrentPhysicalProperties.Density, 0, 0, 100, 100)
-		local suspension = chassis:WaitForChild("Susp" .. wheel) :: Attachment
-		suspension:SetAttribute("Rest", suspension.CFrame)
 		chassis:SetAttribute("Wheel" .. wheel, Vehicles.TireMaxHealth)
 	end
+	setGhost(car, false)
 	for _, joint in car:GetDescendants() do
 		if joint:IsA("Motor6D") and joint.Part0 == chassis then
 			joint:SetAttribute("Rest", joint.C0)
@@ -358,13 +484,17 @@ local function setupCar(car: Instance)
 	local point = Instance.new("Attachment")
 	point.Name = "DrivePoint"
 	point.Position = Vector3.new(0, FORCE_HEIGHT, 0)
-	point.Parent = chassis
-	local force = Instance.new("VectorForce")
-	force.Name = "DriveForce"
-	force.Attachment0 = point
-	force.RelativeTo = Enum.ActuatorRelativeTo.World
-	force.Force = Vector3.zero
-	force.Parent = chassis
+	local center = Instance.new("Attachment")
+	center.Name = "LiftPoint"
+	center.Parent = chassis
+	local lift = Instance.new("VectorForce")
+	lift.Name = "Lift"
+	lift.Attachment0 = center
+	lift.ApplyAtCenterOfMass = true
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.Force = Vector3.zero
+	lift.Enabled = false
+	lift.Parent = chassis
 	-- Dua titik, supaya mobil juga tidak bisa diputar
 	for name, offset in HOLDS do
 		local attachment = Instance.new("Attachment")
@@ -387,12 +517,7 @@ local function setupCar(car: Instance)
 	for _, name in SEATS do
 		setupSeat(car :: Model, car:WaitForChild(name) :: Seat, config.DisplayName)
 	end
-	local torque = Instance.new("Torque")
-	torque.Name = "DriveTorque"
-	torque.Attachment0 = point
-	torque.RelativeTo = Enum.ActuatorRelativeTo.World
-	torque.Torque = Vector3.zero
-	torque.Parent = chassis -- terakhir: menandai mobil siap disimulasikan
+	point.Parent = chassis -- terakhir: DrivePoint menandai mobil siap disimulasikan (dulu DriveTorque)
 end
 
 ----------------------------------------------------------------------
@@ -403,6 +528,7 @@ function Vehicle.SimulatePlayer(player: Player, _character: Model, humanoid: Hum
 	-- Spasi tidak boleh menurunkan pemain. Harus di client dan server: kalau hanya di server, layar pemain
 	-- mengira ia sudah turun dan badannya tertinggal di tempat naik.
 	local canJump = humanoid.SeatPart == nil and time() >= (humanoid:GetAttribute("JumpLockUntil") or 0)
+		and (time() >= (humanoid:GetAttribute("JumpReadyAt") or 0) or humanoid:GetState() == Enum.HumanoidStateType.Jumping) -- lompatan yang sedang naik tidak dipotong
 	if humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping) ~= canJump then
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, canJump)
 	end
@@ -422,9 +548,17 @@ end
 local function readDriver(car: Instance): (boolean, Vector2)
 	local seat = car:FindFirstChild("DriverSeat") :: VehicleSeat?
 	local occupant = seat and seat.Occupant
-	local player = occupant and Players:GetPlayerFromCharacter(occupant.Parent)
+	local rider = occupant and occupant.Parent -- nil sesaat kalau karakternya dihapus saat ganti ronde
+	local drive = rider and rider:GetAttribute("Drive") :: Vector2? -- setir bot; attribute, supaya client memprediksi mobilnya sama
+	if drive then
+		return true, drive
+	end
+	local player = rider and Players:GetPlayerFromCharacter(rider)
 	if not player then
 		return false, Vector2.zero
+	end
+	if not RunService:IsServer() and player ~= Players.LocalPlayer then
+		return true, (car:FindFirstChild("Chassis") :: BasePart):GetAttribute("Input") or Vector2.zero -- tombol pemain lain hanya sampai ke server
 	end
 	local contexts = player:FindFirstChild("InputContexts")
 	local action = contexts and contexts:FindFirstChild("MoveAction", true) :: InputAction?
@@ -440,14 +574,24 @@ local function approach(value: number, target: number, step: number): number
 	return value + math.clamp(target - value, -step, step)
 end
 
+-- Sudut roda depan (radian, positif ke kanan). Makin cepat makin kecil, supaya belokan tidak pernah melebihi cengkeram.
+function Vehicle.WheelAngle(config: Vehicles.Vehicle, turned: number, speed: number, wheelBase: number, tireGrip: number): number
+	return turned * math.min(math.rad(Vehicles.SteerAngle), math.atan(config.Grip * tireGrip * wheelBase / math.max(speed * speed, 1)))
+end
+
 local function simulateCar(car: Instance, chassis: BasePart, config: Vehicles.Vehicle, deltaTime: number)
 	local driven, input = readDriver(car)
 	if (chassis:GetAttribute("Health") or 0) <= 0 then
 		input = Vector2.zero
 	end
+	-- CATATAN (getar, 2026-12-30): client ikut menulis Input. Dulu hanya server, jadi tiap tombol gas atau setir berubah dianggap salah tebak.
+	if chassis:GetAttribute("Input") ~= input then
+		chassis:SetAttribute("Input", input)
+	end
 	local steer, pedal = chassis:GetAttribute("Steer") :: number, chassis:GetAttribute("Pedal") :: number
 	local returning = math.abs(input.X) < math.abs(steer) or input.X * steer < 0
-	steer = approach(steer, input.X, (if returning then Vehicles.SteerReturnSpeed else Vehicles.SteerSpeed) * deltaTime)
+	local pace = math.min(1, chassis.AssemblyLinearVelocity.Magnitude / config.MaxSpeed)
+	steer = approach(steer, input.X, (if returning then Vehicles.SteerReturnSpeed else Vehicles.SteerSpeed) * (1 - HEAVY_STEER * pace) * deltaTime)
 	pedal = approach(pedal, input.Y, Vehicles.PedalSpeed * deltaTime)
 	chassis:SetAttribute("Steer", steer)
 	chassis:SetAttribute("Pedal", pedal)
@@ -463,7 +607,10 @@ local function simulateCar(car: Instance, chassis: BasePart, config: Vehicles.Ve
 	params.FilterDescendantsInstances = ignored
 	params.RespectCanCollide = true
 	local mass, grounded, wheelBase, radius = chassis.AssemblyMass, 0, 1, 1
+	local frontGround, rearGround = 0, 0 -- bagian roda tiap gandar yang menapak
 	local normal = Vector3.zero
+	local whirl = chassis.AssemblyAngularVelocity
+	local contacts: { { Lean: Vector3, Mount: Vector3, Push: number } } = {}
 	local popped, pull = 0, 0 -- jumlah ban pecah, dan selisih kanan dikurangi kiri
 	for _, name in WHEELS do
 		if chassis:GetAttribute("Wheel" .. name) == 0 then
@@ -476,12 +623,44 @@ local function simulateCar(car: Instance, chassis: BasePart, config: Vehicles.Ve
 		end
 		radius = wheel.Size.Y / 2
 		wheelBase = math.max(wheelBase, 2 * math.abs(frame:PointToObjectSpace(wheel.Position).Z))
-		mass += wheel.AssemblyMass
-		local ground = workspace:Raycast(wheel.Position + up, -up * (1 + radius + GROUND_REACH), params)
-		if ground then
-			grounded += 0.25
-			normal += ground.Normal
+		-- Pegas dan peredam roda ini
+		local hub = frame:PointToObjectSpace(wheel.Position)
+		local mount = frame * (hub + Vector3.new(0, SUSPENSION.Rest, 0))
+		local ground = workspace:Spherecast(mount, SUSPENSION.Cast, -up * (SUSPENSION.Rest + SUSPENSION.Droop + radius - SUSPENSION.Cast), params)
+		if ground and ground.Normal.Y < 0.3 then
+			ground = nil -- tembok, bukan tanah
 		end
+		if ground then
+			local lean = if ground.Normal:Dot(up) > 0.9 then ground.Normal else up -- tepi trotoar tidak mendorong mobil mundur
+			local length = ground.Distance + SUSPENSION.Cast - radius
+			local squeeze = SUSPENSION.Rest - length
+			local spring = squeeze * SUSPENSION.Stiffness + math.max(0, squeeze - SUSPENSION.Bump) * SUSPENSION.Stiffness * 4
+			local rate = (velocity + whirl:Cross(mount - frame.Position)):Dot(lean)
+			table.insert(contacts, { Lean = lean, Mount = mount, Push = spring - rate * SUSPENSION.Damping })
+			grounded += 0.25
+			if name:sub(1, 1) == "F" then
+				frontGround += 0.5
+			else
+				rearGround += 0.5
+			end
+			normal += lean
+		end
+	end
+
+	-- Berat mobil ditahan gaya tetap (Lift) selama keempat roda menapak, dan pegas hanya memberi selisihnya. Kalau berat juga
+	-- ditahan impuls, laju tegak mobil diam terbaca 1,2 studs/detik dan rem parkir tidak pernah mengunci.
+	-- Nilai Lift hanya berubah saat menapak atau melayang, jadi aman dari simulasi ulang.
+	local lift = chassis:FindFirstChild("Lift") :: VectorForce
+	local carried = #contacts == #WHEELS
+	if lift.Enabled ~= carried then
+		lift.Enabled = carried
+	end
+	if carried and math.abs(lift.Force.Y - mass * workspace.Gravity) > 1 then
+		lift.Force = Vector3.new(0, mass * workspace.Gravity, 0)
+	end
+	for _, contact in contacts do
+		local push = math.clamp(contact.Push, -workspace.Gravity, workspace.Gravity * 5) + (if carried then 0 else workspace.Gravity)
+		chassis:ApplyImpulseAtPosition(contact.Lean * (push * mass / 4 * deltaTime), contact.Mount)
 	end
 
 	-- Rem biasa baru bekerja setelah mobil bergerak, jadi roll pemain masih bisa mendorongnya
@@ -513,59 +692,151 @@ local function simulateCar(car: Instance, chassis: BasePart, config: Vehicles.Ve
 	-- Makin cepat makin kecil sudut roda, supaya belokan tidak pernah melebihi cengkeram
 	local drift = pull * Vehicles.PoppedTirePull + popped * Vehicles.PoppedTireWobble * math.sin(time() * WOBBLE_RATE)
 	local turned = math.clamp(steer + drift * math.min(1, math.abs(speed) / 20), -1, 1)
-	local angle = turned * math.min(math.rad(Vehicles.SteerAngle), math.atan(config.Grip * tireGrip * wheelBase / math.max(speed * speed, 1)))
-	local turnRate = -speed / wheelBase * math.tan(angle)
+	local angle = Vehicle.WheelAngle(config, turned, speed, wheelBase, tireGrip)
 	local spinning = chassis.AssemblyAngularVelocity
-	-- Suku kedua membelokkan arah laju bersama badan mobil; tanpa ini mobil selalu melebar di tikungan
-	local grip = -slide * (if velocity.Magnitude < 1 then STOP_GRIP else SIDE_GRIP * tireGrip) - speed * spinning:Dot(up)
-	local side = math.clamp(grip, -MAX_SIDE_GRIP, MAX_SIDE_GRIP)
-	-- Roda tidak punya gesekan, jadi tarikan gravitasi di tanjakan ditahan di sini.
+	-- Tarikan gravitasi di tanjakan ditahan Lift; saat sebagian roda melayang ditahan di sini.
 	-- Memakai kemiringan tanah, bukan badan: badan yang miring sedikit membuat mobil parkir merayap.
-	local gravity = Vector3.new(0, -workspace.Gravity, 0)
+	local gravity = if carried then Vector3.zero else Vector3.new(0, -workspace.Gravity, 0)
 	normal = if grounded > 0 then normal.Unit else up
-	local force = forward * drive + right * side - (gravity - normal * gravity:Dot(normal))
-	;(chassis:FindFirstChild("DriveForce") :: VectorForce).Force = if parked then Vector3.zero else force * mass * grounded
-	-- Perkiraan momen inersia sebuah balok
-	local inertia = mass / 12 * (chassis.Size.X ^ 2 + chassis.Size.Z ^ 2)
-	local torque = up * (turnRate - spinning:Dot(up)) * TURN_RESPONSE * grounded
-	if grounded < 0.5 then
+	local force = forward * drive - (gravity - normal * gravity:Dot(normal))
+	-- CATATAN (getar, 2026-12-30): gaya dan torsi diberikan sebagai impuls, bukan ditulis ke VectorForce.Force dan Torque.Torque.
+	-- Kedua properti itu dibandingkan persis oleh Server Authority: beda 0,1% saja antara client dan server sudah memicu
+	-- simulasi ulang, 20 kali per detik selama menyetir. Impuls tidak disimpan sebagai properti, jadi hanya posisi dan laju
+	-- mobil yang dibandingkan. JANGAN kembalikan ke properti yang nilainya berubah tiap langkah.
+	if not parked then
+		chassis:ApplyImpulseAtPosition(force * (mass * grounded * deltaTime), frame * Vector3.new(0, FORCE_HEIGHT, 0))
+		-- Tiap gandar menghentikan selipnya sendiri, sampai batas cengkeram ban
+		local stopping = if velocity.Magnitude < 1 then STOP_GRIP else SIDE_GRIP * tireGrip
+		local shift = math.clamp(-drive / config.Brake, -1, 1) * WEIGHT_SHIFT
+		local room = 1 - PEDAL_GRIP * math.min(1, math.abs(drive) / config.Brake)
+		local frontRight = right * math.cos(angle) - forward * math.sin(angle)
+		for _, axle in {
+			{ Side = frontRight, At = -wheelBase / 2, Ground = frontGround, Limit = FRONT_GRIP * (1 + shift) },
+			{ Side = right, At = wheelBase / 2, Ground = rearGround, Limit = REAR_GRIP * (1 - shift) },
+		} do
+			local slip = (velocity + spinning:Cross(frame:VectorToWorldSpace(Vector3.new(0, 0, axle.At)))):Dot(axle.Side)
+			local limit = config.Grip * tireGrip * axle.Limit * room
+			local push = math.clamp(-slip * stopping, -limit, limit)
+			chassis:ApplyImpulseAtPosition(axle.Side * (push * mass / 2 * axle.Ground * deltaTime), frame * Vector3.new(0, FORCE_HEIGHT, axle.At))
+		end
+	end
+	if grounded < 0.5 and not parked then
+		-- Perkiraan momen inersia sebuah balok
+		local inertia = mass / 12 * (chassis.Size.X ^ 2 + chassis.Size.Z ^ 2)
 		local flipped = up.Y < 0.3 and velocity.Magnitude < 15 -- mobil yang tergeletak masih bisa meluncur pelan
 		local axis = up:Cross(Vector3.yAxis)
 		if flipped then
 			axis = if axis.Magnitude < 0.2 then forward else axis.Unit
 		end
-		torque += (axis * RIGHTING_RATE - spinning) * (if flipped then FLIPPED_RIGHTING else AIR_RIGHTING)
+		local torque = (axis * RIGHTING_RATE - spinning) * (if flipped then FLIPPED_RIGHTING else AIR_RIGHTING)
+		chassis:ApplyAngularImpulse(torque * (inertia * deltaTime))
 	end
-	;(chassis:FindFirstChild("DriveTorque") :: Torque).Torque = if parked then Vector3.zero else torque * inertia
 
 	for name in HOLDS do
 		(chassis:FindFirstChild(name) :: LinearVelocity).Enabled = parked
 	end
 
-	for _, name in WHEELS do
-		local spin = chassis:FindFirstChild("Roda" .. name) :: CylindricalConstraint
-		spin.AngularVelocity = -speed / radius
-	end
-	for _, name in { "FL", "FR" } do
-		local suspension = chassis:FindFirstChild("Susp" .. name) :: Attachment
-		suspension.CFrame = (suspension:GetAttribute("Rest") :: CFrame) * CFrame.Angles(-angle, 0, 0)
-	end
+	-- Putaran ban digambar di Controllers.Vehicle; roda fisiknya tidak berputar (lihat catatan di sana)
 end
 
 function Vehicle.Simulate(deltaTime: number)
 	for _, car in CollectionService:GetTagged(TAG) do
 		local chassis = car:FindFirstChild("Chassis") :: BasePart?
 		local config = Vehicles.Types[car:GetAttribute("VehicleType") :: string]
-		if chassis and config and chassis:FindFirstChild("DriveTorque") and RunService:GetPredictionStatus(chassis) ~= Enum.PredictionStatus.None then
+		if chassis and config and chassis:FindFirstChild("DrivePoint") and RunService:GetPredictionStatus(chassis) ~= Enum.PredictionStatus.None then
 			simulateCar(car, chassis, config, deltaTime)
+		end
+	end
+end
+
+-- Client: kalau koreksi server tiba tepat saat orang duduk, Roblox bisa mematikan sambungan kursinya di layar ini saja. Badannya
+-- tertinggal di jalan padahal di server sudah di mobil, dan tidak pulih sendiri. Memasang ulang sambungannya memulihkan semuanya.
+local function reattachRiders(car: Instance)
+	for _, name in SEATS do
+		local seat = car:FindFirstChild(name) :: Seat?
+		local weld = seat and seat:FindFirstChild("SeatWeld") :: Weld?
+		local rider = seat and seat.Occupant
+		if weld and rider and rider.Sit and not weld.Enabled then -- Sit false: ia memang sedang turun
+			weld.Parent = nil
+			weld.Enabled = true
+			weld.Parent = seat
+		end
+	end
+end
+
+-- Client: tanpa ini mobil lain digambar di posisi lampau, jadi saat bergesekan mobil kita menabrak tempat yang salah lalu dikoreksi server
+local function predictNearby()
+	local predicted: { [Instance]: Enum.PredictionMode } = {}
+	while true do
+		task.wait(0.25)
+		local character = (Players.LocalPlayer :: Player).Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local seat = humanoid and humanoid.SeatPart
+		for _, car in CollectionService:GetTagged(TAG) do
+			local chassis = car:FindFirstChild("Chassis") :: BasePart?
+			if not chassis then
+				continue
+			end
+			reattachRiders(car)
+			-- CATATAN (getar, 2026-12-30): mobil jauh yang disetir orang lain tidak ditebak (Off) saat kita jalan kaki, karena
+			-- tombol sopirnya hanya ada di server. Mobil dekat selalu On, termasuk yang bisa kita naiki: kalau baru dinyalakan
+			-- setelah kita duduk, mobil beku 0,3 detik lalu meloncat ke posisi sebenarnya.
+			local before = predicted[chassis] or Enum.PredictionMode.Automatic
+			local mode = Enum.PredictionMode.Automatic
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local range = if not seat then BOARD_RANGE elseif before == Enum.PredictionMode.On then FORGET_RANGE else PREDICT_RANGE
+			if root and (chassis.Position - root.Position).Magnitude < range then
+				mode = Enum.PredictionMode.On
+			elseif not seat then
+				local driverSeat = car:FindFirstChild("DriverSeat") :: VehicleSeat?
+				if driverSeat and driverSeat.Occupant then
+					mode = Enum.PredictionMode.Off
+				end
+			end
+			if mode ~= before then
+				predicted[chassis] = mode
+				RunService:SetPredictionMode(chassis, mode)
+			end
+			-- Roda dan pengunci ditebak terpisah dari Chassis, dan statusnya bisa nyangkut setelah mobil menjauh. Mobil yang tidak
+			-- disimulasikan di client (status None) tidak boleh punya bagian yang masih ditebak.
+			local still = RunService:GetPredictionStatus(chassis) == Enum.PredictionStatus.None
+			for _, name in DRIVEN_CONSTRAINTS do
+				local constraint = chassis:FindFirstChild(name)
+				if not constraint then
+					continue
+				end
+				if still and RunService:GetPredictionStatus(constraint) ~= Enum.PredictionStatus.None then
+					predicted[constraint] = Enum.PredictionMode.Off
+					RunService:SetPredictionMode(constraint, Enum.PredictionMode.Off)
+				elseif not still and predicted[constraint] == Enum.PredictionMode.Off then
+					predicted[constraint] = nil
+					RunService:SetPredictionMode(constraint, Enum.PredictionMode.Automatic)
+				end
+			end
+		end
+		for chassis in predicted do
+			if not chassis.Parent then
+				predicted[chassis] = nil
+			end
 		end
 	end
 end
 
 function Vehicle.Start()
 	if not RunService:IsServer() then
+		task.spawn(predictNearby)
 		return
 	end
+	setupGroups()
+	CollectionService:GetInstanceAddedSignal(CHARACTER_TAG):Connect(onCharacterAdded)
+	for _, character in CollectionService:GetTagged(CHARACTER_TAG) do
+		onCharacterAdded(character)
+	end
+	RunService.Heartbeat:Connect(function()
+		for _, car in CollectionService:GetTagged(TAG) do
+			updateGhost(car)
+		end
+	end)
 	local function onCarAdded(car: Instance)
 		if car:IsDescendantOf(workspace) then -- cetakan di ServerStorage dilewati
 			setupCar(car)

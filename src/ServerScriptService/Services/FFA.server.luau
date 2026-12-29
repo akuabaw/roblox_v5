@@ -1,14 +1,17 @@
 --!strict
 -- Skor dan alur match FFA (GDD: Mode permainan, FFA). Angka ada di Config/Rules. Tampilan: Controllers/FFA.
 -- Jalan di Match (mode FFA, semua pemain ikut) dan di arena Lobby (attribute ArenaZone, hanya pemain InArena).
--- Attribute Workspace: MatchEndsAt (jam server) dan MatchResult (teks hasil; selama ada, damage mati).
+-- Attribute Workspace: MatchEndsAt (jam server) dan MatchResult (ada = match selesai; damage mati).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Combat = require(ReplicatedStorage.Simulation.Combat)
+local FFARewards = require(ReplicatedStorage.Config.FFARewards)
 local Rules = require(ReplicatedStorage.Config.Rules)
+local Earnings = require(ServerScriptService.Earnings)
+local PlayerData = require(ServerScriptService.PlayerData)
 local Spawner = require(ServerScriptService.Spawner)
 
 while not workspace:GetAttribute("MapSiap") do
@@ -45,7 +48,15 @@ local function add(player: Player, name: string)
 	end
 end
 
+local joinedAt: { [Player]: number } = {} -- mulai ikut match ini, untuk hadiah waktu bermain
+Players.PlayerRemoving:Connect(function(player)
+	joinedAt[player] = nil
+	Earnings.Reset(player.UserId)
+end)
+
 local function reset(player: Player)
+	joinedAt[player] = os.clock()
+	Earnings.Reset(player.UserId)
 	for _, name in { "Kills", "Deaths" } do
 		local object = stat(player, name)
 		if object then
@@ -54,22 +65,77 @@ local function reset(player: Player)
 	end
 end
 
-local function finish()
+-- Hadiah akhir match. Tidak masuk statistik Casual dan quest main match; tiga besar dengan minimal 1 kill dihitung menang (GDD)
+local function payout()
 	local ranking = fighters()
-	table.sort(ranking, function(a, b)
-		local killsA, killsB = value(a, "Kills"), value(b, "Kills")
-		return if killsA ~= killsB then killsA > killsB else value(a, "Deaths") < value(b, "Deaths")
+	table.sort(ranking, function(a, b) -- sama dengan urutan di Controllers/FFAHud
+		if value(a, "Kills") ~= value(b, "Kills") then
+			return value(a, "Kills") > value(b, "Kills")
+		elseif value(a, "Deaths") ~= value(b, "Deaths") then
+			return value(a, "Deaths") < value(b, "Deaths")
+		end
+		return a.UserId < b.UserId
 	end)
-	local winner = ranking[1]
-	local lines = { if winner and value(winner, "Kills") > 0 then `{winner.DisplayName} WINS` else "NO WINNER" }
-	for place = 1, math.min(3, #ranking) do
-		table.insert(lines, `{place}. {ranking[place].DisplayName}  -  {value(ranking[place], "Kills")} kills`)
+	for place, player in ranking do
+		local kills = value(player, "Kills")
+		Earnings.Finish(player, FFARewards.ForMatch({
+			Place = place,
+			Players = #ranking,
+			Kills = kills,
+			Deaths = value(player, "Deaths"),
+			Seconds = math.min(os.clock() - (joinedAt[player] or os.clock()), Rules.FFA.Duration),
+		}))
+		if kills > 0 and place <= 3 then
+			PlayerData.Update(player, function(data)
+				PlayerData.AddProgress(data, "Wins", 1)
+			end)
+		end
 	end
-	workspace:SetAttribute("MatchResult", table.concat(lines, "\n"))
 end
 
-Combat.OnKill = function(killer: Player, _victim: Model)
+-- Hanya penanda selesai; peringkat di layar dihitung Controllers/FFAHud dari leaderstats.
+-- Jangan simpan daftar nama di sini: Attribute string maksimal 50 byte, lebih dari itu error dan match tidak pernah berakhir.
+local function finish()
+	workspace:SetAttribute("MatchResult", "OVER")
+	task.defer(payout) -- setelah hadiah kill terakhir, yang juga ditunda
+end
+
+-- Dipanggil sebelum skor pembunuh bertambah dan darahnya diisi
+local function saveKill(killer: Player, victim: Player, root: BasePart?, health: number)
+	local best = 0
+	for _, other in fighters() do
+		best = if other == killer then best else math.max(best, value(other, "Kills"))
+	end
+	local theirs = value(victim, "Kills")
+	local body = victim.Character and victim.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local slot = if root then root:GetAttribute("Slot") else ""
+	local weapon = if root and slot ~= "" then root:GetAttribute(slot) else nil
+	local kill: { [string]: any } = {
+		Distance = if root and body then (root.Position - body.Position).Magnitude else 0,
+		Health = health,
+		Leader = theirs > 0 and theirs == best and theirs > value(killer, "Kills"),
+	}
+	Earnings.Died(victim, killer.UserId)
+	task.defer(function() -- ditunda supaya attribute LastHitHead milik penembak sudah terisi
+		kill.Headshot = killer:GetAttribute("LastHitHead") == true
+		Earnings.Kill(killer, FFARewards, victim.UserId, weapon, kill)
+		PlayerData.Update(killer, function(data)
+			PlayerData.AddProgress(data, "Kills", 1)
+		end)
+	end)
+end
+
+Combat.OnKill = function(killer: Player, victim: Model)
+	local root = killer.Character and killer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local health = root and root:GetAttribute("Health") or 0
+	local other = Players:GetPlayerFromCharacter(victim)
+	if other and Spawner.InFFA(killer) and not workspace:GetAttribute("MatchResult") then
+		saveKill(killer, other, root, health)
+	end
 	add(killer, "Kills")
+	if root and Spawner.InFFA(killer) and health > 0 then
+		root:SetAttribute("Health", math.min(Rules.Player.MaxHealth, health + Rules.FFA.HealOnKill))
+	end
 	if value(killer, "Kills") >= Rules.FFA.KillsToWin and not workspace:GetAttribute("MatchResult") then
 		finish()
 	end

@@ -12,6 +12,10 @@ local EYE = Vector3.new(0, 1.5, 0)
 local MAX_PITCH = math.rad(75)
 local FIELD_OF_VIEW = 70
 local ZOOM_SPEED = 9
+-- Tahan klik kanan lalu scroll: derajat FOV per klik roda, dan batas maju (negatif) dan mundur dari FOV awal
+local SCROLL_STEP = 3
+local SCROLL_AIM = NumberRange.new(-9, 9)
+local SCROLL_FREE = NumberRange.new(-15, 0) -- tanpa senjata; tidak bisa mundur melebihi kamera biasa
 local SPRINT_DISTANCE = 4 -- studs kamera mundur saat lari
 local SPRINT_BLEND_SPEED = 6
 local CAR_OFFSET = Vector3.new(0, 2.5, 16) -- kamera di belakang mobil saat duduk
@@ -28,6 +32,7 @@ local origin = 0 -- pitch sebelum peluru pertama rentetan ini
 local lastShotAt = 0
 local lastCharacter: Model? = nil
 local lookTouch: InputObject? = nil
+local scrollZoom = 0 -- derajat FOV; kembali 0 saat klik kanan dilepas
 local sprint = 0 -- 0 = jalan, 1 = lari penuh
 local faded = false
 
@@ -77,6 +82,8 @@ UserInputService.InputChanged:Connect(function(input)
 		turn(input.Delta, TOUCH_RADIANS)
 	elseif input.UserInputType == Enum.UserInputType.MouseMovement then
 		turn(input.Delta, MOUSE_RADIANS)
+	elseif input.UserInputType == Enum.UserInputType.MouseWheel then
+		scrollZoom -= input.Position.Z * SCROLL_STEP -- dibatasi atau dibuang di langkah render
 	end
 end)
 
@@ -133,7 +140,15 @@ RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value +
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	local fieldOfView = if root:GetAttribute("Aiming") and not rolling then Rules.Player.AimFieldOfView else FIELD_OF_VIEW
+	local aiming = root:GetAttribute("Aiming") and not rolling
+	local fieldOfView = if aiming then Rules.Player.AimFieldOfView else FIELD_OF_VIEW
+	if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) and not cursorFree then
+		local range = if aiming then SCROLL_AIM else SCROLL_FREE
+		scrollZoom = math.clamp(scrollZoom, range.Min, range.Max)
+	else
+		scrollZoom = 0
+	end
+	fieldOfView += scrollZoom
 	camera.FieldOfView += (fieldOfView - camera.FieldOfView) * (1 - math.exp(-ZOOM_SPEED * deltaTime))
 	local distance = if wall then wall.Distance else offset.Magnitude
 	camera.CFrame = pivot.Rotation + pivot.Position + offset.Unit * distance

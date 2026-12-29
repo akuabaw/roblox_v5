@@ -7,8 +7,9 @@ local RunService = game:GetService("RunService")
 
 local CONTEXT_NAME = "GameplayContext"
 
+local Combat = require(script.Combat)
 local GROUPS: { any } = {
-	require(script.Combat),
+	Combat,
 	require(script.Vehicle),
 }
 
@@ -35,7 +36,12 @@ end
 
 -- Berjalan di client dan server, dan diulang saat resimulasi.
 local function simulate(deltaTime: number)
+	local localPlayer = Players.LocalPlayer -- nil di server
 	for _, player in Players:GetPlayers() do
+		-- Pemain lain yang dekat ikut diprediksi Roblox, tapi kamera dan tombolnya hanya ada di server
+		if localPlayer and player ~= localPlayer then
+			continue
+		end
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -43,11 +49,20 @@ local function simulate(deltaTime: number)
 		if not (character and root and humanoid and context) then
 			continue
 		end
-		if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then
+		-- Badan yang di-anchor (cinematic) tidak diprediksi, tetapi pose pemain sendiri tetap harus diputar di sini
+		if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None and not root.Anchored then
 			continue
 		end
 		for _, group in GROUPS do
 			group.SimulatePlayer(player, character, humanoid, root, context, deltaTime)
+		end
+	end
+	for _, bot in Combat.Bots do -- kosong di client
+		if bot.Character then
+			bot:Step(deltaTime)
+			for _, group in GROUPS do
+				group.SimulatePlayer(bot, bot.Character, bot.Humanoid, bot.Root, bot.Context, deltaTime)
+			end
 		end
 	end
 	for _, group in GROUPS do

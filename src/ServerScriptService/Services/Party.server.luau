@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modes = require(ReplicatedStorage.Config.Modes)
+local Queue = require(game:GetService("ServerScriptService").Queue)
 local Rules = require(ReplicatedStorage.Config.Rules)
 
 local INVITE_TIME = 15 -- detik untuk menjawab undangan
@@ -50,6 +51,9 @@ local function leave(player: Player)
 	local party = partyOf[player]
 	if not party then
 		return
+	end
+	if #party.Members > 1 then
+		Queue.Remove(player) -- keluar dari party berarti keluar dari antreannya; sendirian tetap antre walau menunya ditutup
 	end
 	partyOf[player] = nil
 	party.Ready[player] = nil
@@ -98,7 +102,9 @@ function actions.Invite(player: Player, target: any)
 		return
 	end
 	local again = denied[player] and denied[player][target]
-	if #party.Members >= Rules.TeamSize then
+	if party.Members[1]:GetAttribute("QueuedAt") then
+		notice(player, "LEAVE THE QUEUE FIRST") -- anggota baru tidak ada di kelompok yang sedang antre
+	elseif #party.Members >= Rules.TeamSize then
 		notice(player, "PARTY IS FULL")
 	elseif partyOf[target] == party then
 		notice(player, "ALREADY IN YOUR PARTY")
@@ -135,11 +141,12 @@ function actions.Respond(player: Player, accept: any)
 		return
 	end
 	local current = partyOf[player]
-	if #party.Members == 0 or #party.Members >= Rules.TeamSize or party.Starting or (current and current.Starting) then
+	if #party.Members == 0 or #party.Members >= Rules.TeamSize or party.Starting or party.Members[1]:GetAttribute("QueuedAt") or (current and current.Starting) then
 		notice(player, "PARTY IS NO LONGER AVAILABLE")
 		return
 	end
 	leave(player)
+	Queue.Remove(player)
 	table.insert(party.Members, player)
 	partyOf[player] = party
 	push(party)
@@ -185,6 +192,10 @@ function actions.Start(player: Player)
 			notice(player, "NOT EVERYONE IS READY")
 			return
 		end
+	end
+	if party.Mode.Queued and player:GetAttribute("QueuedAt") then
+		notice(player, "ALREADY IN THE QUEUE")
+		return
 	end
 	party.Starting = true
 	push(party)

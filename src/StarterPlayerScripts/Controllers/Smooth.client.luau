@@ -1,9 +1,10 @@
 --!strict
--- Menghaluskan gerak pemain sendiri (atau mobil yang ditumpangi) di layar.
+-- Menghaluskan gerak pemain sendiri dan semua mobil yang diprediksi di layar.
 -- Simulasi berjalan tepat 60 langkah per detik, tetapi frame layar tidak selalu seirama: kadang satu frame berisi nol atau
 -- dua langkah, jadi karakter dan kamera berhenti lalu meloncat. Di sini posisi yang digambar digeser sejauh selisih waktu itu.
 -- Digeser tepat sebelum menggambar dan dikembalikan sebelum fisika, jadi simulasi dan server tidak pernah melihatnya.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -73,21 +74,42 @@ RunService:BindToRenderStep("SmoothMotion", Enum.RenderPriority.First.Value, fun
 	if not seat and humanoid.FloorMaterial ~= Enum.Material.Air then
 		velocity *= Vector3.new(1, 0, 1) -- getaran kecil naik-turun di lantai tidak ikut dibesarkan
 	end
-	local shift = velocity * math.clamp(clock - now, -MAX_SHIFT, MAX_SHIFT)
-	if shift.Magnitude < MIN_DISTANCE then
-		return
-	end
+	local ahead = math.clamp(clock - now, -MAX_SHIFT, MAX_SHIFT)
 
 	table.clear(parts)
 	table.clear(original)
 	local target: { CFrame } = {}
-	local car = seat and seat:FindFirstAncestorOfClass("Model")
-	for _, model in { character :: Instance, car :: any } do
+	local function shiftModel(model: Instance, shift: Vector3)
+		if shift.Magnitude < MIN_DISTANCE then
+			return
+		end
 		for _, part in partsOf(model) do
 			table.insert(parts, part)
 			table.insert(original, part.CFrame)
 			table.insert(target, part.CFrame + shift)
 		end
+	end
+	if not seat then
+		shiftModel(character, velocity * ahead)
+	end
+	-- Mobil lain juga, supaya mobil yang berdampingan tidak terlihat bergetar; beserta orang di dalamnya
+	for _, car in CollectionService:GetTagged("Vehicle") do
+		local chassis = car:FindFirstChild("Chassis") :: BasePart?
+		if not chassis or RunService:GetPredictionStatus(chassis) == Enum.PredictionStatus.None then
+			continue
+		end
+		local shift = chassis.AssemblyLinearVelocity * ahead
+		shiftModel(car, shift)
+		for _, name in { "DriverSeat", "PassengerSeat" } do
+			local place = car:FindFirstChild(name) :: Seat?
+			local occupant = place and place.Occupant
+			if occupant and occupant.Parent then
+				shiftModel(occupant.Parent, shift)
+			end
+		end
+	end
+	if #parts == 0 then
+		return
 	end
 	workspace:BulkMoveTo(parts, target, Enum.BulkMoveMode.FireCFrameChanged)
 	shifted = true

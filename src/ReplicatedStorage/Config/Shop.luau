@@ -1,5 +1,6 @@
 --!strict
--- Isi menu Shop di Lobby. CONTOH: nama skin dan harga belum final, dan pembelian belum ada.
+-- Isi menu Shop di Lobby, dan warna skin yang dipasang di senjata (dipakai juga di Match). Pembelian: Services/Economy.
+-- CONTOH: nama skin dan harga belum final. Id tersimpan di data pemain; jangan diganti atau dihapus setelah rilis.
 
 export type Item = {
 	Id: string,

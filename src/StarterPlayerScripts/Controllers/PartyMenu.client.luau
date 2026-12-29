@@ -100,6 +100,7 @@ description.TextTransparency = 0.25
 local size = Interface.Label("Size", "", 1150, 44, 300, 44, HEAVY, COLORS.Bone, RIGHT, content)
 local message = Interface.Label("Message", "", 0, 706, 1492, 26, BOLD, COLORS.Bone, CENTER, content)
 local main, mainTitle = makeButton("Main", "START", 529, 746, 434, 104, 78, COLORS.Amber, COLORS.Ink, content)
+main:SetAttribute("NoSound", true) -- dibaca Controllers/ButtonSound
 local close = makeButton("Close", "BACK", 1222, 776, 270, 68, 38, COLORS.Ink, COLORS.Bone, content)
 local leaveButton = makeButton("Leave", "LEAVE PARTY", 0, 776, 290, 68, 34, COLORS.Ink, COLORS.Enemy, content)
 
@@ -406,7 +407,7 @@ rowHolder.Position = UDim2.new(1, -28, 1, -28)
 rowHolder.Size = UDim2.fromOffset(500, 230) -- 120 terbawah tempat tombol Play
 rowHolder.BackgroundTransparency = 1
 rowHolder.Parent = hud
-Interface.Fit(rowHolder, 1920, 1080, 0.55)
+Interface.Fit(rowHolder, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 local rowTitle = Interface.Label("Title", "", 48, 0, 300, 24, HEAVY, COLORS.Bone, LEFT, rowHolder)
 rowTitle.TextStrokeTransparency = 0.5
 local wantPick = false
@@ -487,9 +488,13 @@ end)
 playRemote.OnClientEvent:Connect(function(_, reason: string?)
 	showNotice(reason or "COULDN'T JOIN. PLEASE TRY AGAIN.", COLORS.Enemy)
 end)
-player:GetAttributeChangedSignal("InArena"):Connect(function()
-	setOpen(false)
-end)
+for _, name in { "InArena", "QueuedAt" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		if player:GetAttribute(name) or name == "InArena" then
+			setOpen(false)
+		end
+	end)
+end
 
 local playerGui = player:WaitForChild("PlayerGui")
 gui.Parent = playerGui

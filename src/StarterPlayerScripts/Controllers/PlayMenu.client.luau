@@ -40,7 +40,7 @@ local hud = makeGui("LobbyHUD", 1)
 
 -- Kiri atas: siapa saya. Level dan XP (0-1) dari atribut pemain; sistem data belum ada, jadi masih nilai awal
 local card = makeGroup("PlayerCard", Vector2.zero, UDim2.fromOffset(24, 12), 460, 92, hud)
-Interface.Fit(card, 1920, 1080, 0.55)
+Interface.Fit(card, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 local cardPlate = Interface.Plate("Frame", "Plate", 84, 0, 350, 92, COLORS.Ink, 0.12, card)
 -- Seluruh kartu bisa diklik; menu Profile ada di Controllers.LobbyPanels
 local profileButton = Instance.new("TextButton")
@@ -50,8 +50,8 @@ profileButton.BackgroundTransparency = 1
 profileButton.Size = UDim2.fromOffset(434, 92)
 profileButton.ZIndex = 5
 profileButton.Parent = card
-profileButton:GetPropertyChangedSignal("GuiState"):Connect(function()
-	local hovered = profileButton.GuiState == Enum.GuiState.Hover
+Interface.OnState(profileButton, function(state)
+	local hovered = state == Enum.GuiState.Hover
 	cardPlate.BackgroundColor3 = if hovered then Color3.fromRGB(78, 76, 74) else COLORS.Ink
 	cardPlate.BackgroundTransparency = if hovered then 0 else 0.12
 end)
@@ -85,13 +85,13 @@ updateLevel()
 
 -- Kanan bawah: Play membuka layar lobby (Controllers.PartyMenu); mode dan party diatur di sana
 local playGroup = makeGroup("Play", Vector2.one, UDim2.new(1, -28, 1, -28), 500, 112, hud)
-Interface.Fit(playGroup, 1920, 1080, 0.55)
+Interface.Fit(playGroup, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 local accent1 = Interface.Plate("Frame", "Accent1", 0, 0, 46, 112, COLORS.Amber, 0, playGroup)
 local accent2 = Interface.Plate("Frame", "Accent2", 26, 0, 60, 112, COLORS.Amber, 0, playGroup)
 local open = Interface.Plate("TextButton", "Open", 66, 0, 434, 112, COLORS.Amber, 0, playGroup) :: TextButton
 -- Dua garis di kiri melebar saat Play disorot
-open:GetPropertyChangedSignal("GuiState"):Connect(function()
-	local spread = if open.GuiState == Enum.GuiState.Hover then 1 else 0
+Interface.OnState(open, function(state)
+	local spread = if state == Enum.GuiState.Hover then 1 else 0
 	accent1:TweenPosition(UDim2.fromOffset(-30 * spread, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.15, true)
 	accent2:TweenPosition(UDim2.fromOffset(26 - 18 * spread, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.15, true)
 end)
@@ -112,7 +112,7 @@ open.Activated:Connect(play)
 
 -- Kiri bawah: Alt melepas atau mengunci kursor (PC), supaya tombol di HUD bisa diklik
 local cursorGroup = makeGroup("Cursor", Vector2.new(0, 1), UDim2.new(0, 24, 1, -28), 260, 44, hud)
-Interface.Fit(cursorGroup, 1920, 1080, 0.55)
+Interface.Fit(cursorGroup, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 local cursorKey = Interface.Plate("Frame", "KeyPlate", 0, 0, 74, 44, COLORS.Ink, 0.15, cursorGroup)
 Interface.Label("Key", "ALT", 0, 10, 74, 24, HEAVY, COLORS.Bone, CENTER, cursorKey)
 local cursorLabel = Interface.Label("Title", "", 82, 11, 180, 22, BOLD, COLORS.Bone, LEFT, cursorGroup)

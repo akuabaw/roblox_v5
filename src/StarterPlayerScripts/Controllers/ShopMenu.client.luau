@@ -1,5 +1,5 @@
 --!strict
--- Menu Shop di Lobby, isinya dari Config.Shop. Tampilan saja: pembelian menunggu sistem data.
+-- Menu Shop di Lobby, isinya dari Config.Shop. Harga dan kepemilikan diperiksa server (Services/Economy); di sini hanya tampilannya.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,9 +14,11 @@ local Shop = require(ReplicatedStorage.Config:WaitForChild("Shop"))
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
+local CONFIRM_TIME = 3 -- detik untuk menekan harga kedua kalinya
 
 local player = Players.LocalPlayer
 local context = player:WaitForChild("GameplayContext") :: InputContext
+local economy = ReplicatedStorage.Remotes:WaitForChild("Economy") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ShopMenu"
@@ -64,7 +66,7 @@ Interface.Label("Plus", "+", 0, 8, 84, 52, HEAVY, COLORS.Ink, CENTER, topUp)
 makeCoin(38, 21, 26, wallet)
 local coins = Interface.Label("Coins", "", 80, 14, 140, 40, HEAVY, COLORS.Bone, RIGHT, wallet)
 local function updateCoins()
-	coins.Text = tostring(player:GetAttribute("Coins") or 0)
+	coins.Text = tostring(player:GetAttribute("Coins") or "...") -- data belum selesai dimuat
 end
 player:GetAttributeChangedSignal("Coins"):Connect(updateCoins)
 updateCoins()
@@ -104,11 +106,26 @@ for index, category in Shop do
 		Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(item.Weapon) :: Model, 84, 84, 280, 106, item.Color, card)
 		local buy = Interface.Plate("TextButton", "Buy", 18, 216, 368, 52, item.Color, 0, card) :: TextButton
 		buy.ZIndex = 2
-		local price = Interface.Label("Price", tostring(item.Price), 0, 10, 368, 32, HEAVY, COLORS.Ink, CENTER, buy)
+		local price = Interface.Label("Price", "", 0, 10, 368, 32, HEAVY, COLORS.Ink, CENTER, buy)
+		local attribute = "Owned_" .. item.Id
+		local function update()
+			local owned = player:GetAttribute(attribute)
+			price.Text = if owned == "Equipped" then "EQUIPPED" elseif owned then "EQUIP" else tostring(item.Price)
+		end
+		player:GetAttributeChangedSignal(attribute):Connect(update)
+		update()
+		local confirmUntil = 0
 		buy.Activated:Connect(function()
-			price.Text = "COMING SOON" -- belum ada sistem data untuk membeli
-			task.wait(1.5)
-			price.Text = tostring(item.Price)
+			if player:GetAttribute(attribute) or os.clock() < confirmUntil then
+				confirmUntil = 0
+				economy:FireServer("Skin", item.Id) -- yang sudah dimiliki: pasang atau lepas
+				return
+			end
+			local enough = (player:GetAttribute("Coins") or 0) >= item.Price
+			confirmUntil = if enough then os.clock() + CONFIRM_TIME else 0
+			price.Text = if enough then "PRESS AGAIN TO BUY" else "NOT ENOUGH COINS"
+			task.wait(CONFIRM_TIME)
+			update()
 		end)
 	end
 end

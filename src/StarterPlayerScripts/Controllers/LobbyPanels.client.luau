@@ -1,8 +1,6 @@
 --!strict
 -- Daftar menu Lobby di garasi (Loadout, Shop, Crew, Daily, Invite; Quests hanya di layar sentuh), coins, dan menunya. Menu Shop ada di Controllers.ShopMenu.
--- Sistem data belum ada. Menu membaca atribut pemain, jadi server nanti cukup mengisi:
---   Level, Kills, Deaths, Wins, FavoriteWeapon (nama model), FavoriteWeaponKills = menu Profile
---   Coins, DailyDay = hari yang bisa diklaim (1-7), Quest_<Id> = progres quest dari Config.Rewards.
+-- Isinya dibaca dari attribute pemain yang diisi ServerScriptService/PlayerData; klaim hadiah lewat remote Economy (Services/Economy).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,7 +44,7 @@ wallet.Position = UDim2.new(1, -24, 0, 12)
 wallet.Size = UDim2.fromOffset(234, 56)
 wallet.BackgroundTransparency = 1
 wallet.Parent = gui
-Interface.Fit(wallet, 1920, 1080, 0.55)
+Interface.Fit(wallet, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 Interface.Plate("Frame", "Plate", 0, 0, 170, 56, COLORS.Ink, 0.08, wallet)
 local coin = Instance.new("Frame")
 coin.Name = "Coin"
@@ -60,7 +58,7 @@ local topUpButton = Interface.Plate("TextButton", "TopUp", 162, 0, 72, 56, COLOR
 Interface.Label("Plus", "+", 0, 5, 72, 44, HEAVY, COLORS.Ink, CENTER, topUpButton)
 local coins = Interface.Label("Coins", "", 56, 12, 90, 32, HEAVY, COLORS.Bone, RIGHT, wallet)
 local function updateCoins()
-	coins.Text = tostring(player:GetAttribute("Coins") or 0)
+	coins.Text = tostring(player:GetAttribute("Coins") or "...") -- data belum selesai dimuat
 end
 player:GetAttributeChangedSignal("Coins"):Connect(updateCoins)
 updateCoins()
@@ -71,7 +69,7 @@ local nav = Instance.new("Frame")
 nav.Name = "Nav"
 nav.BackgroundTransparency = 1
 nav.Parent = gui
-Interface.Fit(nav, 1920, 1080, 0.8) -- minimum lebih besar dari panel lain: di HP tombolnya tetap sekitar 45 piksel
+Interface.Fit(nav, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, if UserInputService.TouchEnabled then 0.8 else 0.5) -- di HP minimumnya lebih besar, supaya tombolnya tetap sekitar 45 piksel
 
 type Row = { Button: TextButton, Wide: Frame, Hint: TextLabel, TouchOnly: boolean? }
 local rows: { Row } = {}
@@ -139,14 +137,8 @@ local function makeRow(name: string, text: string, hint: string): TextButton
 		end
 	end
 	show(false)
-	button.MouseEnter:Connect(function()
-		show(true)
-	end)
-	button.MouseLeave:Connect(function()
-		show(false)
-	end)
-	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-		show(false) -- MouseLeave tidak terpicu saat HUD disembunyikan
+	Interface.OnState(button, function(state)
+		show(state == Enum.GuiState.Hover or state == Enum.GuiState.Press)
 	end)
 	table.insert(rows, { Button = button, Wide = wide, Hint = hintLabel })
 	return button
@@ -287,6 +279,8 @@ local function updateLoadout(root: Instance)
 	end
 end
 
+local economy = ReplicatedStorage.Remotes:WaitForChild("Economy") :: RemoteEvent
+
 -- Daily Reward
 local dailyMenu = makeMenu("DailyMenu", "DAILY REWARD", Enum.KeyCode.K, dailyButton)
 local days: { { Plate: Frame, Day: TextLabel, Coins: TextLabel } } = {}
@@ -302,22 +296,27 @@ end
 local claim = Interface.Plate("TextButton", "Claim", 0, 660, 380, 88, COLORS.Amber, 0, dailyMenu) :: TextButton
 local claimTitle = Interface.Label("Title", "CLAIM", 0, 18, 380, 52, HEAVY, COLORS.Ink, CENTER, claim)
 claim.Activated:Connect(function()
-	claimTitle.Text = "COMING SOON" -- belum ada sistem data untuk memberi hadiah
-	task.wait(1.5)
-	claimTitle.Text = "CLAIM"
+	economy:FireServer("Daily")
 end)
 
 local function updateDaily()
-	local today = player:GetAttribute("DailyDay") or 1
+	local today, claimed = player:GetAttribute("DailyDay"), player:GetAttribute("DailyClaimed") == true
 	for index, entry in days do
-		local current = index == today
+		local current = index == today and not claimed
+		local passed = today ~= nil and index <= today and not current
 		entry.Plate.BackgroundColor3 = if current then COLORS.Amber else COLORS.Ink
-		entry.Plate.BackgroundTransparency = if current then 0 elseif index < today then 0.6 else 0.15
+		entry.Plate.BackgroundTransparency = if current then 0 elseif passed then 0.6 else 0.15
 		entry.Day.TextColor3 = if current then COLORS.Ink else COLORS.Bone
 		entry.Coins.TextColor3 = if current then COLORS.Ink else COLORS.Amber
 	end
+	local ready = today ~= nil and not claimed
+	claimTitle.Text = if ready then "CLAIM" elseif claimed then "CLAIMED" else "LOADING"
+	claimTitle.TextColor3 = if ready then COLORS.Ink else COLORS.Bone
+	claim.BackgroundColor3 = if ready then COLORS.Amber else COLORS.Ink
 end
-player:GetAttributeChangedSignal("DailyDay"):Connect(updateDaily)
+for _, name in { "DailyDay", "DailyClaimed" } do
+	player:GetAttributeChangedSignal(name):Connect(updateDaily)
+end
 updateDaily()
 
 -- Quests: harian dulu, lalu mingguan
@@ -339,7 +338,13 @@ for index, id in ids do
 	Interface.Label("Title", string.upper(quest.DisplayName), 46, 14, 600, 36, HEAVY, COLORS.Bone, LEFT, plate)
 	Interface.Label("Period", string.upper(quest.Period), 38, 58, 300, 22, BOLD, COLORS.Amber, LEFT, plate)
 	local count = Interface.Label("Count", "", 1090, 28, 130, 38, HEAVY, COLORS.Bone, RIGHT, plate)
-	Interface.Label("Coins", `+{quest.Coins}`, 1240, 24, 180, 46, HEAVY, COLORS.Amber, RIGHT, plate)
+	local reward = Interface.Label("Coins", "", 1240, 28, 180, 38, HEAVY, COLORS.Amber, RIGHT, plate)
+	local take = Interface.Plate("TextButton", "Claim", 1236, 14, 206, 66, COLORS.Amber, 0, plate) :: TextButton
+	take.ZIndex = 2
+	Interface.Label("Title", `CLAIM {quest.Coins}`, 0, 18, 206, 30, HEAVY, COLORS.Ink, CENTER, take)
+	take.Activated:Connect(function()
+		economy:FireServer("Quest", id)
+	end)
 	local parts: { Frame } = {}
 	for part = 1, 10 do
 		parts[part] = Interface.Plate("Frame", "Part", 660 + (part - 1) * 43, 36, 43, 22, COLORS.Bone, 0.85, plate)
@@ -347,6 +352,10 @@ for index, id in ids do
 	local attribute = "Quest_" .. id
 	local function update()
 		local progress = math.min(player:GetAttribute(attribute) or 0, quest.Target)
+		local claimed = player:GetAttribute("QuestClaimed_" .. id) == true
+		take.Visible = progress >= quest.Target and not claimed
+		reward.Visible = not take.Visible
+		reward.Text = if claimed then "CLAIMED" else `+{quest.Coins}`
 		count.Text = `{progress}/{quest.Target}`
 		for part, segment in parts do
 			local filled = part <= progress / quest.Target * #parts
@@ -355,6 +364,7 @@ for index, id in ids do
 		end
 	end
 	player:GetAttributeChangedSignal(attribute):Connect(update)
+	player:GetAttributeChangedSignal("QuestClaimed_" .. id):Connect(update)
 	update()
 end
 
@@ -568,7 +578,7 @@ local function makeFeature(name: string, anchor: Vector2, position: UDim2, width
 	holder.Size = UDim2.fromOffset(width, height)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
-	Interface.Fit(holder, 1920, 1080, 0.55)
+	Interface.Fit(holder, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
 	local button = Interface.Plate("TextButton", "Card", 0, 0, width, height, COLORS.Ink, 0.1, holder) :: TextButton
 	local accent = Interface.Plate("Frame", "Accent", 0, 0, height / 4 + 12, height, COLORS.Amber, 0, button)
 	local content = Instance.new("Frame")
@@ -627,7 +637,7 @@ end
 table.insert(shopSlides, function(): Slide
 	local today = math.clamp(player:GetAttribute("DailyDay") or 1, 1, #Rewards.Daily)
 	return {
-		Tag = "DAILY REWARD", Title = `DAY {today}`, Detail = "LOGIN BONUS", Color = COLORS.Amber, Big = `+{Rewards.Daily[today].Coins}`,
+		Tag = "DAILY REWARD", Title = `DAY {today}`, Detail = if player:GetAttribute("DailyClaimed") then "CLAIMED" else "LOGIN BONUS", Color = COLORS.Amber, Big = `+{Rewards.Daily[today].Coins}`,
 		Open = function()
 			setOpen(dailyMenu.Parent :: Frame, true)
 		end,
@@ -659,7 +669,8 @@ for _, id in ids do
 		local progress = math.min(player:GetAttribute("Quest_" .. id) or 0, quest.Target)
 		return {
 			Tag = `{string.upper(quest.Period)} QUEST`, Title = string.upper(quest.DisplayName), Detail = `{progress}/{quest.Target}`,
-			Color = COLORS.Amber, Big = `+{quest.Coins}`, Progress = progress / quest.Target,
+			Color = COLORS.Amber, Progress = progress / quest.Target,
+			Big = if player:GetAttribute("QuestClaimed_" .. id) then "CLAIMED" elseif progress >= quest.Target then "CLAIM" else `+{quest.Coins}`,
 			Open = function()
 				setOpen(questMenu.Parent :: Frame, true)
 			end,

@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
+local FeedMotion = require(ReplicatedStorage:WaitForChild("FeedMotion")) -- animasi kill feed
+local Reticle = require(ReplicatedStorage:WaitForChild("Reticle"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 
 while not workspace:GetAttribute("MapSiap") do
@@ -26,7 +28,6 @@ local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 local GOAL = Rules.FFA.KillsToWin
 
-local STREAK_TIME = 5 -- detik antar kill supaya dihitung beruntun
 local STREAK_NAMES = { [2] = "DOUBLE KILL", [3] = "TRIPLE KILL", [4] = "QUAD KILL", [5] = "PENTA KILL" }
 local LAST_KILLS = 5 -- peringatan saat pemimpin tinggal sekian kill lagi
 local FEED_ROWS, FEED_TIME = 4, 6
@@ -49,7 +50,7 @@ local function makeGui(name: string, order: number): ScreenGui
 end
 
 -- Dua lapis: luar mengikuti ukuran layar, dalam untuk animasi muncul
-local function makeGroup(name: string, anchor: Vector2, position: UDim2, width: number, height: number, parent: Instance): (Frame, UIScale)
+local function makeGroup(name: string, anchor: Vector2, position: UDim2, width: number, height: number, parent: Instance, size: number?): (Frame, UIScale)
 	local holder = Instance.new("Frame")
 	holder.Name = name
 	holder.AnchorPoint = anchor
@@ -57,7 +58,7 @@ local function makeGroup(name: string, anchor: Vector2, position: UDim2, width: 
 	holder.Size = UDim2.fromOffset(width, height)
 	holder.BackgroundTransparency = 1
 	holder.Parent = parent
-	Interface.Fit(holder, 1920, 1080, 0.45)
+	Interface.Fit(holder, 1920 / (size or 1), 1080 / (size or 1), 0.45)
 	local content = Instance.new("Frame")
 	content.Name = "Content"
 	content.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -179,7 +180,9 @@ end
 
 -- ===== Papan skor (atas tengah) =====
 local hud = makeGui("FFAHud", 3)
-local score = makeGroup("Score", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), 746, 120, hud)
+local scoreGui = makeGui("FFAScore", 5) -- terpisah supaya menempel ke tepi atas, sejajar tombol Roblox di kirinya
+scoreGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+local score = makeGroup("Score", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), 746, 120, scoreGui)
 
 local youWing = Interface.Plate("Frame", "YouWing", 32, 0, 154, 44, COLORS.Ink, 0.1, score)
 mirror(youWing)
@@ -208,8 +211,9 @@ enemyName.TextTruncate = Enum.TextTruncate.AtEnd
 local enemyRank = Interface.Label("EnemyRank", "", 630, 6, 70, 32, HEAVY, COLORS.Enemy, RIGHT, score)
 local goalParts: { Frame } = {}
 do
-	local step = 346 / GOAL
-	for index = 1, GOAL do
+	local count = math.min(GOAL, 25) -- lebih dari ini garisnya terlalu tipis; satu potong mewakili beberapa kill
+	local step = 346 / count
+	for index = 1, count do
 		goalParts[index] = Interface.Plate("Frame", "Goal", 200 + (index - 1) * step, 76, step + 0.5, 13, COLORS.Ink, 0.1, score)
 	end
 end
@@ -226,10 +230,11 @@ local function updateScore(ranking: { Entry })
 	enemyName.Size = UDim2.fromOffset(if rival then 74 else 110, 21)
 	enemyRank.Text = if rival then ordinal(placeOf(ranking, rival.Player)) else ""
 	-- Yang tertinggal di depan, sisa jarak ke pemimpin memakai warna pemimpin
-	local behind = math.min(mine, theirs)
+	local each = GOAL / #goalParts
+	local behind, ahead = math.min(mine, theirs) // each, math.ceil(math.max(mine, theirs) / each)
 	for index, part in goalParts do
 		local color = COLORS.Ink
-		if index <= math.max(mine, theirs) then
+		if index <= ahead then
 			local own = if index <= behind then mine <= theirs else mine > theirs
 			color = if own then COLORS.Amber else COLORS.Enemy
 		end
@@ -295,7 +300,7 @@ type FeedRow = { Frame: Frame, EndsAt: number }
 local feedRows: { FeedRow } = {}
 local function layoutFeed()
 	for index, row in feedRows do
-		row.Frame.Position = UDim2.new(1, 0, 0, (index - 1) * 46)
+		FeedMotion.Move(row.Frame, (index - 1) * 46)
 	end
 end
 local function addFeed(killer: string?, victim: string, weapon: string?, own: boolean, lost: boolean)
@@ -321,15 +326,16 @@ local function addFeed(killer: string?, victim: string, weapon: string?, own: bo
 	Interface.Label("Victim", victimText, 22 + killerWidth + gun, 7, victimWidth + 4, 23, BOLD, front, LEFT, row)
 	table.insert(feedRows, 1, { Frame = row, EndsAt = os.clock() + FEED_TIME })
 	while #feedRows > FEED_ROWS do
-		(table.remove(feedRows) :: FeedRow).Frame:Destroy()
+		FeedMotion.Hide((table.remove(feedRows) :: FeedRow).Frame)
 	end
 	layoutFeed()
 	row.Parent = feed
+	FeedMotion.Show(row, own or lost)
 end
 local function clearFeed(all: boolean)
 	for index = #feedRows, 1, -1 do
 		if all or os.clock() > feedRows[index].EndsAt then
-			(table.remove(feedRows, index) :: FeedRow).Frame:Destroy()
+			FeedMotion.Hide((table.remove(feedRows, index) :: FeedRow).Frame)
 		end
 	end
 end
@@ -367,193 +373,88 @@ local function setHeading(heading: Heading, small: string, big: string, color: C
 	end
 end
 
--- ===== Kill sendiri: nama menghantam plat, X di crosshair, kilat di tepi layar, dan bunyi =====
-local KILL_TIME = 1.8 -- detik tampil
-local killGroup = makeGroup("Kill", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.55), 1100, 122, hud)
-local killTop = outlined(Interface.Label("Top", "", 0, 0, 1100, 32, HEAVY, COLORS.Amber, CENTER, killGroup))
-local killClip = Instance.new("Frame") -- melebar dari tengah, membuka plat di dalamnya
-killClip.Name = "Clip"
-killClip.AnchorPoint = Vector2.new(0.5, 0)
-killClip.Position = UDim2.fromOffset(550, 38)
-killClip.Size = UDim2.fromOffset(0, 62)
-killClip.BackgroundTransparency = 1
-killClip.ClipsDescendants = true
-killClip.Parent = killGroup
-local killName = Interface.Label("Name", "", 0, 0, 1000, 54, HEAVY, COLORS.Ink, CENTER, killGroup)
-killName.AnchorPoint = Vector2.new(0.5, 0.5)
-killName.Position = UDim2.fromOffset(550, 69)
-killName.ZIndex = 3
-local killNameScale = Instance.new("UIScale")
-killNameScale.Parent = killName
-local killSlashes: { Frame } = {}
-for index, width in { 20, 36, 36, 20 } do
-	killSlashes[index] = Interface.Plate("Frame", "Slash", 0, 48, width, 42, COLORS.Amber, 0, killGroup)
+-- ===== Kill sendiri: nama korban ditebas jadi dua, X di crosshair, badan korban menyala =====
+local KILL_TIME = 1.5 -- detik tampil
+local CUT_ANGLE, CUT_RISE = 7, 42 -- derajat paling miring; nama panjang lebih landai supaya garisnya tetap memotong semua huruf
+local NAME_SIZE = 76
+local killGroup = makeGroup("Kill", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.56), 1200, 160, hud)
+local NAME_X, NAME_Y = 600, 48
+
+type Half = { Label: TextLabel, Scale: UIScale, Gradient: UIGradient, Side: number }
+local killHalves: { Half } = {}
+for index, color in { COLORS.Bone, Color3.fromRGB(212, 207, 194) } do
+	local label = Interface.Label("Half", "", 0, 0, 1100, NAME_SIZE + 14, HEAVY, color, CENTER, killGroup)
+	label.TextSize = NAME_SIZE
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.TextStrokeTransparency = 0.7
+	-- Gradient dengan potongan tajam di tengah: hanya separuh huruf yang terlihat, garis potongnya miring
+	local upper = index == 1
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90 - CUT_ANGLE
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, if upper then 0 else 1),
+		NumberSequenceKeypoint.new(0.5, if upper then 0 else 1),
+		NumberSequenceKeypoint.new(0.502, if upper then 1 else 0),
+		NumberSequenceKeypoint.new(1, if upper then 1 else 0),
+	})
+	gradient.Parent = label
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	killHalves[index] = { Label = label, Scale = scale, Gradient = gradient, Side = if upper then 1 else -1 }
+end
+
+-- Garis tebasan: lapisan yang makin pendek dan tebal, jadi ujungnya meruncing halus
+local cutLine = Instance.new("Frame")
+cutLine.Name = "Cut"
+cutLine.AnchorPoint = Vector2.new(0.5, 0.5)
+cutLine.Position = UDim2.fromOffset(NAME_X, NAME_Y)
+cutLine.Rotation = -CUT_ANGLE
+cutLine.BackgroundTransparency = 1
+cutLine.ZIndex = 3
+cutLine.Parent = killGroup
+local cutParts: { Frame } = {}
+for index = 1, 9 do
+	local part = Instance.new("Frame")
+	part.AnchorPoint = Vector2.new(0.5, 0.5)
+	part.Position = UDim2.fromScale(0.5, 0.5)
+	part.Size = UDim2.new(1 - (index - 1) * 0.095, 0, 0, index)
+	part.BorderSizePixel = 0
+	part.ZIndex = 3
+	part.Parent = cutLine
+	cutParts[index] = part
 end
 local killPips: { Frame } = {}
 for index = 1, 5 do
-	killPips[index] = Interface.Plate("Frame", "Pip", 550 - 105 + (index - 1) * 42, 108, 40, 11, COLORS.Amber, 0, killGroup)
+	killPips[index] = Interface.Plate("Frame", "Pip", NAME_X - 88 + (index - 1) * 35, 102, 33, 12, COLORS.Amber, 0, killGroup)
 end
+local killTag = outlined(Interface.Label("Tag", "", 0, 120, 1200, 27, HEAVY, COLORS.Amber, CENTER, killGroup))
 
 local effects = makeGui("FFAEffects", 1)
 effects.ScreenInsets = Enum.ScreenInsets.None
-local marker = Instance.new("Frame") -- X di crosshair
-marker.Name = "Marker"
-marker.AnchorPoint = Vector2.new(0.5, 0.5)
-marker.Position = UDim2.fromScale(0.5, 0.5)
-marker.Size = UDim2.fromOffset(60, 60)
-marker.BackgroundTransparency = 1
-marker.Parent = effects
-local markerScale = Instance.new("UIScale")
-markerScale.Parent = marker
-local markerBars: { Frame } = {}
-for _, corner in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.Position = UDim2.fromOffset(30 + corner.X * 15, 30 + corner.Y * 15)
-	bar.Size = UDim2.fromOffset(20, 5)
-	bar.Rotation = if corner.X == corner.Y then 45 else -45
-	bar.BorderSizePixel = 0
-	bar.BackgroundTransparency = 1
-	bar.Parent = marker
-	table.insert(markerBars, bar)
-end
-local edges: { Frame } = {}
-for side = 0, 1 do
-	local edge = Instance.new("Frame")
-	edge.Name = "Edge"
-	edge.AnchorPoint = Vector2.new(side, 0)
-	edge.Position = UDim2.fromScale(side, 0)
-	edge.Size = UDim2.fromScale(0.2, 1)
-	edge.BorderSizePixel = 0
-	edge.BackgroundTransparency = 1
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = side * 180
-	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.4, 0.7),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	gradient.Parent = edge
-	edge.Parent = effects
-	edges[side + 1] = edge
-end
 
--- Dentuman dari suara kena yang sudah ada, ditambah denting yang naik tiap kill beruntun
-local function makeSound(asset: string, volume: number): Sound
-	local sound = Instance.new("Sound")
-	sound.Name = "Kill"
-	sound.SoundId = asset
-	sound.Volume = volume
-	sound.Parent = effects
-	return sound
-end
-local thump = makeSound(require(ReplicatedStorage.Config.Sounds).Sounds.HitConfirm.Asset, 1.1)
-local ding = makeSound("rbxasset://sounds/electronicpingshort.wav", 0.55)
-
-local function animate(object: Instance, time: number, style: Enum.EasingStyle, goal: { [string]: any }): Tween
-	local tween = TweenService:Create(object, TweenInfo.new(time, style, Enum.EasingDirection.Out), goal)
-	tween:Play()
-	return tween
-end
-
--- Serpihan plat, cincin di crosshair, "+1" ke papan skor, dan badan korban menyala
-type Shard = { Frame: Frame, X: number, Y: number, VX: number, VY: number, Spin: number, Born: number, Life: number }
-local shards: { Shard } = {}
-local random = Random.new()
-local function burst(width: number, count: number, color: Color3)
-	for _ = 1, count do
-		local side = random:NextNumber(-1, 1)
-		local size = random:NextNumber(8, 24)
-		local frame = Interface.Plate("Frame", "Shard", 0, 0, size, size * random:NextNumber(0.4, 1), if random:NextNumber() < 0.3 then COLORS.Bone else color, 0, killGroup)
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.ZIndex = 4
-		table.insert(shards, {
-			Frame = frame,
-			X = 550 + side * width / 2,
-			Y = 69 + random:NextNumber(-26, 26),
-			VX = side * random:NextNumber(250, 760),
-			VY = random:NextNumber(-520, -60),
-			Spin = random:NextNumber(-500, 500),
-			Born = os.clock(),
-			Life = random:NextNumber(0.4, 0.75),
-		})
-	end
-end
-
-local ring = Instance.new("Frame")
-ring.Name = "Ring"
-ring.AnchorPoint = Vector2.new(0.5, 0.5)
-ring.Position = UDim2.fromScale(0.5, 0.5)
-ring.BackgroundTransparency = 1
-ring.Parent = effects
-Instance.new("UICorner", ring).CornerRadius = UDim.new(0.5, 0)
-local ringStroke = Instance.new("UIStroke")
-ringStroke.Transparency = 1
-ringStroke.Parent = ring
-
-local flash = Instance.new("Frame")
-flash.Name = "Flash"
-flash.Size = UDim2.fromScale(1, 1)
-flash.BorderSizePixel = 0
-flash.BackgroundColor3 = COLORS.Bone
-flash.BackgroundTransparency = 1
-flash.Parent = effects
-
--- Kamera: tersentak maju lalu bergoyang. Hanya diputar pada sumbu pandang, jadi arah bidikan tidak bergeser
-local shakeAt, shakePower = -1, 0
-RunService:BindToRenderStep("FFAKillKick", Enum.RenderPriority.Camera.Value + 2, function(deltaTime: number)
-	local since = os.clock() - shakeAt
-	if since < 0.45 then
-		local camera = workspace.CurrentCamera
-		camera.CFrame *= CFrame.Angles(0, 0, math.rad(shakePower * math.exp(-since * 9) * math.sin(since * 42)))
-	end
-	for index = #shards, 1, -1 do
-		local shard = shards[index]
-		local age = os.clock() - shard.Born
-		if age > shard.Life then
-			shard.Frame:Destroy()
-			table.remove(shards, index)
-			continue
-		end
-		shard.VY += 1500 * deltaTime
-		shard.X += shard.VX * deltaTime
-		shard.Y += shard.VY * deltaTime
-		shard.Frame.Position = UDim2.fromOffset(shard.X, shard.Y)
-		shard.Frame.Rotation = shard.Spin * age
-		shard.Frame.BackgroundTransparency = (age / shard.Life) ^ 2
-	end
+-- Suara kill: mundur KILL_SOUND_DELAY supaya tidak tertutup tembakan terakhir; hantamannya 0,06 detik setelah mulai, pas garis memotong nama
+local KILL_SOUND_DELAY = 0.05
+local killSound = Instance.new("Sound")
+killSound.Name = "Kill"
+killSound.SoundId = "rbxassetid://99268273020261"
+killSound.Volume = 2 -- hantaman sekitar -8 dB, 7 dB di atas tembakan paling keras; di atas 2,2 suaranya mulai pecah
+killSound.Parent = game:GetService("SoundService")
+task.spawn(function()
+	game:GetService("ContentProvider"):PreloadAsync({ killSound }) -- supaya kill pertama tidak telat bunyi
 end)
 
-local plusOne = outlined(Interface.Label("PlusOne", "+1", 0, 0, 90, 54, HEAVY, COLORS.Amber, CENTER, hud))
-plusOne.AnchorPoint = Vector2.new(0.5, 0.5)
-plusOne.Visible = false
-local plusScale = Instance.new("UIScale")
-plusScale.Parent = plusOne
-youKills.AnchorPoint = Vector2.new(0.5, 0.5)
-youKills.Position = UDim2.fromOffset(233, 33)
-local scoreScale = Instance.new("UIScale")
-scoreScale.Parent = youKills
-local function flyToScore(id: number, isLatest: () -> boolean)
-	local from = killGroup.AbsolutePosition + killGroup.AbsoluteSize * Vector2.new(0.5, 0.55) - hud.AbsolutePosition
-	local to = youKills.AbsolutePosition + youKills.AbsoluteSize / 2 - hud.AbsolutePosition
-	plusOne.Visible, plusOne.TextTransparency = true, 0
-	plusOne.Position = UDim2.fromOffset(from.X + killGroup.AbsoluteSize.X * 0.1, from.Y - killGroup.AbsoluteSize.Y * 0.95) -- di kanan crosshair
-	plusScale.Scale = 0.4
-	animate(plusScale, 0.16, Enum.EasingStyle.Back, { Scale = 1.1 })
-	task.wait(0.22)
-	if not isLatest() then
-		return
-	end
-	TweenService:Create(plusScale, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.7 }):Play()
-	local move = TweenService:Create(plusOne, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(to.X, to.Y) })
-	move:Play()
-	move.Completed:Wait()
-	if isLatest() then
-		plusOne.Visible = false
-	end
-	scoreScale.Scale = 1.7
-	animate(scoreScale, 0.35, Enum.EasingStyle.Elastic, { Scale = 1 })
+local function animate(object: Instance, time: number, style: Enum.EasingStyle, goal: { [string]: any }, delay: number?)
+	TweenService:Create(object, TweenInfo.new(time, style, Enum.EasingDirection.Out, 0, false, delay or 0), goal):Play()
 end
+
+-- Kamera bergoyang tipis, hanya pada sumbu pandang, jadi arah bidikan tidak bergeser
+local shakeAt = -1
+RunService:BindToRenderStep("FFAKillKick", Enum.RenderPriority.Camera.Value + 2, function()
+	local since = os.clock() - shakeAt
+	if since < 0.35 then
+		workspace.CurrentCamera.CFrame *= CFrame.Angles(0, 0, math.rad(0.7 * math.exp(-since * 11) * math.sin(since * 42)))
+	end
+end)
 
 local function lightBody(character: Model?, color: Color3)
 	if not character then
@@ -561,167 +462,99 @@ local function lightBody(character: Model?, color: Color3)
 	end
 	local glow = Instance.new("Highlight")
 	glow.FillColor, glow.OutlineColor = color, COLORS.Bone
-	glow.FillTransparency, glow.OutlineTransparency = 0.05, 0
+	glow.FillTransparency, glow.OutlineTransparency = 0.2, 0.2
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
 	glow.Adornee = character
 	glow.Parent = effects
-	animate(glow, 0.7, Enum.EasingStyle.Quad, { FillTransparency = 1, OutlineTransparency = 1 })
-	Debris:AddItem(glow, 0.8)
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		local spot = Instance.new("Attachment")
-		spot.WorldPosition = root.Position
-		spot.Parent = workspace.Terrain
-		local sparks = Instance.new("ParticleEmitter")
-		sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		sparks.Color = ColorSequence.new(COLORS.Bone, color)
-		sparks.LightEmission = 1
-		sparks.Size = NumberSequence.new(0.7, 0)
-		sparks.Lifetime = NumberRange.new(0.35, 0.8)
-		sparks.Speed = NumberRange.new(12, 28)
-		sparks.SpreadAngle = Vector2.new(180, 180)
-		sparks.Acceleration = Vector3.new(0, -35, 0)
-		sparks.Drag = 2
-		sparks.Enabled = false
-		sparks.Parent = spot
-		sparks:Emit(36)
-		Debris:AddItem(spot, 1.2)
-	end
-end
-
--- Bayangan merah dan biru yang menyatu dengan nama
-local ghosts: { TextLabel } = {}
-for index, color in { COLORS.Enemy, COLORS.Ally } do
-	local ghost = Interface.Label("Ghost", "", 0, 0, 1000, 54, HEAVY, color, CENTER, killGroup)
-	ghost.AnchorPoint = Vector2.new(0.5, 0.5)
-	ghost.ZIndex = 2
-	ghost.TextTransparency = 1
-	ghosts[index] = ghost
+	animate(glow, 0.45, Enum.EasingStyle.Quad, { FillTransparency = 1, OutlineTransparency = 1 })
+	Debris:AddItem(glow, 0.6)
 end
 
 local killShown = 0 -- nomor kill terakhir; yang lama tidak menutup yang baru
 local killActive = false
 local function showKill(name: string, count: number, headshot: boolean, victim: Model?)
-	local width = textWidth(name, 54, HEAVY) + 84
+	local width = textWidth(name, NAME_SIZE, HEAVY)
 	killShown += 1
 	local id = killShown
 	local color = if count >= 4 then COLORS.Enemy else COLORS.Amber
-	local streakName = if count < 2 then "ELIMINATED" else STREAK_NAMES[count] or `{count} KILLS IN A ROW`
-	killTop.Text = if headshot then streakName .. "  /  HEADSHOT" else streakName
-	killTop.TextColor3, killTop.TextTransparency, killTop.TextStrokeTransparency = if count >= 4 then COLORS.Bone else color, 0, 0.6
-	killTop.Position = UDim2.fromOffset(0, 14)
-	animate(killTop, 0.18, Enum.EasingStyle.Quad, { Position = UDim2.fromOffset(0, 0) })
-
-	-- Plat dibuat ulang karena lebarnya mengikuti nama
-	killClip:ClearAllChildren()
-	for _, layer in { { color, 0 }, { COLORS.Bone, 0 } } :: { { any } } do
-		local plate = Interface.Plate("Frame", "Plate", 0, 0, width, 62, layer[1], layer[2], killClip)
-		plate.AnchorPoint = Vector2.new(0.5, 0)
-		plate.Position = UDim2.fromScale(0.5, 0)
-		if layer[1] == COLORS.Bone then -- kilat putih yang memudar
-			local wide = plate:FindFirstChild("Piece") ~= nil
-			for _, part in if wide then plate:GetChildren() else { plate } do
-				if part:IsA("Frame") then
-					animate(part, 0.3, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
-				end
-			end
-		end
-	end
-	killClip.Size = UDim2.fromOffset(width * 0.3, 62)
-	animate(killClip, 0.14, Enum.EasingStyle.Quint, { Size = UDim2.fromOffset(width, 62) })
-
-	-- Kilap yang menyapu plat setelah hantaman
-	local shine = Interface.Plate("Frame", "Shine", -90, 0, 70, 62, COLORS.Bone, 0.35, killClip)
-	shine.ZIndex = 2
-	TweenService:Create(shine, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, 0, false, 0.3), { Position = UDim2.fromOffset(width + 40, 0) }):Play()
-
-	killName.Text, killName.TextTransparency = name, 0
-	killName.Rotation = random:NextNumber(-7, 7)
-	killNameScale.Scale = 2.8
-	animate(killNameScale, 0.22, Enum.EasingStyle.Back, { Scale = 1 })
-	animate(killName, 0.22, Enum.EasingStyle.Back, { Rotation = 0 })
-	for index, ghost in ghosts do
-		ghost.Text = name
-		ghost.Position = UDim2.fromOffset(550 + (index * 2 - 3) * 90, 69)
-		ghost.TextTransparency = 0.15
-		animate(ghost, 0.35, Enum.EasingStyle.Quint, { Position = UDim2.fromOffset(550, 69) })
-		TweenService:Create(ghost, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
-	end
-	burst(width, math.min(14 + count * 5, 38), color)
-	shakeAt, shakePower = os.clock(), math.min(1.1 + count * 0.25, 2.4)
-	workspace.CurrentCamera.FieldOfView -= math.min(3 + count, 7) -- Controllers/Camera mengembalikannya perlahan
-	task.spawn(lightBody, victim, color)
-	task.spawn(flyToScore, id, function()
-		return killShown == id
-	end)
-	ring.Size = UDim2.fromOffset(24, 24)
-	ringStroke.Color, ringStroke.Thickness, ringStroke.Transparency = color, 7, 0
-	animate(ring, 0.4, Enum.EasingStyle.Quint, { Size = UDim2.fromOffset(150 + count * 22, 150 + count * 22) })
-	animate(ringStroke, 0.4, Enum.EasingStyle.Quad, { Thickness = 0.5, Transparency = 1 })
-	if count >= 3 then
-		flash.BackgroundTransparency = 0.72
-		animate(flash, 0.25, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
-	end
-
-	for index, slash in killSlashes do
-		local left = index <= 2
-		local offset = if index == 1 or index == 4 then width / 2 + 34 else width / 2 + 2
-		local x = if left then 550 - offset - slash.Size.X.Offset + 4 else 550 + offset - 4
-		slash.BackgroundColor3, slash.BackgroundTransparency = color, 0
-		slash.Position = UDim2.fromOffset(if left then x + 90 else x - 90, 48)
-		animate(slash, 0.28, Enum.EasingStyle.Back, { Position = UDim2.fromOffset(x, 48) })
-	end
-	for index, pip in killPips do
-		pip.Visible = count >= 2
-		pip.BackgroundColor3 = if index <= count then color else COLORS.Ink
-		pip.BackgroundTransparency = if index <= count then 0 else 0.35
-		-- Potongan yang baru terisi jatuh dari atas dengan kilat putih
-		pip.Position = UDim2.fromOffset(pip.Position.X.Offset, if index == count then 84 else 108)
-		if index == count then
-			pip.BackgroundColor3 = COLORS.Bone
-			TweenService:Create(pip, TweenInfo.new(0.35, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out, 0, false, 0.12), { Position = UDim2.fromOffset(pip.Position.X.Offset, 108), BackgroundColor3 = color }):Play()
-		end
-	end
+	local angle = math.min(CUT_ANGLE, math.deg(math.atan(CUT_RISE / width)))
+	cutLine.Rotation = -angle
 	killActive = true
 
-	-- X di crosshair: kuning untuk headshot, merah untuk badan
-	markerScale.Scale = 2.1
-	animate(markerScale, 0.13, Enum.EasingStyle.Quint, { Scale = 1 })
-	for _, bar in markerBars do
-		bar.BackgroundColor3 = if headshot then COLORS.Amber else COLORS.Enemy
-		bar.BackgroundTransparency = 0
-		TweenService:Create(bar, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.3), { BackgroundTransparency = 1 }):Play()
+	-- 1. Nama muncul utuh
+	for _, half in killHalves do
+		half.Label.Text = name
+		half.Gradient.Rotation = 90 - angle
+		half.Label.Position = UDim2.fromOffset(NAME_X, NAME_Y)
+		half.Label.TextTransparency, half.Label.TextStrokeTransparency = 0, 0.7
+		half.Scale.Scale = 1.25
+		animate(half.Scale, 0.1, Enum.EasingStyle.Quad, { Scale = 1 })
 	end
-	for _, edge in edges do
-		edge.BackgroundColor3 = color
-		edge.BackgroundTransparency = math.max(0.25, 0.7 - count * 0.1)
-		animate(edge, 0.5, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
+	local streakName = if count < 2 then "ELIMINATED" else STREAK_NAMES[count] or `{count} KILLS IN A ROW`
+	killTag.Text = if headshot then streakName .. "  /  HEADSHOT" else streakName
+	killTag.TextColor3, killTag.TextTransparency, killTag.TextStrokeTransparency = color, 1, 1
+	animate(killTag, 0.12, Enum.EasingStyle.Quad, { TextTransparency = 0, TextStrokeTransparency = 0.6 }, 0.2)
+	for index, pip in killPips do
+		local filled = index <= count
+		pip.Visible = count >= 2
+		pip.BackgroundColor3 = if filled and index ~= count then color else COLORS.Bone
+		pip.BackgroundTransparency = if filled then 0 else 0.75
+		if index == count then
+			animate(pip, 0.25, Enum.EasingStyle.Quad, { BackgroundColor3 = color }, 0.2)
+		end
 	end
-	thump.PlaybackSpeed = 0.6
-	thump:Play()
-	ding.PlaybackSpeed = math.min(2, (if headshot then 1.15 else 0.95) + (count - 1) * 0.14)
-	ding:Play()
+	-- 2. Garis melesat menembus nama
+	cutLine.Size = UDim2.fromOffset(0, 10)
+	for _, part in cutParts do
+		part.BackgroundColor3, part.BackgroundTransparency = COLORS.Bone, 0
+		animate(part, 0.2, Enum.EasingStyle.Quad, { BackgroundColor3 = color }, 0.18)
+	end
+	animate(cutLine, 0.1, Enum.EasingStyle.Quint, { Size = UDim2.fromOffset(width + 170, 10) }, KILL_SOUND_DELAY + 0.06)
 
-	task.delay(KILL_TIME, function()
-		if killShown ~= id then
-			return
-		end
-		animate(killClip, 0.16, Enum.EasingStyle.Quad, { Size = UDim2.fromOffset(0, 62) })
-		animate(killName, 0.12, Enum.EasingStyle.Quad, { TextTransparency = 1 })
-		animate(killTop, 0.12, Enum.EasingStyle.Quad, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		for _, slash in killSlashes do
-			animate(slash, 0.12, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
-		end
-		task.wait(0.18)
-		if killShown == id then
-			killActive = false
-		end
+	Reticle.Kill() -- hitmark merah di crosshair
+	task.spawn(lightBody, victim, color)
+	task.delay(KILL_SOUND_DELAY, function()
+		killSound:Play()
 	end)
+
+	-- 3. Kedua belahan terpental, lalu diam
+	task.wait(KILL_SOUND_DELAY + 0.13)
+	if killShown ~= id then
+		return
+	end
+	shakeAt = os.clock()
+	for _, half in killHalves do
+		animate(half.Label, 0.32, Enum.EasingStyle.Back, { Position = UDim2.fromOffset(NAME_X + half.Side * 12, NAME_Y - half.Side * 6) })
+	end
+
+	-- 4. Belahan meluncur menjauh sambil memudar
+	task.wait(KILL_TIME)
+	if killShown ~= id then
+		return
+	end
+	for _, half in killHalves do
+		TweenService:Create(half.Label, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.fromOffset(NAME_X + half.Side * 80, NAME_Y - half.Side * 14),
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}):Play()
+	end
+	for _, part in cutParts do
+		animate(part, 0.15, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
+	end
+	for _, pip in killPips do
+		animate(pip, 0.15, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
+	end
+	animate(killTag, 0.15, Enum.EasingStyle.Quad, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	task.wait(0.24)
+	if killShown == id then
+		killActive = false
+	end
 end
 
 -- ===== Spanduk (di bawah papan skor) =====
 type Banner = { Title: string, Text: string, Badge: string, Color: Color3 }
-local banner, bannerScale = makeGroup("Banner", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 136), 470, 92, hud)
+local banner, bannerScale = makeGroup("Banner", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 136), 470, 92, scoreGui)
 local bannerAccents = {
 	Interface.Plate("Frame", "Accent1", 0, 0, 36, 92, COLORS.Amber, 0, banner),
 	Interface.Plate("Frame", "Accent2", 18, 0, 46, 92, COLORS.Amber, 0, banner),
@@ -799,12 +632,11 @@ local function setCountdown(text: string, elapsed: number, duration: number)
 	end
 end
 
-local final, finalScale = makeGroup("Result", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.27), 1400, 380, overlay)
-local finalHeading = makeHeading(final, 1400, 34, 140, 84)
-local finalRows: { Row } = {}
-for index = 1, 3 do
-	finalRows[index] = makeRow(450, 200 + (index - 1) * 46, 500, final)
-end
+-- Hadiah tiap kill dan layar akhir match
+local rewards = require(script.Rewards)({
+	Gui = makeGui, Group = makeGroup, Pop = pop, Outlined = outlined, Heading = makeHeading, SetHeading = setHeading,
+	Row = makeRow, SetRow = setRow, Ranking = getRanking, PlaceOf = placeOf, Ordinal = ordinal,
+})
 
 -- ===== Kejadian =====
 type Seen = { Kills: number, Deaths: number }
@@ -825,9 +657,10 @@ local function onKill(entry: Kill, victim: Death)
 	if victim.Victim == player then
 		killedBy = entry
 	elseif entry.Killer == player then
-		streak = if entry.At - lastKillAt <= STREAK_TIME then streak + 1 else 1
+		streak = if entry.At - lastKillAt <= Rules.StreakTime then streak + 1 else 1
 		lastKillAt = entry.At
-		task.spawn(showKill, victim.Name, streak, player:GetAttribute("LastHitHead") == true, victim.Victim.Character)
+		local headshot = player:GetAttribute("LastHitHead") == true
+		task.spawn(showKill, victim.Name, streak, headshot, victim.Victim.Character)
 	end
 end
 
@@ -906,17 +739,6 @@ local function checkLead(ranking: { Entry })
 	elseif top < GOAL - LAST_KILLS then
 		warned = false
 	end
-end
-
-local function showResult(ranking: { Entry })
-	local winner = ranking[1]
-	local won = winner ~= nil and winner.Kills > 0 and winner.Player == player
-	local small = if not winner or winner.Kills == 0 then "NO WINNER" elseif won then `{winner.Kills} KILLS` else `{winner.Name} WINS`
-	for index, row in finalRows do
-		setRow(row, index, ranking[index])
-	end
-	pop(finalScale)
-	setHeading(finalHeading, small, if won then "VICTORY" else "MATCH OVER", if won then COLORS.Amber else COLORS.Enemy)
 end
 
 local shownKiller: Kill? = nil
@@ -1059,7 +881,7 @@ UserInputService.WindowFocusReleased:Connect(function()
 end)
 
 -- Petunjuk tombol di sebelah ALT
-local tabHint = makeGroup("TabHint", Vector2.new(0, 1), UDim2.new(0, 24, 1, -28), 560, 44, hud)
+local tabHint = makeGroup("TabHint", Vector2.new(0, 1), UDim2.new(0, 24, 1, -28), 560, 44, hud, Interface.LobbyScale) -- sama dengan petunjuk ALT
 Interface.Plate("Frame", "KeyPlate", 236, 0, 74, 44, COLORS.Ink, 0.15, tabHint)
 Interface.Label("Key", "TAB", 236, 10, 74, 24, HEAVY, COLORS.Bone, CENTER, tabHint)
 outlined(Interface.Label("Title", "LEADERBOARD", 318, 11, 200, 22, BOLD, COLORS.Bone, LEFT, tabHint))
@@ -1069,16 +891,17 @@ local function reset()
 	streak, lastKillAt, bannerUntil = 0, 0, 0
 	killActive = false
 	killShown += 1
-	plusOne.Visible = false
 	leading, warned, deadAt, killedBy, resultAt = false, false, nil, nil, nil
 	clearFeed(true)
 end
 
 local playerGui = player:WaitForChild("PlayerGui")
 hud.Parent = playerGui
+scoreGui.Parent = playerGui
 overlay.Parent = playerGui
 effects.Parent = playerGui
 fullGui.Parent = playerGui
+rewards.Mount(playerGui)
 
 while true do
 	local active = inFFA(player)
@@ -1088,14 +911,17 @@ while true do
 		if over and not resultAt then
 			resultAt = os.clock()
 			bannerQueue = {}
-			task.spawn(showResult, ranking)
+			rewards.Finish()
 		elseif not over then
 			resultAt = nil
+			rewards.Play()
 		end
 		collect(ranking)
-		if not over then
+		updateScore(ranking) -- juga setelah match selesai, supaya kill terakhir tampil
+		if over then
+			clock.Text = "END"
+		else
 			checkLead(ranking)
-			updateScore(ranking)
 			updateBoard(ranking)
 		end
 		updateDeath()
@@ -1105,14 +931,14 @@ while true do
 
 		local menu = player:GetAttribute("MenuOpen") == true
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		final.Visible = over
 		if over then
+			rewards.SetHidden(menu or tabHeld)
 			death.Visible = false
 			setCountdown("NEXT MATCH IN", os.clock() - (resultAt :: number), Rules.FFA.ResultTime)
 		end
 		killGroup.Visible = killActive and not deadAt and not over
 		board.Visible = not touch and not over -- di layar sentuh tempatnya dipakai tombol
-		feed.Visible = not touch
+		feed.Visible = not touch and not over
 		overlay.Enabled = (over or deadAt ~= nil) and not menu
 		local full = tabHeld and not menu
 		if full then
@@ -1122,10 +948,13 @@ while true do
 		tabHint.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		effects.Enabled = not menu and not deadAt
 		hud.Enabled = not menu and not full
+		scoreGui.Enabled = hud.Enabled
 		player:SetAttribute("HudHidden", over or deadAt ~= nil) -- dibaca Controllers/HUD
 	elseif hud.Enabled or overlay.Enabled or next(seen) ~= nil then
 		hud.Enabled, overlay.Enabled, effects.Enabled, fullGui.Enabled = false, false, false, false
+		scoreGui.Enabled = false
 		player:SetAttribute("HudHidden", false)
+		rewards.Leave()
 		reset()
 	end
 	task.wait(if active then 0.05 else 0.2)

@@ -46,6 +46,56 @@ local OVERLAP = 2 -- piksel; menutup garis tipis di sambungan potongan
 
 local FEEDBACK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
+-- GuiState dan MouseLeave tidak berubah saat tombol hilang di bawah mouse (menunya ditutup atau HUD disembunyikan),
+-- jadi keadaan dikembalikan ke Idle setiap kali tombol atau induknya disembunyikan atau ditampilkan lagi.
+-- Keduanya juga bisa terlewat saat mouse pindah cepat ke tombol di ScreenGui lain, jadi hanya satu tombol yang aktif
+local activeButton: GuiButton? = nil
+local resets: { [GuiButton]: { () -> () } } = {}
+
+function Interface.OnState(button: GuiButton, callback: (Enum.GuiState) -> ())
+	local current = Enum.GuiState.Idle
+	local function set(state: Enum.GuiState)
+		if state ~= current then
+			current = state
+			callback(state)
+		end
+	end
+	local function reset()
+		set(Enum.GuiState.Idle)
+	end
+	if not resets[button] then
+		resets[button] = {}
+		button.Destroying:Once(function()
+			resets[button] = nil
+		end)
+	end
+	table.insert(resets[button], reset)
+	local function read()
+		local state = button.GuiState
+		if (state == Enum.GuiState.Hover or state == Enum.GuiState.Press) and activeButton ~= button then
+			for _, resetOther in (activeButton and resets[activeButton]) or {} do
+				resetOther()
+			end
+			activeButton = button
+		end
+		set(state)
+	end
+	button:GetPropertyChangedSignal("GuiState"):Connect(read)
+	button.MouseMoved:Connect(read) -- hanya terpicu di atas tombol; menangkap hover lagi setelah reset
+	button.MouseLeave:Connect(reset)
+	task.defer(function() -- tunggu sampai tombol terpasang di ScreenGui-nya
+		local item: Instance? = button
+		while item do
+			if item:IsA("GuiObject") then
+				item:GetPropertyChangedSignal("Visible"):Connect(reset)
+			elseif item:IsA("LayerCollector") then
+				item:GetPropertyChangedSignal("Enabled"):Connect(reset)
+			end
+			item = item.Parent
+		end
+	end)
+end
+
 -- Semua tombol: membesar dan lebih terang saat disorot, mengecil saat ditekan. Atribut "NoHover" mematikannya
 local function addFeedback(button: TextButton, width: number, height: number)
 	button.AnchorPoint = Vector2.new(0.5, 0.5) -- membesar dari tengah
@@ -62,8 +112,7 @@ local function addFeedback(button: TextButton, width: number, height: number)
 	if #parts == 0 then
 		parts = { shine }
 	end
-	button:GetPropertyChangedSignal("GuiState"):Connect(function()
-		local state = button.GuiState
+	Interface.OnState(button, function(state: Enum.GuiState)
 		if button:GetAttribute("NoHover") then
 			state = Enum.GuiState.Idle
 		end
@@ -129,6 +178,8 @@ function Interface.Label(name: string, text: string, x: number, y: number, width
 	label.Parent = parent
 	return label
 end
+
+Interface.LobbyScale = 0.8 -- ukuran HUD Lobby (kartu, tombol, Play, party); menu yang dibuka tidak ikut
 
 -- Mengecilkan atau membesarkan isi mengikuti layar, dihitung dari ukuran rancangan
 function Interface.Fit(object: GuiObject, width: number, height: number, minimum: number)

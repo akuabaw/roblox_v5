@@ -12,6 +12,7 @@ local Rules = require(ReplicatedStorage.Config.Rules)
 local Vehicles = require(ReplicatedStorage.Config.Vehicles)
 local Weapons = require(ReplicatedStorage.Config.Weapons)
 local Combat = require(ReplicatedStorage.Simulation.Combat)
+local Reticle = require(ReplicatedStorage:WaitForChild("Reticle"))
 local Vehicle = require(ReplicatedStorage.Simulation.Vehicle)
 
 local player = Players.LocalPlayer
@@ -362,8 +363,7 @@ crosshairGui.Name = "Crosshair"
 crosshairGui.ResetOnSpawn = false
 crosshairGui.ScreenInsets = Enum.ScreenInsets.None
 crosshairGui.Parent = player.PlayerGui
-local crosshair = make("Frame", "Dot", center, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(5, 5), crosshairGui)
-crosshair.BackgroundTransparency = 0
+Reticle.Create(crosshairGui)
 
 -- Muncul saat aim, di titik yang akan kena, kalau tembok dekat menghalangi peluru sebelum sampai ke crosshair
 local blockedMark = make("TextLabel", "Blocked", center, UDim2.new(), UDim2.fromOffset(22, 22), crosshairGui)
@@ -413,11 +413,6 @@ local function updateTouch()
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateTouch)
 updateTouch()
-
-local hitUntil = 0
-player:GetAttributeChangedSignal("HitCount"):Connect(function()
-	hitUntil = os.clock() + 0.12
-end)
 
 RunService.RenderStepped:Connect(function(deltaTime: number)
 	local character = player.Character
@@ -481,24 +476,19 @@ RunService.RenderStepped:Connect(function(deltaTime: number)
 	updateProgress(text, color, remaining, duration)
 
 	local blocked = false
-	if weapon and root:GetAttribute("Aiming") then
+	local target: Instance? = nil -- yang akan kena; crosshair memerah kalau musuh
+	if weapon then
 		local camera = workspace.CurrentCamera
 		local trace = Combat.Trace(character, root, camera.CFrame, (weapon.Handling :: Weapons.Handling).Range, 0)
 		local distance = (trace.HitPoint - trace.Origin).Magnitude
-		blocked = distance <= Rules.Player.BlockedMarkRange and (trace.AimPoint - trace.Origin).Magnitude - distance > 1
+		target = trace.Target
+		blocked = root:GetAttribute("Aiming") and distance <= Rules.Player.BlockedMarkRange and (trace.AimPoint - trace.Origin).Magnitude - distance > 1
 		local point = camera:WorldToViewportPoint(trace.HitPoint)
 		blockedMark.Position = UDim2.fromOffset(point.X, point.Y)
 	end
 	-- Di mobil: crosshair memudar kalau arahnya terlalu ke belakang untuk ditembak
 	local seat = weapon and (humanoid :: Humanoid).SeatPart :: BasePart?
 	local reachable = not seat or Vehicle.CanAim((humanoid :: Humanoid):GetAttribute("AimYaw") or 0)
-	crosshair.BackgroundTransparency = if reachable then 0 else 0.75
 	blockedMark.Visible = blocked and reachable
-
-	local hit = os.clock() < hitUntil
-	crosshair.Size = if hit then UDim2.fromOffset(12, 12) else UDim2.fromOffset(5, 5)
-	crosshair.BackgroundColor3 = if not hit
-		then Color3.new(1, 1, 1)
-		elseif player:GetAttribute("LastHitHead") then Color3.fromRGB(255, 200, 40)
-		else Color3.fromRGB(255, 70, 70)
+	Reticle.Update(deltaTime, root, weapon, target, reachable)
 end)
