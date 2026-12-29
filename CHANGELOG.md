@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30: Heal dan vest dengan tangan kosong
+
+- Aturan: selama heal atau vest tidak bisa memegang senjata. Tombol 1-3, tembak, atau bidik membatalkannya dan mengeluarkan senjata. Selesai atau batal lewat tombol 4/5: senjata sebelumnya dipegang lagi
+- `Simulation.Combat` (Test Fire dan Test Ingame): senjata sebelumnya diingat di attribute `ItemSlot` pada Humanoid; `BUTTON_BITS` bertambah `FireAction` dan `AimAction`
+- `Controllers.ItemUse` (baru, sama di kedua place): tangan kanan membalut lengan kiri saat heal; rompi dipakai lewat kepala, talinya ditarik, lalu ditepuk. Tampil untuk semua pemain dan bot, kecuali di mobil
+- `ServerScriptService.Bots` (Test Ingame): bot tidak mengambil senjata selama heal atau vest
+
 ## 2026-12-30: Animasi kill feed "Hentak"
 
 - `ReplicatedStorage.FeedMotion` (baru, sama persis di Test Fire dan Test Ingame): baris baru muncul besar lalu menghantam ke ukuran asli dengan kilat putih dan senjata tersentak; baris lama bergeser halus; baris yang habis waktunya mengecil dan memudar
