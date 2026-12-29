@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30: Animasi kill feed "Hentak"
+
+- `ReplicatedStorage.FeedMotion` (baru, sama persis di Test Fire dan Test Ingame): baris baru muncul besar lalu menghantam ke ukuran asli dengan kilat putih dan senjata tersentak; baris lama bergeser halus; baris yang habis waktunya mengecil dan memudar
+- `Controllers.RoundHud` (Test Ingame) dan `Controllers.FFAHud` (Test Fire) memakai modul itu di `layoutFeed`, `addFeed`, dan `clearFeed`
+- Setelan ada di bagian atas modul (`START_SCALE`, `HIT_TIME`, `FLASH_OWN`, `FLASH_OTHER`, `KICK_PIXELS`). Kalau diubah di satu place, salin ke place satunya
+
 ## 2026-12-30: Mobil ngadet, tenggelam, dan terbang saat naik bersama bot (sudah diperbaiki)
 
 Penyebab: badan bot dibuat tidak ditebak client (perbaikan getar sebelumnya). Begitu bot duduk, seluruh mobil ikut tidak ditebak: beku di layar, lalu meloncat sampai 69 studs.
