@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Tulisan ronde tidak pecah lagi
+
+- `Controllers.RoundHud` (Test Ingame): 3 2 1, FIGHT, dan ROUND WON / LOST / DRAW memakai gambar (`rbxassetid://116985428463648`, milik grup, Roboto Condensed 800 italic), karena huruf Roblox dibatasi ukuran 100
+
 ## 2026-12-29: Awal ronde 5v5
 
 - `Controllers.RoundHud` (Test Ingame): GET READY diganti sabuk tipis berisi nomor ronde dan skor (muncul setelah menu senjata ditutup), petunjuk kecil dengan garis waktu di bawah papan skor, hitungan 3 2 1, lalu sabuk FIGHT (ScreenGui `RoundStart`)
