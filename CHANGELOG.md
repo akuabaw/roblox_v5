@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Senjata lebih hitam
+
+- `SurfaceAppearance.Color` semua model di `WeaponModels` (Test Fire dan Test Ingame) dikali 0,26 / 0,35 / 0,50 supaya tidak tampak coklat di cahaya sore; (0,70, 0,74, 0,82) menjadi kira-kira (0,18, 0,26, 0,41)
+- Tekstur tidak berubah; untuk mengembalikan, bagi warnanya dengan angka yang sama
+
 ## 2026-12-29: Tekstur senjata dan mobil diringankan
 
 - Rifle, Wraith, Bastion, Warden, dan kedua Carbine: warna dan normal 1024, metalness dan roughness 512 (sebelumnya 2048; Carbine 1024)
