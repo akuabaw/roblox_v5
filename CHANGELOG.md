@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-30: Mobil ngadet, tenggelam, dan terbang saat naik bersama bot (sudah diperbaiki)
+
+Penyebab: badan bot dibuat tidak ditebak client (perbaikan getar sebelumnya). Begitu bot duduk, seluruh mobil ikut tidak ditebak: beku di layar, lalu meloncat sampai 69 studs.
+
+- `Controllers.Prediction`: hanya `Turn` dan `Glide` yang tidak ditebak. Selama kita di mobil, badan orang lain tidak bertabrakan dengan mobil di client
+- `Simulation.Vehicle`: mobil dalam `BOARD_RANGE` (35 studs) selalu ditebak, termasuk yang disetir bot
+- Aturan: jangan memakai `PredictionMode.Off` pada part yang bisa menyatu dengan mobil
+- Sisa salah tebak di dekat mobil bot sekitar 5 per detik, karena setir bot baru diketahui client setelah server
+
 ## 2026-12-30: Suspensi dan belokan mobil di Test Ingame
 
 Penyebab goyang: roda fisik di atas `SpringConstraint` bergetar halus 17 kali per detik walau jalannya rata. Goyang badan di laju penuh 0,087 -> 0,000 rad/detik; salah tebak saat menyetir di kota 1-3 -> 0 per detik.
