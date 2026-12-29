@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29: Tekstur senjata dan mobil diringankan
+
+- Rifle, Wraith, Bastion, Warden, dan kedua Carbine: warna dan normal 1024, metalness dan roughness 512 (sebelumnya 2048; Carbine 1024)
+- Viper, Talon, Raptor, Cobra, Fang: 512 dan 256
+- `Vehicles.Sport` dan `Vehicles.Sedan` (Test Ingame): 1024 dan 512
+- Perkiraan memori gambar 13 aset ini turun dari 254 MB ke 30 MB; mesh tidak berubah
+- Dipasang di Test Fire dan Test Ingame. Gambar kecil ada di samping aslinya dengan akhiran ukuran; GLB di repo masih berisi tekstur asli
+- Aset grup pembawa gambar: 82213153196255 dan 125216654028750
+
 ## 2026-12-29: Zoom kamera dengan scroll
 
 - `Controllers.Camera` (Test Fire dan Test Ingame): tahan klik kanan lalu scroll untuk maju dan mundur, 3 derajat FOV per klik roda; kembali normal saat klik kanan dilepas
