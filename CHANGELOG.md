@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29: Hadiah XP dan coins, serta layar akhir match FFA (Test Fire)
+
+- `Config.Rules`: FFA sampai 50 kill (sebelumnya 25), layar hasil 15 detik (sebelumnya 10)
+- `Config.FFARewards`: rumus hadiah tiap kill (headshot, beruntun, jarak, pistol, pisau, HP tipis, pemimpin, balas dendam) dan tiap match (peringkat, K/D, waktu main), serta XP tiap level
+- `Controllers.FFAHud.Rewards`: "+XP" dan coins setelah kill, "MATCH OVER" dengan alasannya, lalu peringkat, rincian hadiah, dan bar level. Menggantikan layar hasil lama di `FFAHud`
+- **Hanya tampilan, belum ada database**: dihitung di client dan ditulis ke attribute lokal `Level`, `XP`, `Coins`; hilang saat keluar. Sebelum coins bisa dibelanjakan, server harus menghitung sendiri dengan rumus yang sama
+
 ## 2026-12-29: Tanda arah tembakan di FFA
 
 - `Controllers.HitDirection`: sayatan merah di sekitar bidikan menunjuk ke arah asal tembakan, sisi layar yang kena memerah, dan pinggir layar berdenyut saat HP 25 ke bawah. Hanya tampilan; layar berputar tipis pada sumbu pandang, jadi bidikan tidak bergeser
