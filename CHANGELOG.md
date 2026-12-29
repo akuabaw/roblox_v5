@@ -3,7 +3,7 @@
 ## 2026-12-29: Suara kill FFA
 
 - `Controllers.FFAHud`: suara kill sendiri (`rbxassetid://99268273020261`, milik grup), satu suara untuk semua kill, menggantikan bunyi kena sementara; dimuat di awal supaya kill pertama tidak telat
-- Volume 1,6 dan mundur 0,05 detik (`KILL_SOUND_DELAY`) supaya tidak tertutup tembakan terakhir; garis pemotong nama mengikuti hantaman suaranya
+- Volume 1,25 (hantaman 3 dB di atas tembakan paling keras) dan mundur 0,05 detik (`KILL_SOUND_DELAY`) supaya tidak tertutup tembakan terakhir; garis pemotong nama mengikuti hantaman suaranya
 
 ## 2026-12-29: Rifle diambil lewat atas bahu
 
