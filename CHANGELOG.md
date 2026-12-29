@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Senjata di punggung dan paha di Test Ingame
+
+- `Controllers.Holster` disalin apa adanya dari Test Fire ke Test Ingame, termasuk animasi mengambil dan menyimpan; berlaku juga untuk bot. Kalau salah satu diubah, samakan yang lain
+
 ## 2026-12-29: Suara kill FFA
 
 - `Controllers.FFAHud`: suara kill sendiri (`rbxassetid://99268273020261`, milik grup), satu suara untuk semua kill, menggantikan bunyi kena sementara; dimuat di awal supaya kill pertama tidak telat
