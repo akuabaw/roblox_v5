@@ -3,6 +3,7 @@
 ## 2026-12-29: Senjata di punggung dan paha di Test Ingame
 
 - `Controllers.Holster` disalin apa adanya dari Test Fire ke Test Ingame, termasuk animasi mengambil dan menyimpan; berlaku juga untuk bot. Kalau salah satu diubah, samakan yang lain
+- Rifle di punggung disembunyikan selama ronde pistol (`PistolRound`), karena belum bisa dipakai
 
 ## 2026-12-29: Suara kill FFA
 
