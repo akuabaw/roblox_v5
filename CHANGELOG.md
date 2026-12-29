@@ -14,6 +14,15 @@
 - Dipasang di Test Fire dan Test Ingame. Gambar kecil ada di samping aslinya dengan akhiran ukuran; GLB di repo masih berisi tekstur asli
 - Aset grup pembawa gambar: 82213153196255 dan 125216654028750
 
+## 2026-12-29: HUD match 5v5 di Test Ingame
+
+- Gaya HUD v2 dari Test Fire dipasang di Test Ingame: `ReplicatedStorage.Interface`, `Controllers.HUD`, `Vignette`, dan `HitDirection` disalin (yang diubah hanya bagian 5v5). Kalau salah satu diubah, samakan yang lain
+- `Controllers.RoundHud` ditulis ulang: skor dan ronde kedua tim, jumlah yang masih hidup, darah rekan setim, kill feed, notif dan suara kill, layar mati lalu spectate, scoreboard (Tab), tulisan ronde; `RoundHud.Rewards` dan `Config.MatchRewards`: XP dan coins tiap kill serta layar hasil match (tampilan saja, belum disimpan)
+- `Controllers.HUD`: panel mobil (kecepatan, darah, empat ban). `Controllers.Zone`: minimap di kiri atas dan peringatan zona. `TestWeaponMenu` dan `LeaveMenu`: gaya baru
+- `Services.Round`: remote `KillFeed` dan folder `ReplicatedStorage.MatchStats` (kill dan mati tiap peserta, termasuk bot); alur ronde tidak berubah
+- `Config.Rules` (Test Ingame): layar hasil 15 detik (sebelumnya 10)
+- Versi lama ada di `ServerStorage.Cadangan_SebelumHUD5v5`
+
 ## 2026-12-29: Zoom kamera dengan scroll
 
 - `Controllers.Camera` (Test Fire dan Test Ingame): tahan klik kanan lalu scroll untuk maju dan mundur, 3 derajat FOV per klik roda; kembali normal saat klik kanan dilepas
