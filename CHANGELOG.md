@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Suara tombol
+
+- `Controllers.ButtonSound` (Test Fire dan Test Ingame): satu suara untuk semua tombol UI dan pintasan keyboard yang membuka atau menutup menu (`rbxassetid://129921525205084`, milik grup; dari file pilihan pemilik game)
+- Tombol START di `PartyMenu` diam lewat attribute `NoSound`; tombol sentuh untuk bertarung juga tidak berbunyi
+
 ## 2026-12-29: Hadiah XP dan coins, serta layar akhir match FFA (Test Fire)
 
 - `Config.Rules`: FFA sampai 50 kill (sebelumnya 25), layar hasil 15 detik (sebelumnya 10)
