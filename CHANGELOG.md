@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30: Getaran layar dan mobil di Test Ingame
+
+Penyebab: client salah menebak simulasi server (Server Authority), lalu mengulang seluruh simulasi. Salah tebak per detik di Studio: diam di dekat bot 9 -> 0, jalan kaki 3 -> 2, menyetir 19 -> 1-3.
+
+- `Controllers.Prediction` (baru): bot dan pemain lain tidak ditebak client, karena keputusan geraknya hanya ada di server
+- `Simulation.Vehicle`: tenaga mobil memakai `ApplyImpulseAtPosition` dan `ApplyAngularImpulse`; `DriveForce` dan `DriveTorque` dihapus. Penanda mobil siap disimulasikan sekarang attachment `DrivePoint`
+- `Simulation.Vehicle`: attribute `Input` ditulis client juga, putaran roda dibulatkan, dan mobil yang disetir orang lain tidak ditebak saat kita jalan kaki
+- `Controllers.Camera`: `steadyPosition` meredam loncatan (`SETTLE_WALK`, `SETTLE_CAR`, `MAX_LAG_WALK`, `MAX_LAG_CAR`)
+- `ServerStorage.Vehicles` Sport dan Sedan: pegas 21000 -> 14000, redaman 1200 -> 1100, `FreeLength` +0,22, jarak main roda 0,32 -> 0,5 studs; tinggi mobil tetap
+- Catatan lengkap di dalam place: `ServerStorage.CATATAN_PERUBAHAN_BACA_DULU`. Di kode, cari `CATATAN (getar`
+- Cadangan: `ServerStorage.Cadangan_SebelumPerbaikanGetar`
+- Aturan: di dalam simulasi jangan menulis properti atau attribute yang berubah tiap langkah kecuali client dan server menghitung angka yang persis sama
+- Belum dites: main online dengan ping sebenarnya, dua pemain asli, dan jadi penumpang di mobil bot
+
 ## 2026-12-30: Papan skor FFA menempel ke atas
 
 - `Controllers.FFAHud` (Test Fire): papan skor dan banner di bawahnya pindah ke ScreenGui `FFAScore` yang menempel ke tepi atas layar, sama seperti `RoundScore` di Test Ingame
