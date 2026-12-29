@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Zoom kamera dengan scroll
+
+- `Controllers.Camera` (Test Fire dan Test Ingame): tahan klik kanan lalu scroll untuk maju dan mundur, 3 derajat FOV per klik roda; kembali normal saat klik kanan dilepas
+- Batas: tanpa senjata FOV 55 sampai 70 (`SCROLL_FREE`), saat aim 41 sampai 59 (`SCROLL_AIM`)
+
 ## 2026-12-29: Warna hover tombol nyangkut
 
 - Test Fire: tombol kembali ke warna awal setelah menunya ditutup. `Interface.OnState` menggantikan pembacaan `GuiState` langsung; keadaan direset saat tombol atau induknya disembunyikan, dan hanya satu tombol yang bisa aktif
