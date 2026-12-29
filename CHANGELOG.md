@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: HUD Lobby dikecilkan
+
+- `Interface.LobbyScale` (baru, 0.8): satu angka untuk ukuran HUD Lobby (kartu pemain, coins, tombol menu, sorotan, quest, party, Play, Weapons, petunjuk ALT dan TAB); menu yang dibuka, bar darah, dan panel senjata tidak ikut
+
 ## 2026-12-29: Notif kill FFA "nama ditebas"
 
 - `Controllers.FFAHud`: nama korban muncul lalu ditebas jadi dua belahan yang terpental; di bawahnya 5 potongan kill beruntun, merah mulai kill ke-4
