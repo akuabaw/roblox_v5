@@ -5,7 +5,7 @@
 - `Controllers.BulletImpact` (baru, sama persis di Test Fire dan Test Ingame): lubang peluru, debu, serpihan, dan percikan. Hanya tampilan di client, membaca `ShotCount`/`ShotAt`
 - Bahan: beton, besi, kayu, kaca (10 gambar milik grup, ID di `KINDS`). Bahan dipilih dari nama collider (`BY_NAME`); yang tidak tertulis dianggap beton. Sofa, karung pasir, ban, dan mobil hanya debu/percikan tanpa lubang
 - Kaca jendela di map kota: `StringValue` `KacaPeta` di dalam tiap map di `ServerStorage.Maps` (KotaV5, Pantai, PusatKota, Bukit) berisi kotak jendela relatif terhadap pivot map. Kalau jendela map diubah, data ini harus dibuat ulang
-- Lubang hilang setelah 30 detik, maksimal 120 sekaligus (`LIFE`, `MAX_HOLES`)
+- Lubang mulai memudar setelah 10 detik dan hilang di detik ke-12, maksimal 120 sekaligus (`LIFE`, `MAX_HOLES`)
 
 ## 2026-12-29: Suara peluru lewat
 
