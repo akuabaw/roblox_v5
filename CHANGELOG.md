@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30: Papan skor FFA menempel ke atas
+
+- `Controllers.FFAHud` (Test Fire): papan skor dan banner di bawahnya pindah ke ScreenGui `FFAScore` yang menempel ke tepi atas layar, sama seperti `RoundScore` di Test Ingame
+
 ## 2026-12-29: Bekas tembakan
 
 - `Controllers.BulletImpact` (baru, sama persis di Test Fire dan Test Ingame): lubang peluru, debu, serpihan, dan percikan. Hanya tampilan di client, membaca `ShotCount`/`ShotAt`
