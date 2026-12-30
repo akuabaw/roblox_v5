@@ -1,5 +1,6 @@
 --!strict
--- Daftar menu Lobby di garasi (Loadout, Shop, Crew, Daily, Invite; Quests hanya di layar sentuh), coins, dan menunya. Menu Shop ada di Controllers.ShopMenu.
+-- Daftar menu Lobby di garasi (Loadout, Shop, Crew, Daily, Invite; Quests hanya di layar sentuh), coins, dan menunya. Menu Shop
+-- ada di Controllers.ShopMenu, menu Crew di Controllers.CrewMenu.
 -- Isinya dibaca dari attribute pemain yang diisi ServerScriptService/PlayerData; klaim hadiah lewat remote Economy (Services/Economy).
 
 local Players = game:GetService("Players")
@@ -15,6 +16,7 @@ end
 
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Melee = require(ReplicatedStorage.Config.Melee)
+local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
 local CoinPacks = require(ReplicatedStorage.Config:WaitForChild("CoinPacks"))
 local Rewards = require(ReplicatedStorage.Config.Rewards)
 local Shop = require(ReplicatedStorage.Config:WaitForChild("Shop"))
@@ -24,7 +26,6 @@ local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 
 local player = Players.LocalPlayer
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local function makeGui(name: string, order: number): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -146,7 +147,7 @@ end
 
 local loadoutButton = makeRow("Loadout", "LOADOUT", "L")
 makeRow("Shop", "SHOP", "B")
-local crewButton = makeRow("Crew", "CREW", "G")
+makeRow("Crew", "CREW", "G")
 local dailyButton = makeRow("Daily", "DAILY", "K")
 local questButton = makeRow("Quests", "QUESTS", "J")
 rows[#rows].TouchOnly = true -- di PC sudah ada kartu quest di kiri bawah
@@ -199,7 +200,6 @@ local function setOpen(panel: Frame, open: boolean)
 	end
 	panel.Visible = open
 	player:SetAttribute("MenuOpen", open)
-	context.Enabled = not open -- klik di menu tidak ikut menembak
 end
 
 local function makeMenu(name: string, title: string, key: Enum.KeyCode, button: TextButton): Frame
@@ -436,22 +436,24 @@ for index, pack in CoinPacks do
 	end)
 end
 
--- Profile: dibuka dari kartu pemain
-local function makePicture(x: number, y: number, size: number, image: string, parent: Instance)
-	local picture = Instance.new("ImageLabel")
-	picture.Name = "Picture"
-	picture.BackgroundTransparency = 1
-	picture.Position = UDim2.fromOffset(x, y)
-	picture.Size = UDim2.fromOffset(size, size)
-	picture.Image = image
-	picture.Parent = parent
-end
+-- Profile: milik sendiri dari kartu pemain, atau milik pemain lain yang badannya diklik (Controllers.Nametag)
 local profileButton = player:WaitForChild("PlayerGui"):WaitForChild("LobbyHUD"):WaitForChild("PlayerCard"):WaitForChild("Profile") :: TextButton
 local profileMenu = makeMenu("ProfileMenu", "PROFILE", Enum.KeyCode.I, profileButton)
 local who = Interface.Plate("Frame", "Who", 0, 150, 587, 590, COLORS.Ink, 0.1, profileMenu)
-makePicture(84, 20, 420, `rbxthumb://type=Avatar&id={player.UserId}&w=420&h=420`, who)
-Interface.Label("PlayerName", string.upper(player.DisplayName), 20, 462, 460, 48, HEAVY, COLORS.Bone, CENTER, who).TextTruncate = Enum.TextTruncate.AtEnd
-local whoLevel = Interface.Label("Level", "", 6, 520, 460, 30, BOLD, COLORS.Amber, CENTER, who)
+local picture = Instance.new("ImageLabel")
+picture.Name = "Picture"
+picture.BackgroundTransparency = 1
+picture.Position = UDim2.fromOffset(120, 20)
+picture.Size = UDim2.fromOffset(360, 360)
+picture.Parent = who
+local whoName = Interface.Label("PlayerName", "", 32, 394, 460, 48, HEAVY, COLORS.Bone, CENTER, who)
+whoName.TextTruncate = Enum.TextTruncate.AtEnd
+local whoLevel = Interface.Label("Level", "", 24, 450, 460, 28, BOLD, COLORS.Amber, CENTER, who)
+Interface.Label("CrewTitle", "CREW", 12, 496, 460, 20, BOLD, COLORS.Bone, CENTER, who)
+local whoCrew = Interface.Label("Crew", "", 6, 522, 460, 34, HEAVY, COLORS.Bone, CENTER, who)
+local crewRemote = ReplicatedStorage.Remotes:WaitForChild("Crew") :: RemoteEvent
+local inviteCrew = Interface.Plate("TextButton", "InviteCrew", 0, 776, 460, 68, COLORS.Amber, 0, profileMenu) :: TextButton
+local inviteCrewTitle = Interface.Label("Title", "", 0, 15, 460, 38, HEAVY, COLORS.Ink, CENTER, inviteCrew)
 local statLabels: { [string]: TextLabel } = {}
 for index, name in { "KILLS", "WINS", "K/D" } do
 	local plate = Interface.Plate("Frame", name, 542 + (index - 1) * 298, 150, 343, 220, COLORS.Ink, 0.1, profileMenu)
@@ -463,104 +465,72 @@ Interface.Label("Tag", "FAVORITE WEAPON", 104, 30, 400, 28, BOLD, COLORS.Bone, L
 local favoriteName = Interface.Label("WeaponName", "", 92, 64, 700, 64, HEAVY, COLORS.Bone, LEFT, favorite)
 local favoriteDetail = Interface.Label("Detail", "", 38, 304, 700, 26, BOLD, COLORS.Bone, LEFT, favorite)
 local favoriteView: ViewportFrame? = nil
+local shown = player -- pemilik profil yang sedang tampil
 local function updateProfile()
-	local kills, deaths = player:GetAttribute("Kills") or 0, player:GetAttribute("Deaths") or 0
-	whoLevel.Text = `LEVEL {player:GetAttribute("Level") or 1}`
+	local kills, deaths = shown:GetAttribute("Kills") or 0, shown:GetAttribute("Deaths") or 0
+	picture.Image = `rbxthumb://type=Avatar&id={shown.UserId}&w=420&h=420`
+	whoName.Text = string.upper(shown.DisplayName)
+	whoLevel.Text = `LEVEL {shown:GetAttribute("Level") or 1}`
+	local crew = shown:GetAttribute("CrewName")
+	whoCrew.Text = if crew then Nametag.Tagged(crew, shown) else "NONE"
+	whoCrew.TextColor3 = Nametag.ColorOf(shown)
+	whoCrew.TextTransparency = if crew then 0 else 0.5
+	local role = player:GetAttribute("CrewRole")
+	inviteCrew.Visible = shown ~= player and shown:GetAttribute("CrewId") == "" and (role == "Leader" or role == "Officer")
+	inviteCrewTitle.Text = "INVITE TO CREW"
 	statLabels.KILLS.Text = tostring(kills)
-	statLabels.WINS.Text = tostring(player:GetAttribute("Wins") or 0)
+	statLabels.WINS.Text = tostring(shown:GetAttribute("Wins") or 0)
 	statLabels["K/D"].Text = string.format("%.2f", kills / math.max(deaths, 1))
 	if favoriteView then
 		favoriteView:Destroy()
 		favoriteView = nil
 	end
-	local name = player:GetAttribute("FavoriteWeapon")
+	local name = shown:GetAttribute("FavoriteWeapon")
 	local config = if name then Weapons[name] or Melee[name] else nil
 	favoriteName.Text = if config then string.upper(config.DisplayName) else "NOT YET"
-	favoriteDetail.Text = if config then `{player:GetAttribute("FavoriteWeaponKills") or 0} KILLS WITH IT` else "PLAY A MATCH TO FIND OUT"
+	favoriteDetail.Text = if config then `{shown:GetAttribute("FavoriteWeaponKills") or 0} KILLS WITH IT` elseif shown == player then "PLAY A MATCH TO FIND OUT" else "NO KILLS IN CASUAL YET"
 	favoriteView = Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(if config then name else "Bastion") :: Model, 300, 120, 540, 170, COLORS.Amber, favorite)
 	if not config then
 		(favoriteView :: ViewportFrame).ImageColor3 = COLORS.Bone
 		;(favoriteView :: ViewportFrame).ImageTransparency = 0.85
 	end
 end
-for _, name in { "Level", "Kills", "Deaths", "Wins", "FavoriteWeapon", "FavoriteWeaponKills" } do
-	player:GetAttributeChangedSignal(name):Connect(updateProfile)
+local profileChanges: { RBXScriptConnection } = {}
+local function showProfile(owner: Player)
+	shown = owner
+	for _, connection in profileChanges do
+		connection:Disconnect()
+	end
+	table.clear(profileChanges)
+	for _, name in { "Level", "Kills", "Deaths", "Wins", "FavoriteWeapon", "FavoriteWeaponKills", "CrewId", "CrewName", "CrewTag" } do
+		table.insert(profileChanges, owner:GetAttributeChangedSignal(name):Connect(updateProfile))
+	end
+	updateProfile()
 end
-updateProfile()
-
--- Crew: tampilan saja. Kalau nanti disimpan, nama wajib lewat TextService:FilterStringAsync di server
-local MAX_CREW_NAME = 14
-local crewMenu = makeMenu("CrewMenu", "CREW", Enum.KeyCode.G, crewButton)
-local form = Interface.Plate("Frame", "Form", 0, 150, 640, 590, COLORS.Ink, 0.1, crewMenu)
-Interface.Label("Header", "START YOUR CREW", 160, 34, 400, 40, HEAVY, COLORS.Bone, LEFT, form)
-Interface.Label("NameTitle", "NAME", 126, 110, 300, 24, BOLD, COLORS.Amber, LEFT, form)
-Interface.Plate("Frame", "NamePlate", 96, 142, 430, 72, COLORS.Bone, 0.85, form)
-local nameBox = Instance.new("TextBox")
-nameBox.Name = "NameBox"
-nameBox.BackgroundTransparency = 1
-nameBox.Position = UDim2.fromOffset(126, 142)
-nameBox.Size = UDim2.fromOffset(370, 72)
-nameBox.FontFace = HEAVY
-nameBox.TextSize = 38
-nameBox.TextColor3 = COLORS.Bone
-nameBox.PlaceholderText = "CREW NAME"
-nameBox.PlaceholderColor3 = Color3.fromRGB(150, 148, 142)
-nameBox.Text = ""
-nameBox.TextXAlignment = LEFT
-nameBox.ClearTextOnFocus = false
-nameBox.Parent = form
-Interface.Label("ColorTitle", "COLOR", 90, 254, 300, 24, BOLD, COLORS.Amber, LEFT, form)
-local create = Interface.Plate("TextButton", "Create", 28, 460, 430, 98, COLORS.Amber, 0, form) :: TextButton
-local createTitle = Interface.Label("Title", "CREATE", 0, 22, 430, 54, HEAVY, COLORS.Ink, CENTER, create)
-create.Activated:Connect(function()
-	createTitle.Text = "COMING SOON" -- belum ada sistem data untuk menyimpan crew
-	task.wait(1.5)
-	createTitle.Text = "CREATE"
+showProfile(player)
+inviteCrew.Activated:Connect(function()
+	if inviteCrewTitle.Text == "INVITE TO CREW" then
+		crewRemote:FireServer("Invite", shown) -- syaratnya diperiksa server; alasannya tampil kalau ditolak
+		inviteCrewTitle.Text = "SENT"
+		task.wait(3)
+		inviteCrewTitle.Text = "INVITE TO CREW"
+	end
 end)
-
-local preview = Interface.Plate("Frame", "Preview", 503, 150, 920, 590, COLORS.Ink, 0.1, crewMenu)
-local emblem = Interface.Plate("Frame", "Emblem", 126, 40, 220, 170, COLORS.Amber, 0, preview)
-local initials = Interface.Label("Initials", "", 0, 36, 220, 98, HEAVY, COLORS.Ink, CENTER, emblem)
-local crewTitle = Interface.Label("CrewName", "", 372, 64, 500, 64, HEAVY, COLORS.Bone, LEFT, preview)
-Interface.Label("Count", "1 MEMBER", 356, 138, 400, 28, BOLD, COLORS.Bone, LEFT, preview)
-for index = 1, 3 do
-	local row = Interface.Plate("Frame", "Member" .. index, 126 - 24 * index, 238 + (index - 1) * 106, 720, 96, COLORS.Bone, if index == 1 then 0.88 else 0.95, preview)
-	if index == 1 then
-		makePicture(36, 8, 80, `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`, row)
-		Interface.Label("PlayerName", string.upper(player.DisplayName), 136, 28, 340, 40, HEAVY, COLORS.Bone, LEFT, row).TextTruncate = Enum.TextTruncate.AtEnd
-		Interface.Label("Role", "LEADER", 480, 34, 190, 28, HEAVY, COLORS.Amber, RIGHT, row)
-	else
-		Interface.Label("Empty", "OPEN SPOT", 60, 34, 400, 28, BOLD, COLORS.Bone, LEFT, row).TextTransparency = 0.6
+local profilePanel = profileMenu.Parent :: Frame
+player:GetAttributeChangedSignal("ViewProfile"):Connect(function()
+	local owner = Players:GetPlayerByUserId(player:GetAttribute("ViewProfile") or 0)
+	player:SetAttribute("ViewProfile", nil)
+	if owner and not player:GetAttribute("MenuOpen") then
+		showProfile(owner)
+		setOpen(profilePanel, true)
 	end
-end
-local function updateCrew()
-	local name = string.sub(string.upper(string.gsub(nameBox.Text, "[^%w ]", "")), 1, MAX_CREW_NAME)
-	if nameBox.Text ~= name then
-		nameBox.Text = name
-		return -- perubahan Text memanggil fungsi ini lagi
+end)
+-- Tombol I dan kartu pemain selalu membuka profil sendiri
+profilePanel:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not profilePanel.Visible and shown ~= player then
+		showProfile(player)
 	end
-	crewTitle.Text = if name == "" then "YOUR CREW" else name
-	local first, second = string.match(name, "^%s*(%w)%w*%s+(%w)")
-	initials.Text = if first then first .. second elseif name == "" then "?" else string.sub(name, 1, 2)
-end
-nameBox:GetPropertyChangedSignal("Text"):Connect(updateCrew)
-updateCrew()
-local marks: { Frame } = {}
-for index, color in { COLORS.Amber, COLORS.Enemy, COLORS.Ally, Color3.fromRGB(140, 210, 80), Color3.fromRGB(226, 92, 190) } do
-	local swatch = Interface.Plate("TextButton", "Color" .. index, 60 + (index - 1) * 86, 290, 94, 80, color, 0, form) :: TextButton
-	marks[index] = Interface.Plate("Frame", "Mark", 58 + (index - 1) * 86, 378, 78, 8, COLORS.Bone, if index == 1 then 0 else 1, form)
-	swatch.Activated:Connect(function()
-		emblem.BackgroundColor3 = color
-		for position, mark in marks do
-			mark.BackgroundTransparency = 1
-			for _, piece in mark:GetChildren() do
-				if piece:IsA("Frame") then
-					piece.BackgroundTransparency = if position == index then 0 else 1
-				end
-			end
-		end
-	end)
-end
+end)
 
 -- Kartu sorotan: isi berganti sendiri, berhenti saat disorot, diklik untuk membuka menunya
 local openShop = Instance.new("BindableEvent") -- didengar Controllers.ShopMenu

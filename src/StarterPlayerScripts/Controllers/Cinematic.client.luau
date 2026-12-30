@@ -33,7 +33,6 @@ local CARD_WIDTH, CARD_STEP = 350, 374
 local BAR = 0.085 -- bagian tinggi layar untuk pita hitam atas dan bawah
 
 local player = Players.LocalPlayer
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local function read(name: string): any
 	return workspace:GetAttribute(name)
@@ -236,10 +235,8 @@ RunService:BindToRenderStep("Cinematic", Enum.RenderPriority.Camera.Value + 2, f
 	if on ~= (player:GetAttribute("Cinematic") == true) then
 		player:SetAttribute("Cinematic", on)
 		GuiService.TouchControlsEnabled = not on
-		context.Enabled = not player:GetAttribute("MenuOpen")
 	end
 	if on then
-		context.Enabled = false -- tombol main mati; menu senjata bisa menyalakannya lagi saat state berganti
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = (state ~= "Intro" and state ~= "Podium") or player:GetAttribute("MenuOpen") == true
 	end

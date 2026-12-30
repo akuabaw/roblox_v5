@@ -14,7 +14,6 @@ local SENT_TIME = 5 -- detik tombol terkunci setelah memilih
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("MatchChoice") :: RemoteEvent
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "RejoinMenu"
@@ -74,10 +73,8 @@ while true do
 	local show = player:GetAttribute("ActiveMatch") == true and not player:GetAttribute("MatchFound") and not player:GetAttribute("InArena")
 	if show then
 		player:SetAttribute("MenuOpen", true) -- diulang: menu lain yang menutup di bawahnya mematikannya
-		context.Enabled = false
 	elseif gui.Enabled then
 		player:SetAttribute("MenuOpen", false)
-		context.Enabled = true
 		sentUntil = 0
 	end
 	gui.Enabled = show

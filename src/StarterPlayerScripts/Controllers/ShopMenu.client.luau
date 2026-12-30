@@ -17,7 +17,6 @@ local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 local CONFIRM_TIME = 3 -- detik untuk menekan harga kedua kalinya
 
 local player = Players.LocalPlayer
-local context = player:WaitForChild("GameplayContext") :: InputContext
 local economy = ReplicatedStorage.Remotes:WaitForChild("Economy") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
@@ -137,7 +136,6 @@ local function setOpen(open: boolean)
 	end
 	panel.Visible = open
 	player:SetAttribute("MenuOpen", open)
-	context.Enabled = not open -- klik di menu tidak ikut menembak
 end
 
 close.Activated:Connect(function()

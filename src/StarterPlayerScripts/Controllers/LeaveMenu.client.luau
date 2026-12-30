@@ -7,7 +7,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("LeaveMatch") :: RemoteEvent
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
@@ -78,9 +77,7 @@ local function setOpen(open: boolean)
 		menuBefore = player:GetAttribute("MenuOpen") == true
 	end
 	panel.Visible = open
-	local menuOpen = open or menuBefore
-	player:SetAttribute("MenuOpen", menuOpen)
-	context.Enabled = not menuOpen -- klik di menu tidak ikut menembak
+	player:SetAttribute("MenuOpen", open or menuBefore)
 end
 
 -- Menu senjata membuka atau menutup sendiri saat fase ronde berganti, dan mengatur ulang MenuOpen

@@ -15,7 +15,6 @@ local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("TestSelectWeapon") :: RemoteEvent
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "TestWeaponMenu"
@@ -89,7 +88,6 @@ local function setOpen(open: boolean)
 	toggle.Visible = not open
 	keyPlate.Visible = not open
 	player:SetAttribute("MenuOpen", open)
-	context.Enabled = not open -- klik di menu tidak ikut menembak
 end
 
 for row, slot in { "Primary", "Secondary" } do

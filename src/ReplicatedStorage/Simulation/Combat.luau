@@ -109,6 +109,9 @@ Combat.Actions = {
 	MeleeAction = { Enum.KeyCode.Three },
 	VestAction = { Enum.KeyCode.Four },
 	HealAction = { Enum.KeyCode.Five },
+	-- Tanpa tombol; dinyalakan sendInputBlocks di bawah
+	MenuAction = {},
+	CursorAction = {},
 }
 
 -- Tombol yang sedang ditekan disimpan sebagai satu angka: total attribute per instance dibatasi 1024 byte,
@@ -136,9 +139,11 @@ function Combat.ApplyDamage(health: number, vest: number, damage: number): (numb
 	return math.max(0, health - (damage - absorbed)), vest - absorbed
 end
 
+local FULL_ENERGY = Vector3.new(1, 0, 1)
+
 -- Energi 0 sampai 1. Attribute Energy = (nilai, sejak waktu, laju per detik), jadi hanya dikirim saat mulai atau berhenti lari.
 function Combat.Energy(humanoid: Humanoid): number
-	local energy = humanoid:GetAttribute("Energy") :: Vector3
+	local energy = (humanoid:GetAttribute("Energy") or FULL_ENERGY) :: Vector3 -- badan baru di client bisa belum menerimanya
 	return math.clamp(energy.X + energy.Z * math.max(0, time() - energy.Y), 0, 1)
 end
 
@@ -265,6 +270,7 @@ end
 export type Trace = {
 	Origin: Vector3,
 	AimPoint: Vector3, -- yang ditunjuk crosshair
+	AimTarget: BasePart?, -- target di crosshair, walaupun peluru terhalang sebelum sampai
 	HitPoint: Vector3, -- yang benar-benar kena
 	WorldPosition: Vector3, -- titik kena tanpa menghitung target
 	Target: BasePart?, -- HumanoidRootPart, atau part mobil
@@ -276,7 +282,7 @@ function Combat.Trace(character: Model, root: BasePart, camera: CFrame, range: n
 	-- Kamera hanya menentukan titik bidik; peluru selalu keluar dari posisi karakter yang diketahui server.
 	local look = camera.LookVector
 	local aimStart = camera.Position + look * math.max(0, (root.Position - camera.Position):Dot(look))
-	local aimPoint = cast(character, aimStart, look, range, rewind)
+	local aimPoint, aimTarget = cast(character, aimStart, look, range, rewind)
 
 	-- Bahu bisa masuk ke tembok saat pemain menempel di dinding; mundur ke tengah badan supaya tidak menembus
 	local center = root.Position + EYE
@@ -299,6 +305,7 @@ function Combat.Trace(character: Model, root: BasePart, camera: CFrame, range: n
 	return {
 		Origin = origin,
 		AimPoint = aimPoint,
+		AimTarget = aimTarget,
 		HitPoint = hitPoint,
 		WorldPosition = worldPosition,
 		Target = target,
@@ -374,6 +381,10 @@ local function fire(player: Player, character: Model, root: BasePart, weapon: We
 
 	if isServer and target then
 		damageTarget(player, target, weapon.BodyDamage * (if headshot then Rules.Player.HeadshotMultiplier else 1), headshot)
+		local victim = Players:GetPlayerFromCharacter(target.Parent)
+		if victim and (target:GetAttribute("Health") or 0) <= 0 then -- suara mati, hanya untuk korban tembakan
+			victim:SetAttribute("ShotDeaths", (victim:GetAttribute("ShotDeaths") or 0) + 1)
+		end
 	end
 end
 
@@ -531,6 +542,8 @@ local function rollClip(facing: Vector3, direction: Vector3): string
 	return "Roll" .. ahead .. side
 end
 
+local CINEMATIC_STATES = { Loading = true, Intro = true, Podium = true }
+
 function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	-- Diputar lewat constraint, bukan menulis root.CFrame: itu dianggap teleport, jadi pemain lain terlihat patah-patah
 	local turn = root:FindFirstChild("Turn") :: AlignOrientation?
@@ -544,9 +557,21 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 		return
 	end
 
+	-- CATATAN (lari di tempat saat cinematic, 2026-12-30): semua tombol pemain diabaikan di sini. Jangan mematikan CharacterContext di
+	-- client: server tidak diberi tahu tombolnya lepas, jadi terus menganggap W ditekan, juga setelah cinematic selesai.
+	-- Bot tidak termasuk: ia memakai tombolnya sendiri untuk mengeluarkan senjata.
+	local posing = typeof(player) == "Instance" and (root.Anchored or CINEMATIC_STATES[workspace:GetAttribute("RoundState")] == true)
+	if posing then
+		humanoid:Move(Vector3.zero)
+		humanoid.Jump = false
+	end
+
+	local menuOpen, cursorFree = Vehicle.Held(context, "MenuAction"), Vehicle.Held(context, "CursorAction")
 	local function held(name: string): boolean
-		local action = context:FindFirstChild(name) :: InputAction?
-		return action ~= nil and action:GetState() == true
+		if posing or menuOpen or (cursorFree and (name == "FireAction" or name == "AimAction")) then
+			return false
+		end
+		return Vehicle.Held(context, name)
 	end
 	local function pressed(name: string): boolean
 		local buttons, bit = root:GetAttribute("Buttons") :: number, BUTTON_BITS[name]
@@ -668,7 +693,7 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 	end
 	-- Langkah susulan: setelah tombol arah dilepas, pemain melambat dulu sebelum berhenti.
 	-- Saat aim jauh lebih singkat; saat jongkok dan di udara berhenti seketika supaya posisi berlindung tepat.
-	local move = humanoid.MoveDirection * Vector3.new(1, 0, 1)
+	local move = if posing then Vector3.zero else humanoid.MoveDirection * Vector3.new(1, 0, 1)
 	local coast = humanoid:GetAttribute("Coast") :: Vector3 -- arah * kecepatan jalan terakhir
 	local canCoast = grounded and not (crouching or rolling or seated)
 	local coastSpeed = 0
@@ -749,7 +774,7 @@ function Combat.SimulatePlayer(player: Player, character: Model, humanoid: Human
 		humanoid:SetAttribute("JumpReadyAt", now + Rules.Player.JumpCooldown) -- dibaca Vehicle
 	end
 	local direction = if not running then 1 elseif exhausted then 0 else -1 -- mengisi, diam, atau terpakai
-	if math.sign((humanoid:GetAttribute("Energy") :: Vector3).Z) ~= direction then
+	if math.sign(((humanoid:GetAttribute("Energy") or FULL_ENERGY) :: Vector3).Z) ~= direction then
 		local config = Rules.Player.Energy
 		humanoid:SetAttribute("Energy", if running
 			then Vector3.new(energy, now, direction / config.DrainTime)
@@ -1149,6 +1174,9 @@ end
 local function onCharacterAdded(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	-- StarterPlayer.NameDisplayDistance = 0 tidak berlaku bagi penonton tanpa badan (podium, menunggu respawn)
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	-- Sebelum senjata dipasang, karena sambungannya memakai letak RightGripAttachment
 	for _, side in { "Left", "Right" } do
 		resizeLimb(character:WaitForChild(side .. "LowerArm") :: BasePart, Avatar.LowerArmScale)
@@ -1172,7 +1200,7 @@ local function onCharacterAdded(character: Model)
 	glide.MaxForce = root.AssemblyMass * GLIDE_ACCELERATION
 	glide.Enabled = false
 	glide.Parent = root
-	humanoid:SetAttribute("Energy", Vector3.new(1, 0, 1)) -- sebelum Turn, karena simulasi mulai setelah Turn ada
+	humanoid:SetAttribute("Energy", FULL_ENERGY) -- sebelum Turn, karena simulasi mulai setelah Turn ada
 	local turn = Instance.new("AlignOrientation")
 	turn.Name = "Turn"
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
@@ -1304,13 +1332,53 @@ local function afterStep()
 	end
 end
 
+-- CATATAN (badan beku saat mati, 2026-12-30): begitu sendinya lepas, bagian badan berhenti ditebak client dan tidak ikut digerakkan server,
+-- jadi mayat berdiri kaku di layar padahal di server sudah roboh. Ditebak lagi = ragdoll di layar sama dengan di server.
+local function showRagdoll(character: Instance)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	root:GetAttributeChangedSignal("Health"):Connect(function()
+		if (root:GetAttribute("Health") or 0) > 0 then
+			return
+		end
+		for _, part in character:GetChildren() do
+			if part:IsA("BasePart") then
+				RunService:SetPredictionMode(part, Enum.PredictionMode.On)
+			end
+		end
+	end)
+end
+
+-- CATATAN (tombol tersangkut saat buka menu, 2026-12-30): menu cukup memasang attribute MenuOpen. Jangan mematikan GameplayContext atau
+-- InputAction di client: server tidak diberi tahu tombolnya lepas, jadi terus menembak sampai magazen habis.
+local function sendInputBlocks()
+	local player = Players.LocalPlayer :: Player
+	local context = player:WaitForChild("GameplayContext")
+	local menu, cursor = context:WaitForChild("MenuAction") :: InputAction, context:WaitForChild("CursorAction") :: InputAction
+	local function send()
+		menu:Fire(player:GetAttribute("MenuOpen") == true or player:GetAttribute("Cinematic") == true)
+		cursor:Fire(player:GetAttribute("CursorFree") == true)
+	end
+	for _, name in { "MenuOpen", "Cinematic", "CursorFree" } do
+		player:GetAttributeChangedSignal(name):Connect(send)
+	end
+	send()
+end
+
 function Combat.Start()
 	if not RunService:IsServer() then
+		task.spawn(sendInputBlocks)
 		local list: { Instance } = {}
 		for _, animation in animations do
 			table.insert(list, animation)
 		end
 		task.spawn(ContentProvider.PreloadAsync, ContentProvider, list)
+		CollectionService:GetInstanceAddedSignal(TAG):Connect(showRagdoll)
+		for _, character in CollectionService:GetTagged(TAG) do
+			task.spawn(showRagdoll, character)
+		end
 		return
 	end
 	Vehicle.OnExplode = onCarExploded

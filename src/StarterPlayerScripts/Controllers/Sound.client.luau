@@ -134,14 +134,26 @@ RunService.RenderStepped:Connect(function()
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			update(model, root)
+			local died = root:FindFirstChild("Died")
+			if died and died:IsA("Sound") then
+				died.Volume = 0 -- suara mati bawaan Roblox
+			end
 		end
 	end
 end)
 
-local ownVoices: { [string]: Voices } = {} -- 2D, tetap ada setelah respawn
+local ownVoices: { [string]: Voices } = { -- 2D, tetap ada setelah respawn
+	-- Dimuat dari awal supaya yang pertama tidak telat bunyi
+	[SoundService.Name .. "Death"] = createVoices(SoundConfig.Sounds.Death, SoundService),
+	[SoundService.Name .. "BulletHit"] = createVoices(SoundConfig.Sounds.BulletHit, SoundService),
+}
+player:GetAttributeChangedSignal("ShotDeaths"):Connect(function()
+	play(ownVoices, "Death", SoundService)
+end)
 player:GetAttributeChangedSignal("HitCount"):Connect(function()
 	if not player:GetAttribute("LastHitCar") then -- suara kena badan tidak cocok untuk mobil
-		play(ownVoices, "HitConfirm", SoundService)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		play(ownVoices, if root and root:GetAttribute("Slot") == "Melee" then "HitConfirm" else "BulletHit", SoundService)
 	end
 end)
 

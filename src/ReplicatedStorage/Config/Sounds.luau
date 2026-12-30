@@ -11,70 +11,23 @@ export type Sound = {
 	Rolloff: { [number]: number }?, -- jarak (studs) ke volume 0-1; kosong = 2D
 }
 
+local RIFLE_ROLLOFF = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 }
+local PISTOL_ROLLOFF = { [0] = 1, [30] = 0.75, [100] = 0.3, [250] = 0.08, [400] = 0 }
+local function shot(asset: string, volume: number, rolloff: { [number]: number }): Sound
+	return { Asset = asset, Volume = volume, Voices = 4, PitchVariation = 0.03, Rolloff = rolloff }
+end
+
 local Sounds: { [string]: Sound } = {
 	-- Tembakan dua lapis: letusan tajam hanya di dekat, gema rendah terdengar hampir seluruh map
-	RifleShot = {
-		Asset = "rbxassetid://132715506060068",
-		Volume = 1,
-		Voices = 4,
-		PitchVariation = 0.03,
-		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
-	},
-	PistolShot = {
-		Asset = "rbxassetid://113819245110179",
-		Volume = 0.8,
-		Voices = 3,
-		PitchVariation = 0.03,
-		Rolloff = { [0] = 1, [30] = 0.75, [100] = 0.3, [250] = 0.08, [400] = 0 },
-	},
-	-- Letusan teredam: assets/sounds/Wraith2.wav dan gemanya Silenced_Echo.wav
-	WraithShot = {
-		Asset = "rbxassetid://106615862498004",
-		Volume = 1.2,
-		Voices = 4,
-		PitchVariation = 0.03,
-		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
-	},
-	WraithEcho = {
-		Asset = "rbxassetid://135863735086359",
-		Volume = 0.8,
-		Voices = 4,
-		PitchVariation = 0.05,
-		LowPass = 1800,
-		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
-	},
-	-- Dari rekaman assets/sounds/wraith.mp3 (tools/make_wraith_sounds.ps1)
-	WardenShot = {
-		Asset = "rbxassetid://116480763757101",
-		Volume = 1.5,
-		Voices = 4,
-		PitchVariation = 0.03,
-		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
-	},
-	WardenEcho = {
-		Asset = "rbxassetid://127640241071780",
-		Volume = 0.8,
-		Voices = 4,
-		PitchVariation = 0.05,
-		LowPass = 1800,
-		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
-	},
-	-- assets/sounds/Bastion.wav dan gemanya Bastion_Echo.wav
-	BastionShot = {
-		Asset = "rbxassetid://133766567635464",
-		Volume = 0.7,
-		Voices = 4,
-		PitchVariation = 0.03,
-		Rolloff = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 },
-	},
-	BastionEcho = {
-		Asset = "rbxassetid://79908519490072",
-		Volume = 1,
-		Voices = 4,
-		PitchVariation = 0.05,
-		LowPass = 1800,
-		Rolloff = { [0] = 0.5, [100] = 0.6, [300] = 0.4, [700] = 0.18, [1200] = 0.05, [1600] = 0 },
-	},
+	-- Letusan dari dua soundpack, filenya di assets/sounds dengan nama senjatanya (Bastion: Bastion2.wav)
+	RifleShot = shot("rbxassetid://130320421539287", 1.5, RIFLE_ROLLOFF),
+	BastionShot = shot("rbxassetid://99834045462664", 1.5, RIFLE_ROLLOFF),
+	WardenShot = shot("rbxassetid://122180885574311", 1.3, RIFLE_ROLLOFF),
+	RaptorShot = shot("rbxassetid://135521661024696", 1.5, PISTOL_ROLLOFF),
+	ViperShot = shot("rbxassetid://71492988556728", 0.55, PISTOL_ROLLOFF),
+	TalonShot = shot("rbxassetid://101332800812254", 0.45, PISTOL_ROLLOFF),
+	CobraShot = shot("rbxassetid://80365455662976", 0.45, PISTOL_ROLLOFF),
+	WraithShot = shot("rbxassetid://122042362862558", 0.85, RIFLE_ROLLOFF), -- Wraith3.wav
 	ShotEcho = {
 		Asset = "rbxassetid://72849715559144",
 		Volume = 0.6,
@@ -98,7 +51,21 @@ local Sounds: { [string]: Sound } = {
 		PitchVariation = 0.08,
 		Rolloff = { [0] = 1, [15] = 0.8, [50] = 0.3, [100] = 0 },
 	},
-	-- Suara yang sama untuk penembak, 2D supaya tetap terdengar saat target jauh
+	-- 2D, hanya untuk pemain yang mati tertembak
+	Death = {
+		Asset = "rbxassetid://110169813143307",
+		Volume = 1,
+		Voices = 1,
+		PitchVariation = 0,
+	},
+	-- Peluru kena badan, hanya untuk penembak; 2D supaya tetap terdengar saat target jauh
+	BulletHit = {
+		Asset = "rbxassetid://108882657592540",
+		Volume = 0.6,
+		Voices = 4,
+		PitchVariation = 0.04,
+	},
+	-- Pisau kena badan, hanya untuk penyerang
 	HitConfirm = {
 		Asset = "rbxassetid://133736092379633",
 		Volume = 0.45,
@@ -112,13 +79,13 @@ return {
 	EchoEnabled = true, -- false = matikan echo semua senjata; satu senjata saja: Echo = false di bawah
 	-- Pitch rendah = kaliber terasa lebih besar
 	Weapons = {
-		Rifle = { Shot = "RifleShot", Pitch = 0.94 },
-		Wraith = { Shot = "WraithShot", Echo = "WraithEcho", Pitch = 1 },
-		Bastion = { Shot = "BastionShot", Echo = "BastionEcho", Pitch = 1 },
-		Warden = { Shot = "WardenShot", Echo = "WardenEcho", Pitch = 1 },
-		Viper = { Shot = "PistolShot", Pitch = 1 },
-		Talon = { Shot = "PistolShot", Pitch = 0.95 },
-		Raptor = { Shot = "PistolShot", Pitch = 0.8 },
-		Cobra = { Shot = "PistolShot", Pitch = 1.12 },
+		Rifle = { Shot = "RifleShot", Pitch = 1 },
+		Wraith = { Shot = "WraithShot", Pitch = 1 },
+		Bastion = { Shot = "BastionShot", Pitch = 1 },
+		Warden = { Shot = "WardenShot", Pitch = 1 },
+		Viper = { Shot = "ViperShot", Pitch = 1 },
+		Talon = { Shot = "TalonShot", Pitch = 1 },
+		Raptor = { Shot = "RaptorShot", Pitch = 1 },
+		Cobra = { Shot = "CobraShot", Pitch = 1 },
 	} :: { [string]: { Shot: string, Echo: (string | false)?, Pitch: number } }, -- Echo kosong = ShotEcho, false = tanpa echo
 }

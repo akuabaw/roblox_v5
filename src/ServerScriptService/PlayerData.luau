@@ -27,6 +27,9 @@ local TEMPLATE = {
 	EquippedSkins = {} :: { [string]: string }, -- nama senjata -> Id skin
 	Daily = { Day = 0, ClaimedOn = 0 }, -- hari terakhir yang diklaim (1-7), dan tanggalnya (hari ke-n UTC)
 	Quests = {} :: { [string]: Quest },
+	-- Id "" = tidak punya crew. LeftAt = waktu terakhir keluar; Paid = coins yang dibayar selama crew-nya belum tersimpan.
+	-- Hanya diubah ServerScriptService/CrewData
+	Crew = { Id = "", LeftAt = 0, Paid = 0 },
 }
 export type Quest = { Period: number, Progress: number, Claimed: boolean }
 export type Data = typeof(TEMPLATE)
@@ -38,6 +41,9 @@ local profiles: { [Player]: any } = {}
 local waiting: { [Player]: { (Data) -> () } } = {} -- perubahan yang datang sebelum datanya selesai dimuat
 
 local PlayerData = {}
+
+-- Penerima pesan dari server lain, menurut Type-nya; ditambah juga oleh CrewData. Mengembalikan true kalau sudah dikerjakan
+PlayerData.Messages = {} :: { [string]: (Player, any) -> boolean }
 
 local function keyOf(userId: number): string
 	return `User_{userId}`
@@ -112,6 +118,7 @@ local function sync(player: Player, data: Data)
 		FavoriteWeaponKills = most,
 		DailyDay = day,
 		DailyClaimed = claimed,
+		CrewId = data.Crew.Id,
 	}
 	for id in Rewards.Quests do
 		local quest = PlayerData.Quest(data, id)
@@ -153,17 +160,37 @@ function PlayerData.Get(player: Player): Data?
 	return if profile then profile.Data else nil
 end
 
-local function addLoss(data: Data)
-	data.Casual.Matches += 1
-	data.Casual.Losses += 1
+-- Data pemain yang mungkin offline atau di server lain; hanya untuk dibaca, dan bisa tertinggal sampai 5 menit. Yield
+function PlayerData.Peek(userId: number): Data?
+	local player = Players:GetPlayerByUserId(userId)
+	local data = if player then PlayerData.Get(player) else nil
+	if data then
+		return data
+	end
+	local profile = store:GetAsync(keyOf(userId))
+	if not profile then
+		return nil
+	end
+	profile:Reconcile()
+	return profile.Data
 end
 
--- Pemain yang keluar dan tidak kembali: datanya mungkin sedang dipegang server lain atau tidak dimuat sama sekali,
--- jadi dikirim sebagai pesan yang diproses saat datanya dibuka
-function PlayerData.SendLoss(userId: number)
-	task.spawn(function()
-		store:MessageAsync(keyOf(userId), { Type = "CasualLoss" })
+-- Untuk data yang mungkin sedang dipegang server lain atau tidak dimuat sama sekali: pesannya diproses saat datanya dibuka. Yield
+function PlayerData.Send(userId: number, message: { Type: string, [string]: any })
+	store:MessageAsync(keyOf(userId), message)
+end
+
+function PlayerData.Messages.CasualLoss(player: Player): boolean
+	PlayerData.Update(player, function(data)
+		data.Casual.Matches += 1
+		data.Casual.Losses += 1
 	end)
+	return true
+end
+
+-- Pemain yang keluar dari match dan tidak kembali
+function PlayerData.SendLoss(userId: number)
+	task.spawn(PlayerData.Send, userId, { Type = "CasualLoss" })
 end
 
 local function onPlayerAdded(player: Player)
@@ -198,8 +225,8 @@ local function onPlayerAdded(player: Player)
 	end
 	waiting[player] = nil
 	profile:MessageHandler(function(message: any, processed: () -> ())
-		if message.Type == "CasualLoss" then
-			PlayerData.Update(player, addLoss)
+		local handle = PlayerData.Messages[message.Type]
+		if handle and handle(player, message) then
 			processed()
 		end
 	end)

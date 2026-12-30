@@ -38,6 +38,7 @@ local HEAVY_STEER = 0.45 -- setir makin berat di laju tinggi; 0 = sama di semua 
 local STOP_GRIP = 40 -- pengganti SIDE_GRIP saat hampir berhenti, supaya mobil parkir tidak merayap
 local HOLDS = { HoldFront = -5, HoldRear = 5 } -- pengunci mobil diam: nama dan jarak dari tengah
 local DRIVEN_CONSTRAINTS = { "HoldFront", "HoldRear", "Lift" } -- nilainya ditulis simulateCar
+local RIDER_CONSTRAINTS = { "Turn", "Glide" } -- di HumanoidRootPart; dinyalakan lagi oleh Combat setelah turun
 local HOLD_SPEED, RELEASE_SPEED = 1, 8 -- tanpa gas: dikunci di bawah yang pertama, baru lepas di atas yang kedua (ditabrak mobil)
 local HOLD_ACCELERATION = 300 -- kekuatan tiap pengunci; menahan badan pemain, tetapi kalah oleh tabrakan mobil
 local RIGHTING_RATE = 2.5 -- rad/detik menuju tegak saat roda tidak menapak
@@ -524,6 +525,11 @@ end
 -- Simulasi
 ----------------------------------------------------------------------
 
+function Vehicle.Held(context: Instance, name: string): boolean
+	local action = context:FindFirstChild(name) :: InputAction?
+	return action ~= nil and action:GetState() == true
+end
+
 function Vehicle.SimulatePlayer(player: Player, _character: Model, humanoid: Humanoid, _root: BasePart, context: Instance, _deltaTime: number)
 	-- Spasi tidak boleh menurunkan pemain. Harus di client dan server: kalau hanya di server, layar pemain
 	-- mengira ia sudah turun dan badannya tertinggal di tempat naik.
@@ -533,8 +539,7 @@ function Vehicle.SimulatePlayer(player: Player, _character: Model, humanoid: Hum
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, canJump)
 	end
 
-	local action = context:FindFirstChild("EnterAction") :: InputAction?
-	local held = action ~= nil and action:GetState() == true
+	local held = Vehicle.Held(context, "EnterAction") and not Vehicle.Held(context, "MenuAction")
 	if held == (humanoid:GetAttribute("EnterHeld") == true) then
 		return
 	end
@@ -764,6 +769,24 @@ local function reattachRiders(car: Instance)
 	end
 end
 
+-- CATATAN (geser saat naik, 2026-12-30): badan yang duduk menyatu dengan mobil, jadi pengatur arah dan dorongannya ikut memutar mobil.
+-- Combat mematikannya, tetapi untuk bot dan pemain lain hanya di server, dan kabarnya tiba di client setelah mereka duduk.
+-- JANGAN dipindah ke Simulate: sambungan kursi bisa tiba di sela langkahnya, dan fisika sudah terlanjur memutar mobil.
+local function releaseRiders()
+	for _, car in CollectionService:GetTagged(TAG) do
+		for _, seatName in SEATS do
+			local seat = car:FindFirstChild(seatName) :: Seat?
+			local root = seat and seat.Occupant and seat.Occupant.RootPart
+			for _, name in RIDER_CONSTRAINTS do
+				local constraint = root and root:FindFirstChild(name) :: Constraint?
+				if constraint and constraint.Enabled then
+					constraint.Enabled = false
+				end
+			end
+		end
+	end
+end
+
 -- Client: tanpa ini mobil lain digambar di posisi lampau, jadi saat bergesekan mobil kita menabrak tempat yang salah lalu dikoreksi server
 local function predictNearby()
 	local predicted: { [Instance]: Enum.PredictionMode } = {}
@@ -793,7 +816,9 @@ local function predictNearby()
 					mode = Enum.PredictionMode.Off
 				end
 			end
-			if mode ~= before then
+			-- Off pada mobil yang belum ditebak hanya memunculkan warning "is not predicted"; dicoba lagi di putaran berikutnya
+			local idle = mode == Enum.PredictionMode.Off and RunService:GetPredictionStatus(chassis) == Enum.PredictionStatus.None
+			if mode ~= before and not idle then
 				predicted[chassis] = mode
 				RunService:SetPredictionMode(chassis, mode)
 			end
@@ -824,6 +849,7 @@ end
 
 function Vehicle.Start()
 	if not RunService:IsServer() then
+		RunService.PreSimulation:Connect(releaseRiders)
 		task.spawn(predictNearby)
 		return
 	end

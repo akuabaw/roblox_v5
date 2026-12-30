@@ -1,5 +1,5 @@
 -- Suara tembakan AK khusus senjata Rifle, tanpa mengubah Config.Sounds atau Controllers.Sound.
--- Hapus atau matikan script ini untuk kembali ke suara lama.
+-- Dimatikan di kedua place (Enabled = false): Rifle sekarang memakai RifleShot di Config.Sounds.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("Sounds"))

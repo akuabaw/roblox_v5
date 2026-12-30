@@ -1,0 +1,110 @@
+<!doctype html><meta charset="utf-8">
+<!-- Gambar logo rank. Dirender oleh make_rank_logos.ps1. #sheet = lembar 4 x 2, #0..#7 = satu logo, #preview = dengan nama dan ukuran kecil.
+     Koordinat: x 0 = tengah, y 0..256; bentuk ditulis untuk sisi kanan lalu dicerminkan. -->
+<style>html,body{margin:0;overflow:hidden}svg{display:block}</style><body><script>
+const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16))
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') }
+const tone = ([dark, mid, light], t) => t < .5 ? mix(dark, mid, t * 2) : mix(mid, light, t * 2 - 1)
+const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)
+const poly = (p, fill, extra = '') => `<polygon points="${p.map(a => a.map(v => v.toFixed(2)).join()).join(' ')}" fill="${fill}" ${extra}/>`
+const mirror = p => p.map(([x, y]) => [-x, y]).reverse()
+const both = half => half.concat(mirror(half).filter(([x]) => x !== 0)) // half: dari tengah atas ke tengah bawah
+
+function inset(p, d) {
+	const n = p.length, line = i => {
+		const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l
+		return [a[0] - dy * d, a[1] + dx * d, dx, dy]
+	}
+	return p.map((_, i) => {
+		const [ax, ay, adx, ady] = line((i + n - 1) % n), [bx, by, bdx, bdy] = line(i), c = adx * bdy - ady * bdx
+		if (Math.abs(c) < 1e-6) return [bx, by]
+		const t = ((bx - ax) * bdy - (by - ay) * bdx) / c
+		return [ax + adx * t, ay + ady * t]
+	})
+}
+// Pelat logam: tiap sisi miring diterangi dari kiri atas
+function plate(p, pal, d = 7, face = .45) {
+	if (area(p) < 0) p = p.slice().reverse()
+	const q = inset(p, d)
+	let s = poly(p, pal[0], `stroke="#0b0d14" stroke-width="9" stroke-linejoin="round"`)
+	p.forEach((a, i) => {
+		const j = (i + 1) % p.length, b = p[j], l = Math.hypot(b[0] - a[0], b[1] - a[1])
+		const c = tone(pal, .5 + .5 * ((b[1] - a[1]) / l * -.5 + (b[0] - a[0]) / l * .86))
+		s += poly([a, b, q[j], q[i]], c, `stroke="${c}" stroke-width=".6"`)
+	})
+	return s + poly(q, tone(pal, face))
+}
+const pair = (half, pal, d, face = .45) => plate(mirror(half), pal, d, face + .12) + plate(half, pal, d, face - .12)
+const facet = (half, pal, l, r) => poly(mirror(half), tone(pal, l)) + poly(half, tone(pal, r))
+const glow = s => `<g filter="url(#glow)">${s}</g>`
+
+const steel = ['#3a3f4b', '#8b93a3', '#d5dbe6'], rust = ['#2b2e37', '#5d636f', '#9ba3b1']
+const bronze = ['#4a2412', '#a65f33', '#f0b27c'], bronzeDark = ['#2a140b', '#5f3219', '#a8683c']
+const silver = ['#4b5568', '#a9b4c6', '#ffffff'], silverDark = ['#262d3a', '#566176', '#9aa7bd']
+const gold = ['#7a4306', '#eda91c', '#fff3ae'], goldDark = ['#3d2205', '#8a5309', '#dc9a26']
+const plat = ['#0b5a5c', '#33bdb0', '#d6fff4'], platDark = ['#06292f', '#11605f', '#3fa89e']
+const dia = ['#123a9c', '#3f8dff', '#e2f5ff'], diaDark = ['#0a1c50', '#1c4cb0', '#5fa0f5']
+const phan = ['#2c0f5e', '#7b3be0', '#dcb8ff'], phanDark = ['#130828', '#371a70', '#7443bd']
+const over = ['#4d0610', '#c4182b', '#ff8d78'], overDark = ['#22040a', '#650c18', '#ab2430']
+
+// V: lambang Versus, sama di Iron sampai Diamond
+const V = (y, k, pal, d = 5) => plate([[-46, 0], [-20, 0], [0, 50], [20, 0], [46, 0], [0, 104]].map(([a, b]) => [a * k, y + b * k]), pal, d, .72)
+const shield = (top, w, bottom) => both([[0, top], [w, top + 18], [w, top + 98], [0, bottom]])
+const blade = (x, y, w, h, t) => [[x, y], [x + w, y - h], [x + w * .86, y - h + t * 1.5], [x, y + t]]
+
+const ranks = [
+	['Iron', '#8a919e', () => plate(both([[0, 48], [58, 62], [58, 142], [0, 214]]), rust, 9)
+		+ poly([[58, 84], [40, 94], [50, 102], [58, 104]], '#0b0d14') + poly([[-30, 186], [-24, 164], [-14, 180], [-16, 200]], '#0b0d14')
+		+ V(84, .8, steel), 1.2],
+	['Bronze', '#d08a55', () => pair([[52, 78], [82, 62], [82, 128], [52, 168]], bronzeDark, 6)
+		+ plate(shield(38, 62, 222), bronzeDark, 9) + V(80, .95, bronze), 1.12],
+	['Silver', '#c8d2e2', () => pair(blade(50, 150, 54, 48, 40), silverDark, 6) + pair(blade(50, 104, 66, 56, 42), silver, 6)
+		+ plate(shield(34, 62, 228), silverDark, 9, .3) + V(78, .98, silver)],
+	['Gold', '#ffc83d', () => pair(blade(46, 176, 46, 40, 36), goldDark, 5) + pair(blade(48, 138, 62, 54, 38), goldDark, 6, .6) + pair(blade(50, 98, 72, 64, 40), gold, 6)
+		+ plate(both([[0, 8], [14, 36], [36, 20], [36, 66], [0, 76]]), gold, 5)
+		+ plate(shield(46, 62, 236), goldDark, 9, .35) + V(88, .98, gold)],
+	['Platinum', '#4fd6c8', () => pair([[34, 190], [94, 150], [70, 206], [22, 236]], platDark, 5) + pair([[50, 132], [116, 92], [102, 146], [50, 178]], platDark, 6, .6) + pair([[46, 82], [120, 22], [108, 88], [50, 128]], plat, 6)
+		+ plate(both([[0, 10], [18, 44], [0, 78]]), plat, 4)
+		+ plate(both([[0, 42], [44, 56], [70, 106], [48, 176], [0, 240]]), platDark, 9, .35) + V(88, 1, plat)],
+	['Diamond', '#5aa8ff', () => pair([[30, 192], [84, 176], [54, 220], [12, 246]], diaDark, 5) + pair([[50, 150], [112, 122], [90, 172], [44, 194]], diaDark, 5, .6) + pair([[56, 106], [124, 66], [110, 122], [56, 152]], dia, 6, .4) + pair([[40, 70], [104, 8], [102, 68], [58, 108]], dia, 6, .6)
+		+ plate(both([[0, 22], [46, 46], [74, 98], [0, 244]]), dia, 7)
+		+ facet([[0, 34], [40, 54], [26, 92], [0, 92]], dia, .98, .72) + facet([[40, 54], [64, 96], [26, 92]], dia, .7, .4)
+		+ facet([[0, 92], [26, 92], [0, 226]], dia, .82, .5) + facet([[26, 92], [64, 96], [0, 226]], dia, .45, .2)
+		+ V(92, .8, ['#5f86c8', '#e6f4ff', '#ffffff'], 4)],
+	['Phantom', '#a868ff', () => pair([[44, 176], [104, 166], [74, 206], [84, 236], [36, 222]], phanDark, 5) + pair([[56, 118], [122, 84], [104, 140], [112, 164], [58, 176]], phanDark, 6, .6) + pair([[42, 74], [112, 14], [102, 78], [62, 122]], phan, 6)
+		+ plate(both([[0, 8], [38, 38], [66, 88], [70, 148], [50, 190], [44, 238], [24, 214], [0, 250]]), phan, 8, .42)
+		+ poly(both([[0, 50], [34, 80], [46, 126], [34, 170], [0, 202]]), '#0a0514', 'stroke="#2c0f5e" stroke-width="4"')
+		+ glow(facet([[8, 134], [38, 110], [35, 134], [16, 145]], ['#b06bff', '#d9b0ff', '#ffffff'], .62, .42))],
+	['Overlord', '#ff4b4b', () => pair([[30, 190], [96, 176], [64, 214], [14, 248]], overDark, 5) + pair([[50, 142], [118, 128], [90, 170], [40, 200]], over, 5, .4)
+		+ pair([[36, 92], [80, 82], [98, 52], [92, 6], [122, 50], [118, 98], [90, 126], [50, 136]], gold, 6)
+		+ plate(both([[0, 2], [15, 42], [38, 18], [50, 84], [0, 100]]), gold, 5, .55)
+		+ plate(both([[0, 68], [54, 82], [66, 126], [46, 190], [22, 222], [0, 250]]), over, 8, .35)
+		+ plate(both([[0, 82], [14, 96], [10, 150], [22, 206], [0, 236]]), gold, 4, .6)
+		+ poly([[12, 146], [54, 116], [50, 148], [20, 162]], '#140306') + poly(mirror([[12, 146], [54, 116], [50, 148], [20, 162]]), '#140306')
+		+ glow(facet([[19, 147], [48, 126], [45, 145], [23, 155]], ['#ff3b1f', '#ffb347', '#fff6c8'], .85, .65))
+		+ glow(plate(both([[0, 48], [9, 62], [0, 78]]), over, 3, .8))],
+]
+
+const defs = '<defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+// 0.93: sisa tepi supaya logo tidak bocor ke kotak sebelahnya
+const logo = (i, x, y, size) => {
+	const [, , draw, zoom = 1] = ranks[i]
+	return `<g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size / 256 * .93 * zoom}) translate(0 ${zoom > 1 ? -132 : -128})">${draw()}</g>`
+}
+const mode = location.hash.slice(1)
+let w, h, body
+if (mode === 'sheet') {
+	[w, h] = [1024, 512]
+	body = ranks.map((_, i) => logo(i, i % 4 * 256, Math.floor(i / 4) * 256, 256)).join('')
+} else if (mode === 'preview') {
+	[w, h] = [1280, 860]
+	body = `<rect width="${w}" height="${h}" fill="#151922"/>` + ranks.map(([name, color], i) => {
+		const x = i % 4 * 320, y = Math.floor(i / 4) * 370
+		return logo(i, x + 25, y + 20, 270) + `<text x="${x + 160}" y="${y + 335}" fill="${color}" font-family="Arial Black,Arial" font-size="26" text-anchor="middle">${name.toUpperCase()}</text>` + logo(i, 150 + i * 90, 765, 64) + logo(i, 900 + i * 40, 781, 32)
+	}).join('')
+} else {
+	[w, h] = [512, 512]
+	body = logo(+mode, 0, 0, 512)
+}
+document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${defs}${body}</svg>`
+</script>

@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Fighters = require(ReplicatedStorage.Fighters)
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local FeedMotion = require(ReplicatedStorage:WaitForChild("FeedMotion")) -- animasi kill feed
+local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
 local Reticle = require(ReplicatedStorage:WaitForChild("Reticle"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 local ZoneConfig = require(ReplicatedStorage.Config.Zone)
@@ -1123,26 +1124,18 @@ local function updateNames()
 		local head = other.Character and other.Character:FindFirstChild("Head")
 		if not head or other.Id == player.UserId then
 			continue
+		elseif player.Team and other.Team == player.Team.Name and Fighters.LivingRoot(other) then
+			Nametag.Show(head, shortName(other.Name), other.Player, COLORS.Ally, true)
+		else
+			Nametag.Hide(head)
 		end
-		local tag = head:FindFirstChild("AllyName") :: BillboardGui?
-		if not tag then
-			local new = Instance.new("BillboardGui")
-			new.Name = "AllyName"
-			new.AlwaysOnTop = true
-			new.Size = UDim2.fromOffset(180, 18)
-			new.StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0)
-			outlined(Interface.Label("Label", shortName(other.Name), 0, 0, 180, 17, BOLD, COLORS.Ally, CENTER, new))
-			new.Parent = head
-			tag = new
-		end
-		(tag :: BillboardGui).Enabled = player.Team ~= nil and other.Team == player.Team.Name and Fighters.LivingRoot(other) ~= nil
 	end
 end
 
 -- ===== Papan lengkap (tahan Tab): dua tim =====
 local fullGui = makeGui("RoundBoard", 5)
 fullGui.ScreenInsets = Enum.ScreenInsets.None
-type FullRow = { Frame: Frame, Plate: Frame, Head: ImageLabel, Texts: { TextLabel }, Id: number }
+type FullRow = { Frame: Frame, Plate: Frame, Head: ImageLabel, View: ViewportFrame, Texts: { TextLabel }, Key: string }
 local fullRows: { { FullRow } } = { {}, {} }
 local fullScores: { TextLabel } = {}
 local fullInfo: TextLabel
@@ -1180,11 +1173,18 @@ do
 			face.BackgroundTransparency = 1
 			face.Position, face.Size = UDim2.fromOffset(30, 3), UDim2.fromOffset(44, 44)
 			face.Parent = row
+			local view = Instance.new("ViewportFrame")
+			view.Name = "BotHead"
+			view.BackgroundTransparency = 1
+			view.Size = UDim2.fromScale(1, 1)
+			view.Ambient, view.LightColor = Color3.fromRGB(190, 190, 190), Color3.fromRGB(120, 120, 120)
+			view.Parent = face
 			fullRows[team][index] = {
 				Frame = row,
 				Plate = plate,
 				Head = face,
-				Id = 0,
+				View = view,
+				Key = "",
 				Texts = {
 					Interface.Label("Name", "", 92, 10, 320, 30, BOLD, COLORS.Bone, LEFT, row),
 					Interface.Label("Status", "", 420, 12, 110, 26, BOLD, COLORS.Enemy, CENTER, row),
@@ -1198,6 +1198,41 @@ do
 		end
 	end
 end
+-- Bot tidak punya foto profil di Roblox, jadi kepalanya digambar dari badannya. false = badannya belum ada
+local function drawHead(view: ViewportFrame, character: Model?): boolean
+	view:ClearAllChildren()
+	if not (character and character:FindFirstChild("Head")) then
+		return false
+	end
+	-- Badan utuh dengan Humanoid, karena rambut dan warna kulit tidak tergambar dari kepala saja
+	local copy = character:Clone()
+	for _, item in { copy :: Instance, table.unpack(copy:GetDescendants()) } do
+		for _, tag in item:GetTags() do
+			item:RemoveTag(tag) -- salinan tidak boleh terbaca sebagai bot atau target
+		end
+		if item:IsA("LayerCollector") or item:IsA("LuaSourceContainer") or item:IsA("Sound") then
+			item:Destroy()
+		elseif item:IsA("Accessory") then
+			local handle = item:FindFirstChild("Handle") :: BasePart?
+			if item.AccessoryType == Enum.AccessoryType.Back then
+				item:Destroy()
+			elseif handle then
+				handle.Transparency = 0 -- topi disembunyikan selama di mobil
+			end
+		end
+	end
+	local head = copy:FindFirstChild("Head") :: BasePart
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.CFrame = CFrame.lookAt((head.CFrame * CFrame.new(0.6, 0.3, -4.6)).Position, head.Position + Vector3.yAxis * 0.1)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	local world = Instance.new("WorldModel")
+	copy.Parent = world
+	world.Parent = view
+	return true
+end
+
 local function updateFullBoard()
 	fullScores[1].Text, fullScores[2].Text = allyScore.Text, enemyScore.Text
 	fullInfo.Text = `{modeLabel.Text}  /  {if read("Unscored") then "NOT SCORED" else `FIRST TO {GOAL}`}`
@@ -1217,9 +1252,11 @@ local function updateFullBoard()
 				label.TextColor3 = if own then COLORS.Ink elseif column == 2 then COLORS.Enemy else COLORS.Bone
 				label.TextTransparency = if down and column == 1 and not own then 0.5 else 0
 			end
-			if row.Id ~= member.Id then
-				row.Id = member.Id
+			local key = `{member.Id} {member.Name}`
+			if row.Key ~= key then
 				row.Head.Image = if member.Id > 0 then `rbxthumb://type=AvatarHeadShot&id={member.Id}&w=150&h=150` else ""
+				row.View.Visible = member.Id < 0
+				row.Key = if member.Id > 0 or drawHead(row.View, member.Character) then key else ""
 			end
 		end
 	end
@@ -1258,7 +1295,7 @@ end
 
 -- Petunjuk tombol (kiri bawah)
 local hints = makeGroup("Hints", Vector2.new(0, 1), UDim2.new(0, 24, 1, -28), 560, 44, hud, Interface.LobbyScale)
-for _, hint in { { "TAB", "SCOREBOARD", 0, 74 }, { "P", "LEAVE", 226, 50 } } :: { { any } } do
+for _, hint in { { "TAB", "SCOREBOARD", 0, 74 }, { "P", "LEAVE", 226, 50 }, { "Z", "MARK", 370, 50 } } :: { { any } } do
 	Interface.Plate("Frame", "KeyPlate", hint[3], 0, hint[4], 44, COLORS.Ink, 0.15, hints)
 	Interface.Label("Key", hint[1], hint[3], 10, hint[4], 24, HEAVY, COLORS.Bone, CENTER, hints)
 	outlined(Interface.Label("Title", hint[2], hint[3] + hint[4] + 8, 11, 160, 22, BOLD, COLORS.Bone, LEFT, hints))
@@ -1306,7 +1343,8 @@ local unexplained: { [number]: number } = {} -- mati yang belum diketahui penyeb
 	local own, lost = data.Killer == player.UserId, data.Victim == player.UserId
 	local weapon = if data.Weapon and ReplicatedStorage.WeaponModels:FindFirstChild(data.Weapon) then data.Weapon else nil
 	local victimName = shortName(victim.Name)
-	task.spawn(addFeed, if killer then shortName(killer.Name) else "UNKNOWN", victimName, weapon, own, lost, colorOf(killer), colorOf(victim))
+	local killerTitle = if killer then Nametag.Tagged(shortName(killer.Name), killer.Player) else "UNKNOWN"
+	task.spawn(addFeed, killerTitle, Nametag.Tagged(victimName, victim.Player), weapon, own, lost, colorOf(killer), colorOf(victim))
 	if lost then
 		killedBy = data
 	elseif own then
@@ -1330,7 +1368,7 @@ local function watchDeaths(state: string)
 		local since = unexplained[other.Id]
 		if since and now - since > UNKNOWN_DELAY then
 			unexplained[other.Id] = nil
-			task.spawn(addFeed, nil, shortName(other.Name), nil, false, other.Id == player.UserId, nil, colorOf(other))
+			task.spawn(addFeed, nil, Nametag.Tagged(shortName(other.Name), other.Player), nil, false, other.Id == player.UserId, nil, colorOf(other))
 		end
 	end
 end

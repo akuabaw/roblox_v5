@@ -157,6 +157,7 @@ menjalankan dua gerakan bergantian:
 | Naik mobil         | F di samping pintu  | Tombol di pintu   |
 | Turun dari mobil   | F                   | EXIT              |
 | Gas, rem, belok    | W, S, A dan D       | Stik gerak        |
+| Mark (Match saja)  | Z                   | Tombol MARK       |
 
 - Pemain spawn dengan tangan kosong; senjata keluar setelah tekan 1, 2, atau 3.
   Tekan tombol yang sama lagi untuk menyimpannya.
@@ -386,8 +387,19 @@ ada di `Config/Zone`.
   berputar mengikuti kamera; panah pemain mengikuti arah badannya. Hanya posisi
   rekan setim yang tampil, musuh tidak pernah.
 
-- Nametag dan backpack bawaan Roblox dimatikan di Lobby dan Match. Rekan setim
-  memakai label nama buatan sendiri.
+- Mark: Z menandai titik yang ditunjuk crosshair. Hanya rekan setim yang melihatnya, di
+  dunia (nama penanda dan jarak) dan di minimap. Kuning milik sendiri, biru milik rekan,
+  merah kalau yang ditandai musuh. Titiknya diam, tidak mengikuti musuh, supaya tidak
+  membocorkan posisi di balik tembok. Satu penanda per pemain, tampil 8 detik, jeda
+  1 detik (angka awal). Hanya saat Persiapan dan tempur, dan hanya pemain yang hidup.
+
+- Nametag dan backpack bawaan Roblox dimatikan di Lobby dan Match, diganti
+  nametag buatan sendiri dengan tag crew di atas nama. Di Lobby tampil di atas
+  pemain lain dalam 60 studs. Di Match hanya rekan setim. Lawan, termasuk di
+  arena FFA, tidak diberi nama supaya posisinya tidak bocor.
+- Kill feed menampilkan tag crew di depan nama.
+- Di Lobby, badan pemain lain bisa diklik untuk membuka profilnya: level, crew
+  (atau NONE), kill, win, K/D, dan senjata favorit.
 
 ### Vest dan healing
 
@@ -407,13 +419,16 @@ mobil.
 - Langkah, lompat, dan jatuh memakai suara bawaan Roblox. Di dalam mobil
   tidak ada suara langkah.
 - Suara tempur dibuat dengan
-  `tools/make_sounds.ps1`, kecuali Wraith, Warden, dan Bastion. Wraith:
-  letusan teredam `assets/sounds/Wraith2.wav` dan gemanya `Silenced_Echo.wav`.
-  Warden: letusan dan gema dari rekaman `assets/sounds/wraith.mp3` lewat
-  `tools/make_wraith_sounds.ps1`.
-  Bastion: `assets/sounds/Bastion.wav` dan gemanya `Bastion_Echo.wav`.
+  `tools/make_sounds.ps1`, kecuali letusan senjata. Semua letusan dari
+  dua soundpack di `assets/sounds/` dengan nama senjatanya (Bastion:
+  `Bastion2.wav`; Wraith: `Wraith3.wav`), dengan gema umum `ShotEcho`. Lisensi soundpack belum dipastikan.
 - Tembakan dua lapis: letusan tajam sampai sekitar 500 studs, gema rendah
   sampai sekitar 1.500 studs, makin jauh makin kecil.
+- Penembak mendengar suara peluru kena badan (`assets/sounds/BulletHit.wav`),
+  hanya di client-nya. Pisau memakai suara kena yang lama.
+- Pemain yang mati tertembak mendengar suara mati (`assets/sounds/Death.wav`).
+  Hanya dia yang mendengar; mati karena pisau, zona, atau ledakan tanpa suara ini.
+  Suara mati bawaan Roblox dimatikan.
 - Gema bisa dimatikan di `Config/Sounds`: `EchoEnabled = false` untuk semua
   senjata, atau `Echo = false` pada satu senjata.
 - Angka awal ada di `Config/Sounds`.
@@ -502,7 +517,10 @@ Semua angka di bagian ini angka awal.
 
 - Pemain baru boleh menggantikan bot di awal ronde berikutnya.
 
-- Bot diberi tanda BOT. Kill terhadap bot tidak dihitung untuk quest.
+- Bot tampil seperti pemain, tanpa tanda BOT: nama, wajah, rambut, pakaian, dan
+  aksesorinya diacak tiap match dan tetap selama match itu. Itemnya hanya buatan
+  Roblox, dan namanya disusun dari potongan kata, bukan diambil dari pemain asli.
+  Badan dan hitbox sama dengan pemain. Kill terhadap bot dihitung untuk quest.
 
 - Bot naik mobil timnya di 6 detik terakhir persiapan, berdua per mobil, dan
   menyetir ke dalam zona. Satu mobil disisakan untuk tiap pemain asli yang
@@ -521,11 +539,14 @@ Semua angka di bagian ini angka awal.
 - Harus 10 pemain asli. Tidak ada bot dan tidak ada pengganti, kecuali
   pemain yang sama rejoin.
 
-- Mencari rating berdekatan (±100), melebar tiap 15 detik. Selisih rating
-  tertinggi dan terendah dalam satu party maksimal 300; diperketat ke 200
-  saat game sudah ramai.
+- Mencari lawan dari ±1 divisi, melebar tiap 15 detik sampai paling jauh ±4
+  divisi.
 
-- Pemain keluar: rating turun dan cooldown antrean.
+- Party 4-5 orang diutamakan melawan party 3-5 orang; setelah 2 menit boleh
+  melawan siapa saja.
+
+- Syarat level, rating, party beda divisi, dan hukuman keluar ada di bagian
+  Ranked di bawah.
 
 ### Matchmaking
 
@@ -568,21 +589,86 @@ Semua angka di bagian ini angka awal.
 
 ### Ranked
 
-Rating awal 1000. Naik/turun dihitung dengan ELO antar rata-rata tim (K
-= 32). Draw bernilai 0,5: tim dengan rating lebih rendah naik sedikit,
-tim yang lebih tinggi turun sedikit. Draw tidak dihitung sebagai menang
-untuk quest.
+Belum dibuat. Aturan disepakati sementara (2026-12-30) dan dibandingkan lagi
+sebelum dikerjakan; semua angka adalah angka awal.
 
-| Tier     | Rating (awal) |
-|----------|---------------|
-| Rookie   | di bawah 1000 |
-| Bronze   | 1000-1099     |
-| Silver   | 1100-1199     |
-| Gold     | 1200-1349     |
-| Platinum | 1350-1499     |
-| Diamond  | 1500-1699     |
-| Master   | 1700-1899     |
-| Legend   | 1900 ke atas  |
+Syarat masuk: level 20.
+
+Yang disimpan hanya satu angka, poin rank (rating), mulai dari 1000 dan
+paling rendah 0. Tier dan divisi dibaca dari angka itu. Batas tier tidak
+diubah di tengah season.
+
+Poin dasar ditentukan tier pemain sendiri, jadi makin tinggi makin sulit:
+
+| Tier              | Menang | Kalah | Win rate supaya tidak turun |
+|-------------------|--------|-------|-----------------------------|
+| Iron, Bronze      | +24    | -14   | 37%                         |
+| Silver, Gold      | +22    | -16   | 42%                         |
+| Platinum, Diamond | +20    | -20   | 50%                         |
+| Phantom, Overlord | +18    | -22   | 55%                         |
+
+- Kekuatan lawan: 2 poin per divisi selisih rata-rata kedua tim, maksimal 6.
+  Melawan tim yang lebih tinggi, menang dapat lebih banyak dan kalah hilang
+  lebih sedikit; melawan tim yang lebih rendah sebaliknya.
+- Partisipasi menambah atau mengurangi maksimal 6. Poinnya damage + 50 per
+  kill + 25 per assist, dibandingkan dengan rata-rata tim sendiri.
+- Menang selalu naik dan kalah selalu turun. Pemain yang bagus tetapi kalah
+  hanya turun sedikit.
+- Draw: hanya kekuatan lawan yang dihitung, jadi tim yang lebih rendah naik
+  sedikit dan tim yang lebih tinggi turun sedikit. Draw tidak dihitung sebagai
+  menang untuk quest.
+- Urutan: (dasar + kekuatan lawan + partisipasi), dikali penalti party, dikali
+  penempatan atau potongan tim yang ditinggal, lalu dibulatkan.
+
+Party beda divisi kena penalti, dihitung per pemain dari jarak divisi ke
+anggota party yang paling jauh darinya. Jarak sampai 3 divisi masih normal,
+misalnya Silver 1 dan Gold 1:
+
+| Jarak divisi  | Rating saat menang | Rating saat kalah |
+|---------------|--------------------|-------------------|
+| 0-3           | 100%               | 100%              |
+| 4             | 75%                | 125%              |
+| 5             | 50%                | 150%              |
+| 6 atau lebih  | tidak bisa antre bersama | -           |
+
+Jarak divisi = selisih `floor(rating / 100)`, juga di Overlord yang tidak punya
+divisi, dan selama penempatan saat tier belum tampil.
+
+Saat draw, penalti party tidak dihitung.
+
+- Penempatan: 5 match pertama rating berubah dua kali lipat, dan tier baru
+  tampil setelahnya.
+- Pemain keluar boleh rejoin. Kalau tidak kembali: dihitung kalah, ditambah
+  -20, dan cooldown antrean 10 menit, 1 jam, lalu 24 jam kalau diulang.
+- Tim yang ditinggal dan kalah hanya kehilangan setengah rating.
+- Season sekitar 2 bulan, lalu rating ditarik setengah jalan ke 1000 (1600
+  menjadi 1300). Mulai setelah pemain ramai.
+
+Ditunda: rating tersembunyi khusus untuk mencari lawan, setelah pemain ramai.
+
+Sopir tidak mendapat poin partisipasi tambahan, karena ia juga bisa menembak.
+
+Tiap tier punya 3 divisi selebar 100 rating; 1 paling rendah, 3 paling tinggi.
+Pemain baru (1000) mulai dari Bronze 1.
+
+| Tier     | Divisi 1     | Divisi 2  | Divisi 3  |
+|----------|--------------|-----------|-----------|
+| Iron     | di bawah 800 | 800-899   | 900-999   |
+| Bronze   | 1000-1099    | 1100-1199 | 1200-1299 |
+| Silver   | 1300-1399    | 1400-1499 | 1500-1599 |
+| Gold     | 1600-1699    | 1700-1799 | 1800-1899 |
+| Platinum | 1900-1999    | 2000-2099 | 2100-2199 |
+| Diamond  | 2200-2299    | 2300-2399 | 2400-2499 |
+| Phantom  | 2500-2599    | 2600-2699 | 2700-2799 |
+| Overlord | 2800 ke atas, tanpa divisi | - | -     |
+
+Logo tiap tier ada di `assets/ranks/` (digambar `tools/make_rank_logos.ps1`).
+Iron sampai Diamond memakai lambang V, Phantom bertudung, Overlord bertanduk dan
+bermahkota. Satu logo per tier; divisi 1-3 ditulis sebagai angka di sampingnya.
+Efek bergerak (contoh: `assets/ranks/effects_preview.html`) makin megah menurut
+tier: Iron sampai Gold kilau tipis yang sama, Platinum cahaya mengelilingi logo,
+Diamond pecahan kristal, Phantom api ungu dan roh, Overlord kobaran api dan sinar.
+Efek penuh hanya di logo besar (profil, naik rank, podium).
 
 ### Quest hadiah
 
@@ -626,9 +712,10 @@ bersama oleh Lobby dan Match. Yang sudah disimpan:
 - Kill, death, match, win, dan lose Casual; FFA tidak dicatat. K/D dihitung
   dari angka ini. Assist belum disimpan.
 - Kill per senjata, untuk senjata favorit di menu profil.
+- Id crew yang diikuti dan waktu terakhir keluar dari crew.
 
 Belum dibuat: skin mobil, statistik Ranked (terpisah dari Casual), rating
-(tier dihitung dari rating), crew yang diikuti, dan semua leaderboard.
+(tier dihitung dari rating), dan semua leaderboard.
 
 Aturan penyimpanan:
 
@@ -674,18 +761,31 @@ Belum diputuskan: leaderboard K/D.
 
 ### Crew
 
-Belum dibuat; dikerjakan setelah profil pemain. Angka di bawah angka awal.
+Sudah dibuat, kecuali leaderboard crew. Angka di bawah angka awal
+(`Config/Crew`).
 
 | Hal          | Aturan                                                                      |
 |--------------|-----------------------------------------------------------------------------|
 | Membuat      | Level 5 dan 1.000 koin                                                      |
 | Nama         | Unik, 3-14 huruf, lewat filter teks Roblox; belum bisa diganti              |
+| Tag          | Unik, 3-4 huruf atau angka, lewat filter teks; tampil di nametag dan kill feed |
+| Logo         | Pilih 1 dari 12 logo dan 1 dari 5 warna saat membuat; belum bisa diganti   |
 | Anggota      | Maksimal 20; satu pemain satu crew                                          |
-| Jabatan      | Leader, Officer, Member; Officer boleh mengundang dan mengeluarkan Member   |
-| Masuk        | Undangan, hanya ke pemain di lobby yang sama                                |
-| Keluar       | Jeda 24 jam sebelum masuk crew lain                                         |
+| Jabatan      | Leader, Officer, Member; Officer boleh mengundang, menjawab permintaan, mengubah Open/Request, dan mengeluarkan Member |
+| Masuk        | Open: siapa pun langsung masuk. Request (awal): meminta dulu, lalu diterima. Undangan tetap bisa di keduanya |
+| Keluar       | Jeda 24 jam sebelum masuk, meminta masuk, atau membuat crew lain; berlaku juga untuk yang dikeluarkan |
 | Leader keluar| Pindah ke Officer terlama, lalu Member terlama                              |
 
+- Pemain tanpa crew yang membuka menu Crew melihat daftar crew (50 teratas menurut
+  poin) dengan tombol JOIN atau REQUEST, dan tombol CREATE CREW.
+- Permintaan masuk tersimpan di data crew, maksimal 50, dan menunggu sampai dijawab
+  walaupun Leader dan semua Officer sedang offline. Hanya Leader dan Officer yang
+  melihatnya. Pemain boleh meminta ke beberapa crew; yang pertama menerima yang
+  berlaku. Kalau diterima saat offline, ia sudah menjadi anggota saat masuk lagi.
+- Undangan dikirim dari menu Crew atau dari profil pemain yang diklik di Lobby, hanya
+  ke pemain di lobby yang sama yang belum punya crew.
+- Crew yang ditinggal anggota terakhirnya dihapus, dan nama serta tag-nya bisa
+  dipakai lagi.
 - Level crew naik dari poin yang dikumpulkan anggotanya: kill pemain asli
   1 poin, win yang sah 10 poin. Naik dari level n butuh 100 x n poin.
   Poin tetap di crew saat anggotanya keluar.
@@ -702,8 +802,11 @@ Belum dibuat; dikerjakan setelah profil pemain. Angka di bawah angka awal.
   atau offline, yang tampil adalah data terakhir yang tersimpan.
 - Data crew disimpan terpisah dari profil pemain, dan daftar anggota di
   crew yang menjadi patokan. Status online cukup di MemoryStore.
-- Ditunda: chat crew, bank koin, perang crew, upload logo, daftar crew
-  publik, dan tag crew di dekat nama.
+- Kalau pemain meminta datanya dihapus, namanya di daftar anggota dan daftar
+  permintaan crew harus dihapus juga secara manual; Roblox tidak bisa menandainya
+  otomatis untuk lebih dari 4 pemain per data.
+- Ditunda: chat crew, bank koin, perang crew, upload logo sendiri, dan pencarian
+  nama di daftar crew.
 
 ## PRD: Tujuan dan requirement
 

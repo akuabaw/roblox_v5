@@ -2,10 +2,12 @@
 -- Tampilan zona: dinding lingkaran di dunia, minimap, dan peringatan saat di luar zona. Tahap zona ditulis di papan skor (Controllers/RoundHud).
 -- Letak dan damage ditentukan server (Services/Round); di sini hanya digambar.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local MarkConfig = require(ReplicatedStorage.Config.Mark)
 local Minimap = require(ReplicatedStorage.Config.Minimap)
 local Fighters = require(ReplicatedStorage.Fighters)
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
@@ -134,6 +136,7 @@ self.Text = "▲"
 self.TextStrokeTransparency = 0
 self.ZIndex = 3
 local allyDots: { Frame } = {}
+local markDots: { Frame } = {}
 
 -- Peringatan di bawah papan skor
 local alert = make("Frame", "Alert", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.17), UDim2.fromOffset(620, 62), gui)
@@ -209,10 +212,32 @@ local function drawAllies()
 	end
 end
 
+-- Penanda tim (Controllers/Mark): belah ketupat; yang jauh menempel di tepi sebagai penunjuk arah
+local function drawMarks()
+	local points = CollectionService:GetTagged(MarkConfig.Tag)
+	for index, point in points do
+		local dot = markDots[index]
+		if not dot then
+			dot = makeDot("Mark", WHITE, 11)
+			dot.Rotation = 45
+			;(dot:FindFirstChildOfClass("UICorner") :: UICorner):Destroy()
+			markDots[index] = dot
+		end
+		local position = (point :: Attachment).WorldPosition
+		dot.Position = onMinimap(position.X, position.Z, true)
+		dot.BackgroundColor3 = point:GetAttribute("Color") :: Color3
+		dot.Visible = true
+	end
+	for index = #points + 1, #markDots do
+		markDots[index].Visible = false
+	end
+end
+
 RunService.RenderStepped:Connect(function()
 	updateHeading()
 	drawMap()
 	drawAllies()
+	drawMarks()
 
 	local state = workspace:GetAttribute("RoundState")
 	gui.Enabled = state ~= "MatchEnd" and not player:GetAttribute("MenuOpen") and not player:GetAttribute("Cinematic")

@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local FeedMotion = require(ReplicatedStorage:WaitForChild("FeedMotion")) -- animasi kill feed
+local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
 local Reticle = require(ReplicatedStorage:WaitForChild("Reticle"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 
@@ -652,8 +653,8 @@ local killedBy: Kill? = nil
 local resultAt: number? = nil
 
 local function onKill(entry: Kill, victim: Death)
-	local killerName = shortName(entry.Killer.DisplayName)
-	task.spawn(addFeed, killerName, victim.Name, entry.Weapon, entry.Killer == player, victim.Victim == player)
+	local killerName = Nametag.Tagged(shortName(entry.Killer.DisplayName), entry.Killer)
+	task.spawn(addFeed, killerName, Nametag.Tagged(victim.Name, victim.Victim), entry.Weapon, entry.Killer == player, victim.Victim == player)
 	if victim.Victim == player then
 		killedBy = entry
 	elseif entry.Killer == player then
@@ -707,7 +708,7 @@ local function collect(ranking: { Entry })
 			onKill(table.remove(kills, found) :: Kill, victim)
 		elseif now - victim.At > MATCH_WINDOW then
 			table.remove(deaths, index)
-			task.spawn(addFeed, nil, victim.Name, nil, false, victim.Victim == player)
+			task.spawn(addFeed, nil, Nametag.Tagged(victim.Name, victim.Victim), nil, false, victim.Victim == player)
 		else
 			index += 1
 		end

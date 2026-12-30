@@ -15,7 +15,6 @@ local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 local player = Players.LocalPlayer
 local leaveArena = ReplicatedStorage.Remotes:WaitForChild("LeaveArena") :: RemoteEvent
 local partyRemote = ReplicatedStorage.Remotes:WaitForChild("Party") :: RemoteEvent
-local context = player:WaitForChild("GameplayContext") :: InputContext
 
 local function makeGui(name: string, order: number): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -119,12 +118,8 @@ local cursorLabel = Interface.Label("Title", "", 82, 11, 180, 22, BOLD, COLORS.B
 cursorLabel.TextStrokeTransparency = 0.5
 
 local function setCursorFree(value: boolean)
-	player:SetAttribute("CursorFree", value)
+	player:SetAttribute("CursorFree", value) -- klik dengan kursor bebas tidak ikut menembak atau membidik (Simulation/Combat)
 	cursorLabel.Text = if value then "LOCK CURSOR" else "FREE CURSOR"
-	-- Klik dengan kursor bebas tidak ikut menembak atau membidik
-	for _, name in { "FireAction", "AimAction" } do
-		(context:WaitForChild(name) :: InputAction).Enabled = not value
-	end
 end
 setCursorFree(false)
 

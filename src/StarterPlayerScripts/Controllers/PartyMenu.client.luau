@@ -1,5 +1,6 @@
 --!strict
--- Layar lobby (pilih mode dan party), slot party di HUD, dan pop up undangan. Isi party dari Services.Party lewat remote "Party".
+-- Layar lobby (pilih mode dan party), slot party di HUD, dan pop up undangan (party dan crew). Isi party dari Services.Party
+-- lewat remote "Party".
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +28,6 @@ type State = { Mode: string, ModeId: string, Members: { Member }, Starting: bool
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("Party") :: RemoteEvent
 local playRemote = ReplicatedStorage.Remotes:WaitForChild("Play") :: RemoteEvent
-local context = player:WaitForChild("GameplayContext") :: InputContext
 local state: State? = nil
 
 local function makeImage(name: string, x: number, y: number, size: number, parent: Instance): ImageLabel
@@ -116,7 +116,6 @@ local function setOpen(open: boolean)
 	panel.Visible = open
 	pickLayer.Visible = false
 	player:SetAttribute("MenuOpen", open)
-	context.Enabled = not open -- klik di menu tidak ikut menembak
 end
 
 type Card = { Plate: TextButton, Body: ImageLabel, Name: TextLabel, Level: TextLabel, Status: TextLabel, Plus: TextLabel, Hint: TextLabel, Kick: TextButton }
@@ -365,11 +364,32 @@ timer.BackgroundColor3 = COLORS.Amber
 timer.BorderSizePixel = 0
 timer.Parent = popup
 
-local expiresAt, duration = 0, 1
+type Invite = { Remote: RemoteEvent, UserId: number, Name: string, Text: string, Time: number, ExpiresAt: number }
+local invites: { Invite } = {} -- yang pertama sedang tampil; undangan party dan crew bisa datang bersamaan
+local function showInvite()
+	while invites[1] and invites[1].ExpiresAt <= os.clock() do
+		table.remove(invites, 1) -- server yang memberi tahu pengundang
+	end
+	local invite = invites[1]
+	popup.Visible = invite ~= nil
+	if invite then
+		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		popupHead.Image = headshot(invite.UserId)
+		popupName.Text = string.upper(invite.Name)
+		popupText.Text = invite.Text
+		acceptTitle.Text = if keyboard then "ACCEPT  Y" else "ACCEPT"
+		denyTitle.Text = if keyboard then "DENY  N" else "DENY"
+	end
+end
+local function addInvite(source: RemoteEvent, value: any, text: string)
+	table.insert(invites, { Remote = source, UserId = value.UserId, Name = value.From or value.Name, Text = text, Time = value.Time, ExpiresAt = os.clock() + value.Time })
+	showInvite()
+end
 local function respond(value: boolean)
-	if popup.Visible then
-		popup.Visible = false
-		remote:FireServer("Respond", value)
+	local invite = table.remove(invites, 1)
+	if invite then
+		invite.Remote:FireServer("Respond", value)
+		showInvite()
 	end
 end
 accept.Activated:Connect(function()
@@ -386,11 +406,12 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 RunService.Heartbeat:Connect(function()
-	if popup.Visible then
-		local left = expiresAt - os.clock()
-		timer.Size = UDim2.fromOffset(654 * math.clamp(left / duration, 0, 1), 6)
+	local invite = invites[1]
+	if invite then
+		local left = invite.ExpiresAt - os.clock()
+		timer.Size = UDim2.fromOffset(654 * math.clamp(left / invite.Time, 0, 1), 6)
 		if left <= 0 then
-			popup.Visible = false -- server yang memberi tahu pengundang
+			showInvite()
 		end
 	end
 end)
@@ -474,15 +495,13 @@ remote.OnClientEvent:Connect(function(kind: string, value: any)
 	elseif kind == "Notice" then
 		showNotice(value, COLORS.Bone)
 	elseif kind == "Invite" then
-		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-		popupHead.Image = headshot(value.UserId)
-		popupName.Text = string.upper(value.Name)
-		popupText.Text = `INVITED YOU TO PLAY {value.Mode}`
-		acceptTitle.Text = if keyboard then "ACCEPT  Y" else "ACCEPT"
-		denyTitle.Text = if keyboard then "DENY  N" else "DENY"
-		duration = value.Time
-		expiresAt = os.clock() + duration
-		popup.Visible = true
+		addInvite(remote, value, `INVITED YOU TO PLAY {value.Mode}`)
+	end
+end)
+local crewRemote = ReplicatedStorage.Remotes:WaitForChild("Crew") :: RemoteEvent
+crewRemote.OnClientEvent:Connect(function(kind: string, value: any)
+	if kind == "Invite" then
+		addInvite(crewRemote, value, `INVITED YOU TO JOIN {value.Crew}`)
 	end
 end)
 playRemote.OnClientEvent:Connect(function(_, reason: string?)

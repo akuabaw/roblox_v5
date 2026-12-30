@@ -1,5 +1,124 @@
 # Changelog
 
+## 2026-12-31: Logo rank
+
+- 8 logo rank di `assets/ranks/` (satu PNG 512 piksel per rank, `logos.png` berisi semuanya, `preview.png` untuk dilihat), digambar `tools/rank_logos.html` lewat `tools/make_rank_logos.ps1`
+- Contoh efek semua rank di `assets/ranks/effects_preview.html`: Iron sampai Gold kilau tipis yang sama, lalu makin megah dari Platinum sampai Overlord
+- Belum diunggah ke Roblox dan belum dipakai di game
+
+## 2026-12-30: Aturan Ranked dicatat di GDD
+
+- Tier: Iron, Bronze, Silver, Gold, Platinum, Diamond, Phantom, Overlord; tiap tier 3 divisi selebar 100 rating, kecuali Overlord; pemain baru mulai dari Bronze 1
+- Syarat level 20, poin per tier (menggantikan ELO) ditambah kekuatan lawan dan partisipasi, penalti party berjarak lebih dari 3 divisi (menggantikan batas selisih 300), penempatan, hukuman keluar, dan season
+- Disepakati sementara, belum dibuat di game
+
+## 2026-12-30: Suara peluru kena badan untuk penembak
+
+- `Controllers/Sound`: peluru yang kena badan memutar `BulletHit` di client penembak saja; pisau tetap `HitConfirm`. File `assets/sounds/BulletHit.wav` (hening di awal dan akhir dipotong)
+- Suara `BodyHit` di badan korban, yang terdengar orang sekitar, tidak berubah
+- Suara mati bawaan Roblox (`Died`, `uuhhh.mp3`) dimatikan untuk semua karakter
+
+## 2026-12-30: Suara saat pemain mati
+
+- Pemain yang mati tertembak mendengar suara `Death`; hanya dia yang mendengar, dan hanya untuk tembakan (bukan pisau, zona, ledakan, atau reset). `Simulation/Combat` di server menaikkan attribute `ShotDeaths` milik korban, `Controllers/Sound` memutarnya. File `assets/sounds/Death.wav` (dari `kill effect.mp3`, hening di awal dipotong)
+- Suara kill untuk penembak tidak berubah
+
+## 2026-12-30: Suara Wraith, Raptor, dan Warden diganti lagi
+
+- Wraith memakai soundpack pertama nomor 15 (`Wraith3.wav`), Raptor nomor 24, Warden soundpack rifle nomor 16
+- Wraith tidak lagi teredam; gema khususnya diganti `ShotEcho`
+
+## 2026-12-30: Suara tembakan baru untuk tujuh senjata
+
+- Dari soundpack pertama: Raptor 47, Viper 40, Talon 11, Cobra 13. Dari soundpack rifle: Rifle 12, Bastion 19 (jeda 23 ms di awal dipotong), Warden 13. Wraith tidak berubah
+- `Config/Sounds`: satu suara per senjata, pitch 1, volume disamakan dengan suara lama. Gema khusus Warden dan Bastion diganti `ShotEcho` karena dibuat dari letusan lama
+- `AKSound` dimatikan (Enabled = false) di kedua place karena menimpa suara Rifle
+- Ketujuh suara diunggah ke grup. Lisensi soundpack belum dipastikan
+
+## 2026-12-30: Logo crew, daftar crew, dan permintaan masuk
+
+- Membuat crew sekarang memilih 1 dari 12 logo (`assets/crew/logos.png`, digambar `tools/make_crew_logos.ps1`). Logonya tampil di menu crew dan daftar crew
+- Menu Crew untuk pemain tanpa crew berisi daftar crew dan tombol CREATE CREW. Daftarnya dari OrderedDataStore baru `CrewRank` (id crew dan poinnya)
+- Crew punya pilihan Open atau Request, diubah Leader atau Officer. Open langsung masuk; Request mengirim permintaan yang tersimpan di data crew sampai Leader atau Officer menekan ACCEPT atau DECLINE
+- `PlayerData`: `Peek`, `Send`, dan `Messages`. Pemain yang diterima atau dikeluarkan saat offline atau di server lain mendapat hasilnya lewat pesan ProfileStore
+- Aturan berubah: pemain yang dikeluarkan sekarang juga terkena jeda 24 jam, dihitung dari saat dikeluarkan
+- `Controllers/LobbyPanels`: tombol INVITE TO CREW di profil pemain lain yang belum punya crew, hanya untuk Leader dan Officer
+- `tests/crew.luau` ditambah kasus logo, daftar, permintaan, Open, dan pesan. Lolos di Studio
+- Lolos tes dengan 2 pemain: meminta dan diterima, dikeluarkan, diundang dari profil, crew Open, Member biasa ditolak server, dan diterima saat offline lalu masuk lagi. HP, server online, dan filter teks belum dites
+
+## 2026-12-30: Nametag, tag crew di kill feed, dan profil pemain lain
+
+- `Nametag` (baru, kedua place): nama di atas kepala dengan tag crew berwarna crew-nya. Di Lobby tampil di atas pemain lain dalam 60 studs dan tidak menembus tembok (`Controllers/Nametag`, baru); di Match menggantikan label rekan setim di `Controllers/RoundHud`. Lawan di Match dan di arena FFA tidak diberi nama
+- Kill feed Match dan FFA menampilkan `[TAG]` di depan nama. `Fighters` ditambah `Player`
+- Lobby: klik atau ketuk badan pemain lain di luar shooting range dan arena membuka profilnya. Menu Profile menampilkan crew, atau NONE
+- `CrewData`: attribute pemain `CrewTag`, `CrewName`, `CrewColor`; pencocokan crew saat masuk (`Verify`) pindah dari `Services/Crew` ke sini, jadi berjalan di Match juga
+- Lolos tes di Studio dengan 2 pemain di Lobby, termasuk undangan crew sampai masuk. Di Match dites dengan satu pemain dan bot. HP dan server online belum
+
+## 2026-12-30: Tag crew
+
+- Pembuat crew menentukan tag: 3-4 huruf atau angka, unik, dan lewat filter teks seperti nama. Tag tampil di lambang crew, menggantikan singkatan nama
+- `Config/Crew` dan `CrewData` (kedua place): `Tag` disimpan di data crew, dan dipesan di `CrewNames` dengan key `#TAG`. Tag dilepas saat crew-nya dihapus
+- Lobby: `Services/Crew` dan `Controllers/CrewMenu`, kolom TAG di formulir
+- `tests/crew.luau` ditambah kasus tag. Lolos di Studio, termasuk membuat crew lewat menu. Filter teks tidak berjalan di Studio, jadi belum dites
+
+## 2026-12-30: Crew dan databasenya
+
+- `CrewData` (baru, kedua place): data crew di DataStore `Crews` dan `CrewNames` (nama unik), terpisah dari data pemain. Isinya membuat, masuk, keluar, mengeluarkan, jabatan, poin, ringkasan anggota, dan status online (MemoryStore, tiap menit). Tes di Studio memakai penyimpanan terpisah
+- `PlayerData`: key baru `Crew` (id crew, waktu keluar, coins yang belum pasti)
+- Lobby: `Services/Crew` dan `Controllers/CrewMenu` (baru) menggantikan contoh tampilan di `LobbyPanels`. Daftar anggota, profil anggota, undang, naik atau turun jabatan, keluarkan, dan keluar
+- `Controllers/PartyMenu`: pop up undangan dipakai party dan crew; kalau datang bersamaan, tampil bergantian
+- Match: `Services/Round` memberi poin crew (kill pemain asli 1, win yang dihitung 10), dikirim sekali setelah match atau saat pemain keluar
+- `tests/crew.luau` (baru). Lolos di Studio, termasuk crew berisi 9 anggota, win di match, dan keluar di tengah match. Undangan antara dua pemain asli, server online, dan HP belum dites
+
+## 2026-12-30: Bot berpenampilan dan bernama seperti pemain
+
+- `Bots` dan `Config/Bots`: tiap bot mendapat wajah, rambut atau topi, baju, celana, warna kulit, dan kadang aksesori secara acak dari 94 item katalog buatan Roblox. Badan dan hitbox tetap sama dengan pemain
+- Nama tanpa tanda [BOT], disusun acak dari potongan kata (FrostWolf27, itz_Luna, mia_204). Penampilan dan nama tetap selama satu match
+- Kalau item gagal dimuat, bot memakai badan yang sama tanpa item
+- `Controllers/RoundHud`: papan skor Tab menggambar kepala bot; sebelumnya kotak fotonya kosong
+- Lolos tes di Studio: 94 item termuat, 9 bot berbeda, sama di ronde 2. Belum diukur di HP
+
+## 2026-12-30: Nametag bawaan Roblox di podium
+
+- Tim yang kalah menonton podium tanpa badan, dan nama bawaan pemain pemenang muncul lagi di atas kepalanya. Dugaan: `StarterPlayer.NameDisplayDistance` = 0 hanya berlaku lewat badan penonton
+- `Simulation/Combat` (kedua place): nama dan bar HP bawaan dimatikan di badan setiap pemain dan bot saat muncul. Baris yang sama di `Bots` dihapus
+- Dicek di Studio: pengaturannya terpasang di pemain dan semua bot. Tampilannya belum dites dengan dua pemain
+
+## 2026-12-30: Mark, penanda untuk rekan setim (Z)
+
+- Khusus Match: `Services/Mark`, `Controllers/Mark`, `Config/Mark` (baru). Z atau tombol MARK menandai titik di crosshair; rekan setim melihatnya di dunia (nama dan jarak) dan di minimap
+- Merah kalau yang ditandai musuh; titiknya tidak mengikuti musuh. Satu penanda per pemain, 8 detik, jeda 1 detik
+- Server hanya mengirim ke tim yang sama, dan menolak titik yang tidak wajar, terlalu jauh, terlalu sering, atau dari pemain mati
+- `Simulation/Combat` (kedua place): hasil `Trace` ditambah `AimTarget`. Perhitungan peluru tidak berubah
+- `Controllers/Zone` menggambar titik penanda; `Controllers/RoundHud` menambah petunjuk tombol Z
+- Lolos tes di Studio dengan satu pemain. Belum dites dengan dua pemain asli dan di HP
+
+## 2026-12-30: Tombol tidak tersangkut saat membuka menu
+
+- Sebelumnya, membuka menu sambil menahan tembak membuat server terus menembak sampai magazen habis, dan Shift bisa tetap dianggap ditekan setelah menu ditutup
+- `Simulation/Combat` dan `Simulation/Vehicle` (kedua place): selama menu terbuka, cinematic, atau kursor bebas, tombol main diabaikan di client dan server lewat `MenuAction` dan `CursorAction`
+- Semua menu di Match dan Lobby cukup memasang attribute `MenuOpen`; tidak ada lagi yang mematikan `GameplayContext`
+- Lolos tes di Studio: menu LEAVE di Match, menu senjata dan Alt di Lobby, klik STAY tidak menembak, F diabaikan saat menu terbuka. Belum dites di HP
+
+## 2026-12-30: Pemain diam selama cinematic, dan error Energy
+
+- `Simulation/Combat` (kedua place): tombol pemain diabaikan di client dan server selama loading, perkenalan tim, dan podium. Sebelumnya server tidak tahu W dilepas, jadi pemain lari di tempat
+- `Simulation/Combat` (`Energy`): error "attempt to index nil with 'X'" di Output saat badan baru muncul sudah diperbaiki
+- Lolos tes di Studio: W dan Shift ditahan sampai podium draw dan menang (podiumnya ditiru, bukan dari match penuh), dan W ditahan atau dilepas saat perkenalan. Belum dites di HP
+
+## 2026-12-30: Badan roboh saat mati, dan warning Chassis hilang
+
+- `Simulation/Combat` (`showRagdoll`, kedua place): badan pemain yang mati sekarang roboh di layar. Sebelumnya hanya roboh di server, sedangkan di layar berdiri kaku
+- `Simulation/Vehicle` (`predictNearby`, kedua place): warning "Chassis is not predicted" tidak muncul lagi. Warning itu tidak merusak mobil
+- Lolos tes di Studio: mati saat diam, berjalan, dan menyetir; mati dan muncul lagi 3 kali di Lobby; naik, menyetir, dan turun dari mobil. Belum dites online atau dengan dua pemain asli
+
+## 2026-12-30: Mobil tidak berputar sekejap saat bot naik
+
+- Penyebab (klip 13:31): `Turn` milik bot masih menyala 1-2 frame di layar pemain setelah bot duduk, jadi mobil ikut berputar 24-32 derajat ke arah hadap bot, lalu dikoreksi server 0,15 detik kemudian
+- `Simulation/Vehicle` (`releaseRiders`, kedua place): client mematikan `Turn` dan `Glide` orang yang duduk sebelum tiap langkah fisika
+- Lolos tes di Studio dengan ping 110 ms: bot naik lebih dari 300 kali di mobil utuh dan ban pecah, sebagai penumpang dan sopir, dan 4 ronde bot naik sendiri. Dari 113 kali yang dicatat per frame, sekali mobil bergeser 0,3 stud selama satu frame
+- Belum dites: server online
+
 ## 2026-12-30: Tanda progres fase 95%
 
 - `docs/GDD.md`: Fase 1 sampai 6 ditandai 95% (keputusan pemilik). Fase 0 tetap selesai, Fase 7 tidak diubah

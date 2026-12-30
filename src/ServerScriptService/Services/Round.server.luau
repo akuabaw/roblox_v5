@@ -14,6 +14,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Teams = game:GetService("Teams")
 
+local Crew = require(ReplicatedStorage.Config.Crew)
 local Maps = require(ReplicatedStorage.Config.Maps)
 local MatchRewards = require(ReplicatedStorage.Config.MatchRewards)
 local Rules = require(ReplicatedStorage.Config.Rules)
@@ -24,6 +25,7 @@ local Zone = require(ReplicatedStorage.Simulation.Zone)
 local ZonePlan = require(ServerScriptService.ZonePlan)
 local Nav = require(ServerScriptService.Nav)
 local Bots = require(ServerScriptService.Bots)
+local CrewData = require(ServerScriptService.CrewData)
 local Earnings = require(ServerScriptService.Earnings)
 local MapBan = require(ServerScriptService.MapBan)
 local MapLoader = require(ServerScriptService.MapLoader)
@@ -176,6 +178,7 @@ local function saveKill(killer: any, victim: Player?, data: any, kill: any, seat
 		end
 	end)
 	if victim then
+		CrewData.AddPoints(killer, Crew.KillPoints)
 		PlayerData.Update(victim, function(saved)
 			saved.Casual.Deaths += 1
 		end)
@@ -750,7 +753,11 @@ local function saveMatch(winner: string)
 				data.Casual.Losses += 1
 			end
 		end)
+		if winner == side then
+			CrewData.AddPoints(player, Crew.WinPoints)
+		end
 	end
+	CrewData.Flush()
 	for userId in MatchRecord.Arrived do
 		if not Players:GetPlayerByUserId(userId) then
 			PlayerData.SendLoss(userId)

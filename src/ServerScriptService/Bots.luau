@@ -23,8 +23,6 @@ local THINK_BUDGET = 0.004 -- detik per frame; bot yang belum kebagian berpikir 
 local SNAG_TIME = 10 -- detik tempat tersangkut dihindari
 local EYE = Vector3.new(0, 1.5, 0)
 local FLAT = Vector3.new(1, 0, 1)
-local SKINS = { Color3.fromRGB(234, 192, 158), Color3.fromRGB(204, 142, 105), Color3.fromRGB(124, 84, 60), Color3.fromRGB(86, 58, 44) }
-local CLOTHES, PANTS = Color3.fromRGB(58, 62, 70), Color3.fromRGB(38, 40, 46)
 
 local random = Random.new()
 
@@ -64,11 +62,53 @@ local function newContext(buttons: { [string]: boolean }): any
 	}
 end
 
+-- Mengambil acak tanpa pengulangan sampai daftarnya habis
+local decks: { [any]: { any } } = {}
+local function draw(list: { any }): any
+	local deck = decks[list]
+	if not deck or #deck == 0 then
+		deck = table.clone(list)
+		random:Shuffle(deck)
+		decks[list] = deck
+	end
+	return table.remove(deck)
+end
+
+local function newName(): string
+	local names, style = Config.Names, random:NextInteger(1, 4)
+	if style == 1 then
+		return draw(names.First) .. draw(names.Second) .. random:NextInteger(1, 99)
+	elseif style == 2 then
+		return draw(names.First) .. draw(names.Second)
+	elseif style == 3 then
+		return draw(names.Prefix) .. draw(names.Nick)
+	end
+	return string.lower(draw(names.Nick)) .. "_" .. random:NextInteger(10, 2999)
+end
+
+local function newLook(): HumanoidDescription
+	local looks = Config.Looks
+	local look = Instance.new("HumanoidDescription")
+	look.Face, look.Shirt, look.Pants = draw(looks.Face), draw(looks.Shirt), draw(looks.Pants)
+	if random:NextNumber() < looks.Chance.Hat then
+		look.HatAccessory = tostring(draw(looks.Hat))
+	else
+		look.HairAccessory = tostring(draw(looks.Hair))
+	end
+	if random:NextNumber() < looks.Chance.FaceAccessory then
+		look.FaceAccessory = tostring(draw(looks.FaceAccessory))
+	end
+	if random:NextNumber() < looks.Chance.Back then
+		look.BackAccessory = tostring(draw(looks.Back))
+	end
+	return look
+end
+
 function Bots.New(team: Team, index: number): any
 	local buttons = {}
 	return setmetatable({
 		UserId = -1000 - index, -- tidak bentrok dengan pemain tes Studio (-1, -2, ...)
-		DisplayName = "[BOT] " .. Config.Names[(index - 1) % #Config.Names + 1],
+		DisplayName = newName(),
 		Team = team,
 		Buttons = buttons,
 		Context = newContext(buttons),
@@ -76,40 +116,50 @@ function Bots.New(team: Team, index: number): any
 	}, Bot)
 end
 
-local template: Model? = nil
-local function makeBody(): Model
-	if not template then
-		local rules = Avatar.AvatarRules.AvatarBodyRules
-		local description = Instance.new("HumanoidDescription")
-		description.Torso = rules.TorsoOverride
-		description.LeftArm, description.RightArm = rules.LeftArmOverride, rules.RightArmOverride
-		description.LeftLeg, description.RightLeg = rules.LeftLegOverride, rules.RightLegOverride
-		description.HeightScale = rules.CustomBuildHeight.Min
-		description.WidthScale, description.DepthScale, description.HeadScale = 1, 1, 1
-		description.BodyTypeScale, description.ProportionScale = 0, 0
-		description.TorsoColor, description.LeftLegColor, description.RightLegColor = CLOTHES, PANTS, PANTS
-		local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, description, Enum.HumanoidRigType.R15)
-		if not ok then
-			warn(`Bot body failed, using a plain one: {model}`)
-			model = Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+-- Badan seragam seperti pemain
+local function setBody(description: HumanoidDescription): HumanoidDescription
+	local rules = Avatar.AvatarRules.AvatarBodyRules
+	description.Torso = rules.TorsoOverride
+	description.LeftArm, description.RightArm = rules.LeftArmOverride, rules.RightArmOverride
+	description.LeftLeg, description.RightLeg = rules.LeftLegOverride, rules.RightLegOverride
+	description.HeightScale = rules.CustomBuildHeight.Min
+	description.WidthScale, description.DepthScale, description.HeadScale = 1, 1, 1
+	description.BodyTypeScale, description.ProportionScale = 0, 0
+	local skin = draw(Config.Looks.Skins)
+	description.HeadColor, description.TorsoColor = skin, skin
+	description.LeftArmColor, description.RightArmColor = skin, skin
+	description.LeftLegColor, description.RightLegColor = skin, skin
+	return description
+end
+
+-- Penampilan dimuat sekali per bot, lalu disalin tiap ronde
+local function makeBody(bot: any): Model
+	if not bot.Body then
+		local model: Model? = nil
+		-- Item katalog bisa gagal dimuat atau ditarik Roblox: coba lagi tanpa item, lalu badan polos
+		for _, description in { setBody(newLook()), setBody(Instance.new("HumanoidDescription")) } do
+			local ok, result = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, description, Enum.HumanoidRigType.R15)
+			if ok then
+				model = result
+				break
+			end
+			warn(`Bot body failed, using a plainer one: {result}`)
 		end
-		local animate = model:FindFirstChild("Animate")
+		local body = model or Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		local animate = body:FindFirstChild("Animate")
 		if animate then
 			animate:Destroy()
 		end
-		local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- rekan jauh tetap ada di minimap, seperti pemain
-		template = model
+		body.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- rekan jauh tetap ada di minimap, seperti pemain
+		bot.Body = body
 	end
-	return (template :: Model):Clone()
+	return bot.Body:Clone()
 end
 
--- at = titik di permukaan tanah dan arah hadapnya. Yield hanya saat badan pertama dimuat
+-- at = titik di permukaan tanah dan arah hadapnya. Yield hanya saat badan bot ini pertama dimuat
 function Bots.Spawn(bot: any, at: CFrame)
 	bot.Spawning = true
-	local model = makeBody()
+	local model = makeBody(bot)
 	bot.Spawning = nil
 	if bot.Removed then
 		model:Destroy()
@@ -117,11 +167,6 @@ function Bots.Spawn(bot: any, at: CFrame)
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
-	local colors = model:FindFirstChildOfClass("BodyColors")
-	if colors then
-		local skin = SKINS[random:NextInteger(1, #SKINS)]
-		colors.HeadColor3, colors.LeftArmColor3, colors.RightArmColor3 = skin, skin, skin
-	end
 	model.Name = bot.DisplayName
 	model:SetAttribute("BotId", bot.UserId)
 	model:SetAttribute("Team", bot.Team.Name)
