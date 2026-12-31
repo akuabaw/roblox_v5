@@ -1,5 +1,5 @@
 --!strict
--- Suara tempur semua pemain, dimainkan lokal di tiap client. Hanya membaca attribute simulasi.
+-- Suara tempur semua pemain dan mesin mobil, dimainkan lokal di tiap client. Hanya membaca attribute simulasi.
 -- Langkah, lompat, dan jatuh memakai suara bawaan Roblox (RbxCharacterSounds).
 
 local CollectionService = game:GetService("CollectionService")
@@ -9,8 +9,10 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local TAG = require(ReplicatedStorage.Simulation.Combat).Tag
+local CAR_TAG = require(ReplicatedStorage.Simulation.Vehicle).Tag
 local SoundConfig = require(ReplicatedStorage.Config.Sounds)
 local Reload = require(ReplicatedStorage.Config.Reload)
+local Vehicles = require(ReplicatedStorage.Config.Vehicles)
 
 local player = Players.LocalPlayer
 
@@ -129,7 +131,60 @@ local function update(model: Instance, root: BasePart)
 	state.Toughness = toughness
 end
 
-RunService.RenderStepped:Connect(function()
+-- Mesin semua mobil menyala, juga yang kosong, sampai mobilnya hancur
+type Engine = { Idle: AudioPlayer, Drive: AudioPlayer?, Power: number, Speed: number }
+local engines: { [Instance]: Engine } = {} -- bukan tabel lemah: catatannya bisa dibuang selagi mobilnya ada, lalu suaranya bertumpuk
+
+local function updateEngine(car: Instance, chassis: BasePart, deltaTime: number)
+	local settings = SoundConfig.Engine
+	local on = (chassis:GetAttribute("Health") or 0) > 0
+	local kind = car:GetAttribute("VehicleType") :: string
+	local engine = engines[car]
+	if not engine or engine.Idle.Parent ~= chassis then -- chassis bisa diganti streaming, dan suaranya ikut hilang
+		if not on then
+			return
+		end
+		local drive = settings.Drive[kind]
+		engine = {
+			Idle = createVoices(SoundConfig.Sounds[settings.Idle], chassis).Players[1],
+			Drive = if drive then createVoices(SoundConfig.Sounds[drive], chassis).Players[1] else nil,
+			Power = 0,
+			Speed = 0,
+		}
+		engines[car] = engine
+	end
+	local follow = 1 - math.exp(-settings.Follow * deltaTime)
+	engine.Power += ((if on then 1 else 0) - engine.Power) * follow
+	engine.Speed += (chassis.AssemblyLinearVelocity.Magnitude - engine.Speed) * follow
+	local moving = if engine.Drive then math.clamp((engine.Speed - settings.Fade.Min) / (settings.Fade.Max - settings.Fade.Min), 0, 1) else 0
+	local function set(audio: AudioPlayer, name: string, share: number, pitch: number)
+		audio.Volume = SoundConfig.Sounds[name].Volume * share * engine.Power
+		audio.PlaybackSpeed = pitch
+		audio.Looping = true
+		local audible = engine.Power > 0.01
+		if audible ~= audio.IsPlaying then
+			if audible then
+				audio:Play()
+			else
+				audio:Stop()
+			end
+		end
+	end
+	-- cos dan sin: jumlah kerasnya tetap sama selama berganti
+	set(engine.Idle, settings.Idle, math.cos(moving * math.pi / 2), 1)
+	if engine.Drive then
+		local pace = math.min(1, engine.Speed / Vehicles.Types[kind].MaxSpeed)
+		set(engine.Drive, settings.Drive[kind], math.sin(moving * math.pi / 2), settings.Pitch.Min + (settings.Pitch.Max - settings.Pitch.Min) * pace)
+	end
+end
+
+RunService.RenderStepped:Connect(function(deltaTime)
+	for _, car in CollectionService:GetTagged(CAR_TAG) do
+		local chassis = car:FindFirstChild("Chassis") :: BasePart?
+		if chassis then
+			updateEngine(car, chassis, deltaTime)
+		end
+	end
 	for _, model in CollectionService:GetTagged(TAG) do
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
@@ -159,4 +214,7 @@ end)
 
 CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(model)
 	states[model] = nil
+end)
+CollectionService:GetInstanceRemovedSignal(CAR_TAG):Connect(function(car)
+	engines[car] = nil
 end)

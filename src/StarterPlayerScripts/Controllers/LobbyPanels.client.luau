@@ -18,6 +18,8 @@ local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Melee = require(ReplicatedStorage.Config.Melee)
 local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
 local CoinPacks = require(ReplicatedStorage.Config:WaitForChild("CoinPacks"))
+local Ranked = require(ReplicatedStorage.Config:WaitForChild("Ranked"))
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Rewards = require(ReplicatedStorage.Config.Rewards)
 local Shop = require(ReplicatedStorage.Config:WaitForChild("Shop"))
 local Weapons = require(ReplicatedStorage.Config.Weapons)
@@ -299,8 +301,9 @@ claim.Activated:Connect(function()
 	economy:FireServer("Daily")
 end)
 
+local saved = player:WaitForChild("Progress") -- quest dan daily, diisi ServerScriptService/PlayerData
 local function updateDaily()
-	local today, claimed = player:GetAttribute("DailyDay"), player:GetAttribute("DailyClaimed") == true
+	local today, claimed = saved:GetAttribute("DailyDay"), saved:GetAttribute("DailyClaimed") == true
 	for index, entry in days do
 		local current = index == today and not claimed
 		local passed = today ~= nil and index <= today and not current
@@ -315,7 +318,7 @@ local function updateDaily()
 	claim.BackgroundColor3 = if ready then COLORS.Amber else COLORS.Ink
 end
 for _, name in { "DailyDay", "DailyClaimed" } do
-	player:GetAttributeChangedSignal(name):Connect(updateDaily)
+	saved:GetAttributeChangedSignal(name):Connect(updateDaily)
 end
 updateDaily()
 
@@ -351,8 +354,8 @@ for index, id in ids do
 	end
 	local attribute = "Quest_" .. id
 	local function update()
-		local progress = math.min(player:GetAttribute(attribute) or 0, quest.Target)
-		local claimed = player:GetAttribute("QuestClaimed_" .. id) == true
+		local progress = math.min(saved:GetAttribute(attribute) or 0, quest.Target)
+		local claimed = saved:GetAttribute("QuestClaimed_" .. id) == true
 		take.Visible = progress >= quest.Target and not claimed
 		reward.Visible = not take.Visible
 		reward.Text = if claimed then "CLAIMED" else `+{quest.Coins}`
@@ -363,8 +366,8 @@ for index, id in ids do
 			segment.BackgroundTransparency = if filled then 0 else 0.85
 		end
 	end
-	player:GetAttributeChangedSignal(attribute):Connect(update)
-	player:GetAttributeChangedSignal("QuestClaimed_" .. id):Connect(update)
+	saved:GetAttributeChangedSignal(attribute):Connect(update)
+	saved:GetAttributeChangedSignal("QuestClaimed_" .. id):Connect(update)
 	update()
 end
 
@@ -452,18 +455,34 @@ local whoLevel = Interface.Label("Level", "", 24, 450, 460, 28, BOLD, COLORS.Amb
 Interface.Label("CrewTitle", "CREW", 12, 496, 460, 20, BOLD, COLORS.Bone, CENTER, who)
 local whoCrew = Interface.Label("Crew", "", 6, 522, 460, 34, HEAVY, COLORS.Bone, CENTER, who)
 local crewRemote = ReplicatedStorage.Remotes:WaitForChild("Crew") :: RemoteEvent
-local inviteCrew = Interface.Plate("TextButton", "InviteCrew", 0, 776, 460, 68, COLORS.Amber, 0, profileMenu) :: TextButton
+local addFriend = Interface.Plate("TextButton", "AddFriend", 0, 776, 360, 68, COLORS.Ally, 0, profileMenu) :: TextButton
+local addFriendTitle = Interface.Label("Title", "", 0, 15, 360, 38, HEAVY, COLORS.Ink, CENTER, addFriend)
+local inviteCrew = Interface.Plate("TextButton", "InviteCrew", 356, 776, 460, 68, COLORS.Amber, 0, profileMenu) :: TextButton
 local inviteCrewTitle = Interface.Label("Title", "", 0, 15, 460, 38, HEAVY, COLORS.Ink, CENTER, inviteCrew)
 local statLabels: { [string]: TextLabel } = {}
-for index, name in { "KILLS", "WINS", "K/D" } do
-	local plate = Interface.Plate("Frame", name, 542 + (index - 1) * 298, 150, 343, 220, COLORS.Ink, 0.1, profileMenu)
-	Interface.Label("Title", name, 0, 36, 353, 28, BOLD, COLORS.Bone, CENTER, plate)
-	statLabels[name] = Interface.Label("Value", "", 0, 80, 343, 96, HEAVY, COLORS.Amber, CENTER, plate)
+local rankPlate = Interface.Plate("Frame", "Rank", 540, 150, 941, 230, COLORS.Ink, 0.1, profileMenu)
+local _, setProfileRank = RankLogo.New(66, 12, 206, rankPlate, true)
+local rankTag = Interface.Label("Tag", "", 316, 26, 340, 24, BOLD, COLORS.Bone, LEFT, rankPlate)
+local rankTitle = Interface.Label("Title", "", 306, 58, 380, 62, HEAVY, COLORS.Bone, LEFT, rankPlate)
+rankTitle.TextScaled = true -- "PLACEMENT 3/5" lebih panjang dari nama tier
+local rankDetail = Interface.Label("Detail", "", 288, 132, 340, 24, BOLD, COLORS.Bone, LEFT, rankPlate)
+local rankParts: { Frame } = {}
+for index = 1, 10 do
+	rankParts[index] = Interface.Plate("Frame", "Progress", 276 + (index - 1) * 32, 172, 34, 16, COLORS.Bone, 0.8, rankPlate)
 end
-local favorite = Interface.Plate("Frame", "Favorite", 450, 380, 973, 360, COLORS.Ink, 0.1, profileMenu)
-Interface.Label("Tag", "FAVORITE WEAPON", 104, 30, 400, 28, BOLD, COLORS.Bone, LEFT, favorite)
-local favoriteName = Interface.Label("WeaponName", "", 92, 64, 700, 64, HEAVY, COLORS.Bone, LEFT, favorite)
-local favoriteDetail = Interface.Label("Detail", "", 38, 304, 700, 26, BOLD, COLORS.Bone, LEFT, favorite)
+for index, name in { "WINS", "K/D" } do
+	Interface.Label("Title", name, 640 + (index - 1) * 132, 66, 140, 24, BOLD, COLORS.Bone, CENTER, rankPlate)
+	statLabels["RANKED " .. name] = Interface.Label("Value", "", 626 + (index - 1) * 132, 98, 140, 56, HEAVY, COLORS.Amber, CENTER, rankPlate)
+end
+for index, name in { "KILLS", "WINS", "K/D" } do
+	local plate = Interface.Plate("Frame", name, 504 + (index - 1) * 298, 390, 320, 130, COLORS.Ink, 0.1, profileMenu)
+	Interface.Label("Title", "CASUAL " .. name, 0, 20, 330, 22, BOLD, COLORS.Bone, CENTER, plate)
+	statLabels[name] = Interface.Label("Value", "", 0, 50, 318, 62, HEAVY, COLORS.Amber, CENTER, plate)
+end
+local favorite = Interface.Plate("Frame", "Favorite", 449, 530, 936, 210, COLORS.Ink, 0.1, profileMenu)
+Interface.Label("Tag", "FAVORITE WEAPON", 74, 28, 330, 24, BOLD, COLORS.Bone, LEFT, favorite)
+local favoriteName = Interface.Label("WeaponName", "", 64, 62, 340, 56, HEAVY, COLORS.Bone, LEFT, favorite)
+local favoriteDetail = Interface.Label("Detail", "", 36, 158, 400, 24, BOLD, COLORS.Bone, LEFT, favorite)
 local favoriteView: ViewportFrame? = nil
 local shown = player -- pemilik profil yang sedang tampil
 local function updateProfile()
@@ -481,6 +500,18 @@ local function updateProfile()
 	statLabels.KILLS.Text = tostring(kills)
 	statLabels.WINS.Text = tostring(shown:GetAttribute("Wins") or 0)
 	statLabels["K/D"].Text = string.format("%.2f", kills / math.max(deaths, 1))
+	local rating = shown:GetAttribute("Rank") :: number?
+	setProfileRank(rating)
+	rankTag.Text = `RANKED SEASON {Ranked.SeasonOf(os.time())}`
+	rankTitle.Text, rankTitle.TextColor3 = RankLogo.Describe(shown)
+	rankDetail.Text = if rating then `{rating} RATING` else `PLAY {Ranked.Placement - (shown:GetAttribute("RankPlayed") or 0)} RANKED MATCHES TO GET A RANK`
+	for index, part in rankParts do
+		part.Visible = rating ~= nil
+		part.BackgroundColor3 = rankTitle.TextColor3
+		part.BackgroundTransparency = if rating and index <= Ranked.Progress(rating) * #rankParts then 0 else 0.8
+	end
+	statLabels["RANKED WINS"].Text = tostring(shown:GetAttribute("RankWins") or 0)
+	statLabels["RANKED K/D"].Text = string.format("%.2f", (shown:GetAttribute("RankKills") or 0) / math.max(shown:GetAttribute("RankDeaths") or 0, 1))
 	if favoriteView then
 		favoriteView:Destroy()
 		favoriteView = nil
@@ -488,13 +519,44 @@ local function updateProfile()
 	local name = shown:GetAttribute("FavoriteWeapon")
 	local config = if name then Weapons[name] or Melee[name] else nil
 	favoriteName.Text = if config then string.upper(config.DisplayName) else "NOT YET"
-	favoriteDetail.Text = if config then `{shown:GetAttribute("FavoriteWeaponKills") or 0} KILLS WITH IT` elseif shown == player then "PLAY A MATCH TO FIND OUT" else "NO KILLS IN CASUAL YET"
-	favoriteView = Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(if config then name else "Bastion") :: Model, 300, 120, 540, 170, COLORS.Amber, favorite)
+	favoriteDetail.Text = if config then `{shown:GetAttribute("FavoriteWeaponKills") or 0} KILLS WITH IT` elseif shown == player then "PLAY A MATCH TO FIND OUT" else "NO KILLS YET"
+	favoriteView = Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(if config then name else "Bastion") :: Model, 390, 30, 470, 150, COLORS.Amber, favorite)
 	if not config then
 		(favoriteView :: ViewportFrame).ImageColor3 = COLORS.Bone
 		;(favoriteView :: ViewportFrame).ImageTransparency = 0.85
 	end
 end
+-- Tombol Add Friend: tampil di profil pemain lain, setelah Roblox menjawab apakah sudah berteman
+local function updateFriend()
+	local owner = shown
+	addFriend.Visible = false
+	if owner == player then
+		return
+	end
+	local ok, friend = pcall(player.IsFriendsWithAsync, player, owner.UserId)
+	if shown ~= owner then
+		return -- profil lain sudah dibuka selama menunggu
+	end
+	local already = ok and friend
+	addFriend.Visible = true
+	addFriend.Active = not already
+	addFriend:SetAttribute("NoHover", already)
+	addFriend.BackgroundColor3 = if already then COLORS.Ink else COLORS.Ally
+	addFriendTitle.TextColor3 = if already then COLORS.Ally else COLORS.Ink
+	addFriendTitle.Text = if already then "FRIENDS" else "ADD FRIEND"
+end
+addFriend.Activated:Connect(function()
+	if addFriendTitle.Text ~= "ADD FRIEND" then
+		return
+	end
+	-- Jendela konfirmasi milik Roblox; permintaannya baru terkirim setelah pemain menekan tombol di sana
+	if not pcall(StarterGui.SetCore, StarterGui, "PromptSendFriendRequest", shown) then
+		addFriendTitle.Text = "NOT AVAILABLE"
+		task.wait(1.5)
+		updateFriend()
+	end
+end)
+
 local profileChanges: { RBXScriptConnection } = {}
 local function showProfile(owner: Player)
 	shown = owner
@@ -502,10 +564,11 @@ local function showProfile(owner: Player)
 		connection:Disconnect()
 	end
 	table.clear(profileChanges)
-	for _, name in { "Level", "Kills", "Deaths", "Wins", "FavoriteWeapon", "FavoriteWeaponKills", "CrewId", "CrewName", "CrewTag" } do
+	for _, name in { "Level", "Kills", "Deaths", "Wins", "FavoriteWeapon", "FavoriteWeaponKills", "CrewId", "CrewName", "CrewTag", "Rank", "RankPlayed", "RankWins", "RankKills", "RankDeaths" } do
 		table.insert(profileChanges, owner:GetAttributeChangedSignal(name):Connect(updateProfile))
 	end
 	updateProfile()
+	task.spawn(updateFriend)
 end
 showProfile(player)
 inviteCrew.Activated:Connect(function()
@@ -605,9 +668,9 @@ for _, category in Shop do
 	end)
 end
 table.insert(shopSlides, function(): Slide
-	local today = math.clamp(player:GetAttribute("DailyDay") or 1, 1, #Rewards.Daily)
+	local today = math.clamp(saved:GetAttribute("DailyDay") or 1, 1, #Rewards.Daily)
 	return {
-		Tag = "DAILY REWARD", Title = `DAY {today}`, Detail = if player:GetAttribute("DailyClaimed") then "CLAIMED" else "LOGIN BONUS", Color = COLORS.Amber, Big = `+{Rewards.Daily[today].Coins}`,
+		Tag = "DAILY REWARD", Title = `DAY {today}`, Detail = if saved:GetAttribute("DailyClaimed") then "CLAIMED" else "LOGIN BONUS", Color = COLORS.Amber, Big = `+{Rewards.Daily[today].Coins}`,
 		Open = function()
 			setOpen(dailyMenu.Parent :: Frame, true)
 		end,
@@ -636,11 +699,11 @@ local questSlides: { () -> Slide } = {}
 for _, id in ids do
 	local quest = Rewards.Quests[id]
 	table.insert(questSlides, function(): Slide
-		local progress = math.min(player:GetAttribute("Quest_" .. id) or 0, quest.Target)
+		local progress = math.min(saved:GetAttribute("Quest_" .. id) or 0, quest.Target)
 		return {
 			Tag = `{string.upper(quest.Period)} QUEST`, Title = string.upper(quest.DisplayName), Detail = `{progress}/{quest.Target}`,
 			Color = COLORS.Amber, Progress = progress / quest.Target,
-			Big = if player:GetAttribute("QuestClaimed_" .. id) then "CLAIMED" elseif progress >= quest.Target then "CLAIM" else `+{quest.Coins}`,
+			Big = if saved:GetAttribute("QuestClaimed_" .. id) then "CLAIMED" elseif progress >= quest.Target then "CLAIM" else `+{quest.Coins}`,
 			Open = function()
 				setOpen(questMenu.Parent :: Frame, true)
 			end,

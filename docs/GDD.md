@@ -397,9 +397,14 @@ ada di `Config/Zone`.
   nametag buatan sendiri dengan tag crew di atas nama. Di Lobby tampil di atas
   pemain lain dalam 60 studs. Di Match hanya rekan setim. Lawan, termasuk di
   arena FFA, tidak diberi nama supaya posisinya tidak bocor.
+- Di Match, badan rekan setim diberi garis tepi sesuai warna tim (Team A biru,
+  Team B merah) yang terlihat menembus tembok. Lawan tidak diberi garis.
 - Kill feed menampilkan tag crew di depan nama.
 - Di Lobby, badan pemain lain bisa diklik untuk membuka profilnya: level, crew
-  (atau NONE), kill, win, K/D, dan senjata favorit.
+  (atau NONE), kill, win, K/D, dan senjata favorit. Pemain yang ditunjuk kursor
+  menyala, yang diklik menyala lebih terang.
+- Profil pemain lain punya tombol ADD FRIEND yang membuka jendela permintaan
+  teman milik Roblox. Yang sudah berteman bertulisan FRIENDS.
 
 ### Vest dan healing
 
@@ -429,6 +434,10 @@ mobil.
 - Pemain yang mati tertembak mendengar suara mati (`assets/sounds/Death.wav`).
   Hanya dia yang mendengar; mati karena pisau, zona, atau ledakan tanpa suara ini.
   Suara mati bawaan Roblox dimatikan.
+- Mesin semua mobil menyala, juga yang kosong. Saat diam semua jenis memakai
+  `assets/sounds/Idlee.wav`; saat jalan berganti halus ke `Sport.wav` atau
+  `Sedan.wav` sesuai jenisnya, dengan nada makin tinggi saat makin cepat.
+  Terdengar sampai sekitar 300 studs. Mobil hancur tidak bersuara.
 - Gema bisa dimatikan di `Config/Sounds`: `EchoEnabled = false` untuk semua
   senjata, atau `Echo = false` pada satu senjata.
 - Angka awal ada di `Config/Sounds`.
@@ -455,7 +464,7 @@ Semua angka di bagian ini angka awal.
 |------------|----------------------|------------------|--------|--------------------------------|
 | FFA        | Sampai 12, tanpa tim | Lobby, tanpa antre  | Tidak  | Pertama, saat game masih sepi  |
 | Casual 5v5 | 10, kekurangan diisi bot | Privat       | Tidak  | Setelah ronde stabil           |
-| Ranked 5v5 | 10, semua pemain asli | Privat          | Ya     | Setelah pemain cukup ramai     |
+| Ranked 5v5 | 10, semua pemain asli | Privat          | Ya     | Saat total online minimal 20   |
 
 **FFA**
 
@@ -560,7 +569,8 @@ Semua angka di bagian ini angka awal.
 
 - Selama antre tampil tulisan kecil "Searching" dengan lama menunggu, jumlah
   pemain yang antre di semua server, dan tombol Cancel. Saat match ketemu tampil
-  "Match Found" 3 detik, lalu pindah. Tombol Accept 10 detik belum dibuat.
+  "Match Found" 3 detik, lalu pindah. Khusus Ranked, semua 10 pemain harus menekan
+  ACCEPT (Enter) dalam 10 detik dulu.
 
 - Semua pemain match dipindah ke satu server privat yang sama, walaupun
   berasal dari server berbeda. Skor FFA disimpan sebelum pindah.
@@ -585,14 +595,24 @@ Semua angka di bagian ini angka awal.
 |-----------------------------------------|-----------------------------------------------------------------------------|
 | Match ketemu saat pemain masih loading  | Undangan disimpan, dibaca begitu pemain sampai                              |
 | Pemain keluar dari game saat antre      | Langsung terhapus dari antrean; kalau servernya mati, setelah 30 detik      |
-| Tidak menekan Accept atau gagal pindah  | Casual: diganti bot. Ranked: match batal, yang lain kembali ke antrean depan |
+| Tidak menekan Accept (Ranked)           | Keluar dari antrean bersama party-nya, tanpa hukuman; yang lain tetap di antrean depan |
+| Gagal pindah atau tidak sampai          | Casual: diganti bot. Ranked: setelah 60 detik match batal tanpa mengubah rating, yang sudah sampai kembali ke antrean depan |
 
 ### Ranked
 
-Belum dibuat. Aturan disepakati sementara (2026-12-30) dan dibandingkan lagi
-sebelum dikerjakan; semua angka adalah angka awal.
+Sudah dibuat (2026-12-31), kecuali hadiah akhir season. Semua angka
+adalah angka awal, ada di `Config/Ranked`. Belum diuji dengan 10 pemain asli.
 
 Syarat masuk: level 20.
+
+Ranked terbuka saat total pemain online di semua server (Lobby dan Match)
+mencapai 20, misalnya 5 di server A dan 15 di server B, dan baru tertutup lagi
+saat turun di bawah 15 supaya tidak buka-tutup terus. Selama tertutup, tombolnya
+terkunci dan menampilkan jumlahnya. Tiap server melaporkan jumlah pemainnya lewat
+MemoryStore tiap 15 detik, dan server yang memeriksanya saat pemain masuk antrean.
+Match yang sudah berjalan tidak terpengaruh kalau jumlahnya turun. Owner bisa
+mengganti aturan ini dari admin menu: Open mengabaikan jumlah pemain online, Off
+menutup Ranked untuk semua orang.
 
 Yang disimpan hanya satu angka, poin rank (rating), mulai dari 1000 dan
 paling rendah 0. Tier dan divisi dibaca dari angka itu. Batas tier tidak
@@ -637,12 +657,19 @@ divisi, dan selama penempatan saat tier belum tampil.
 Saat draw, penalti party tidak dihitung.
 
 - Penempatan: 5 match pertama rating berubah dua kali lipat, dan tier baru
-  tampil setelahnya.
+  tampil setelahnya. Diulang tiap awal season.
 - Pemain keluar boleh rejoin. Kalau tidak kembali: dihitung kalah, ditambah
-  -20, dan cooldown antrean 10 menit, 1 jam, lalu 24 jam kalau diulang.
+  -20, dan cooldown antrean 10 menit, 1 jam, lalu 24 jam kalau diulang. Hitungan
+  pengulangan kembali ke awal tiap Senin 00.00 UTC, sama dengan quest mingguan;
+  cooldown yang sedang berjalan tetap dihabiskan. Menekan Abandon Match langsung
+  memulai cooldown; ratingnya dipotong saat match itu selesai.
 - Tim yang ditinggal dan kalah hanya kehilangan setengah rating.
 - Season sekitar 2 bulan, lalu rating ditarik setengah jalan ke 1000 (1600
-  menjadi 1300). Mulai setelah pemain ramai.
+  menjadi 1300). Season pertama mulai saat game rilis: isi `Ranked.Season.Start`
+  dengan tanggalnya. Selama masih 0, season tidak pernah berganti. Hadiah akhir season
+  belum ditentukan.
+- Statistik Ranked (match, win, lose, kill, death) terpisah dari Casual. Quest "Main 3
+  match" hanya Casual; kill dan win Ranked tetap dihitung untuk quest lain dan poin crew.
 
 Ditunda: rating tersembunyi khusus untuk mencari lawan, setelah pemain ramai.
 
@@ -664,11 +691,19 @@ Pemain baru (1000) mulai dari Bronze 1.
 
 Logo tiap tier ada di `assets/ranks/` (digambar `tools/make_rank_logos.ps1`).
 Iron sampai Diamond memakai lambang V, Phantom bertudung, Overlord bertanduk dan
-bermahkota. Satu logo per tier; divisi 1-3 ditulis sebagai angka di sampingnya.
+bermahkota. Angka divisi 1-3 ada di pelat di ujung bawah logo; Overlord tidak
+memakainya. Divisi 3 memakai logo penuh, divisi 2 dan 1 kehilangan sebagian
+(sayap, mahkota, atau perisainya lebih retak). Logo tanpa angka selalu penuh dan
+dipakai saat menyebut tier saja.
 Efek bergerak (contoh: `assets/ranks/effects_preview.html`) makin megah menurut
 tier: Iron sampai Gold kilau tipis yang sama, Platinum cahaya mengelilingi logo,
 Diamond pecahan kristal, Phantom api ungu dan roh, Overlord kobaran api dan sinar.
-Efek penuh hanya di logo besar (profil, naik rank, podium).
+Efek penuh hanya di logo besar (profil, layar ACCEPT, hasil match, podium).
+
+Logo rank tampil di: kartu pemain dan profil di Lobby, slot party dan daftar undangan,
+daftar anggota dan profil crew, layar ACCEPT, papan skor (Tab), kartu perkenalan tim dan
+podium, serta hasil match dengan perubahan ratingnya. Di dalam match hanya tampil di
+Ranked. Selama penempatan yang tampil adalah jumlah match-nya, tanpa logo tier.
 
 ### Quest hadiah
 
@@ -713,9 +748,10 @@ bersama oleh Lobby dan Match. Yang sudah disimpan:
   dari angka ini. Assist belum disimpan.
 - Kill per senjata, untuk senjata favorit di menu profil.
 - Id crew yang diikuti dan waktu terakhir keluar dari crew.
+- Rating Ranked (tier dihitung darinya), season, jumlah match penempatan, statistik
+  Ranked, dan hukuman keluar.
 
-Belum dibuat: skin mobil, statistik Ranked (terpisah dari Casual), rating
-(tier dihitung dari rating), dan semua leaderboard.
+Belum dibuat: skin mobil.
 
 Aturan penyimpanan:
 
@@ -747,8 +783,25 @@ Casual, saat semua pemain asli di tim lawan keluar dan tersisa bot:
 
 Draw dicatat sebagai match, bukan win maupun lose.
 
-Leaderboard: Level, Kill, Win, Rank, dan Crew. Rank yang utama; hadiah besar
-hanya di sana, karena kill dan win Casual bisa diatur sesama teman.
+Leaderboard (sudah dibuat, `Services/Leaderboard`) menampilkan 8 pemain teratas
+dari semua server di dua papan Lobby:
+
+| Papan       | Panel  | Isi                                              |
+|-------------|--------|--------------------------------------------------|
+| LEADERBOARD | Kiri   | Win Casual dan win Ranked, bergantian            |
+| LEADERBOARD | Tengah | Rank: logo dan rating                            |
+| LEADERBOARD | Kanan  | Kill Casual dan kill Ranked, bergantian          |
+| TOP PLAYERS | -      | Level dan Rank, bergantian                       |
+
+- Panel dengan dua isi berganti tiap 10 detik.
+- Rank hanya berisi pemain yang sudah menyelesaikan penempatan, dan mulai dari
+  kosong tiap season. Yang lain sepanjang masa.
+- Nilai pemain dikirim tiap 2 menit dan saat keluar dari server, hanya yang
+  berubah. Papan dibaca ulang tiap 2 menit.
+- Rank yang utama; hadiah besar hanya di sana, karena kill dan win Casual bisa
+  diatur sesama teman.
+- Kalau pemain meminta datanya dihapus, hapus juga UserId-nya di semua store
+  `Board_*`.
 
 Assist: minimal 40 damage ke korban dalam 10 detik sebelum ia dibunuh
 pemain lain (`Rules.Assist`). Damage: HP dan vest musuh yang benar-benar
@@ -757,12 +810,12 @@ match (Tab; di layar sentuh ketuk papan skor), tidak disimpan. Di papan
 itu bot ikut dihitung, sama seperti kill. Daftar pemain bawaan Roblox
 dimatikan.
 
-Belum diputuskan: leaderboard K/D.
+Tidak ada leaderboard K/D untuk pemain; K/D hanya tampil sebagai rata-rata di
+leaderboard crew.
 
 ### Crew
 
-Sudah dibuat, kecuali leaderboard crew. Angka di bawah angka awal
-(`Config/Crew`).
+Sudah dibuat. Angka di bawah angka awal (`Config/Crew`).
 
 | Hal          | Aturan                                                                      |
 |--------------|-----------------------------------------------------------------------------|
@@ -789,13 +842,18 @@ Sudah dibuat, kecuali leaderboard crew. Angka di bawah angka awal
 - Level crew naik dari poin yang dikumpulkan anggotanya: kill pemain asli
   1 poin, win yang sah 10 poin. Naik dari level n butuh 100 x n poin.
   Poin tetap di crew saat anggotanya keluar.
-- Leaderboard crew memakai level crew; level yang sama diurutkan dari
-  total poin. Tidak ada peringkat mingguan untuk awal.
+- Leaderboard crew dibuka dari tombol LEADERBOARD di menu Crew: 50 teratas menurut
+  level crew, lalu total poin, dengan level, rata-rata K/D anggota, dan jumlah
+  anggota. Posisi crew sendiri selalu tampil, sampai 1.000. Rata-rata K/D memakai
+  K/D Casual; anggota yang belum pernah bertanding tidak dihitung. Tidak ada
+  peringkat mingguan untuk awal.
+- Daftar crew untuk pemain tanpa crew menampilkan nomor urut dan rata-rata K/D yang
+  sama.
 - Daftar anggota diurutkan dari yang online, lalu jabatan (Leader,
   Officer, Member). Anggota online menampilkan tempatnya (Lobby, FFA,
   atau Match) dan kode pendek servernya, karena server Roblox tidak
   bernomor.
-- Tiap baris anggota juga menampilkan level dan K/D Casual. Angkanya
+- Tiap baris anggota juga menampilkan logo rank, level, dan K/D Casual. Angkanya
   ringkasan yang disimpan di data crew, diperbarui setelah match dan saat
   anggota keluar, supaya membuka menu tidak membaca 20 profil.
 - Profil anggota bisa dibuka saat online maupun offline. Di server lain
@@ -807,6 +865,79 @@ Sudah dibuat, kecuali leaderboard crew. Angka di bawah angka awal
   otomatis untuk lebih dari 4 pemain per data.
 - Ditunda: chat crew, bank koin, perang crew, upload logo sendiri, dan pencarian
   nama di daftar crew.
+
+### Admin menu
+
+Menu untuk pengelola game, dipakai di Lobby dan Match, PC dan HP. Dibuka
+dengan tombol titik koma (;), atau tombol ADMIN di layar sentuh. Hanya akun
+dengan role grup di bawah ini yang menerima tampilannya.
+
+| Jabatan                          | Lihat data, spectate, kick | Ban                | Unban | Coins                                              | Log   |
+|----------------------------------|----------------------------|--------------------|-------|----------------------------------------------------|-------|
+| Owner (pemilik grup dan Co Owner) | Ya                         | Sampai permanen    | Ya    | Tanpa limit, boleh menarik dan memberi diri sendiri | Ya    |
+| Admin                            | Ya                         | Sampai permanen    | Ya    | 3.000 per hari, 1.000 per pemain per hari          | Ya    |
+| Moderator                        | Ya                         | Paling lama 7 hari | Tidak | Tidak                                              | Tidak |
+
+- **Jabatan** dibaca dari id role grup, bukan nomor rank. Gagal dibaca =
+  bukan admin. Role yang dicabut berhenti berlaku paling lama beberapa
+  menit kemudian.
+
+- Hanya bisa menindak pemain yang jabatannya di bawahnya.
+
+- **Ban** 1, 7, 30 hari, atau permanen lewat Ban API Roblox, berlaku di
+  semua server dan ikut mengenai akun lain milik orang yang sama. Alasan
+  dipilih dari daftar dan dibaca pemain; catatan bebas hanya untuk admin.
+  Admin dan Moderator paling banyak 10 ban per jam.
+
+- **Coins** untuk kompensasi, juga ke pemain yang sedang offline (masuk saat
+  login berikutnya). Limit dihitung di database dan reset pukul 00.00 UTC.
+  Jumlah di atas 10.000 harus diketik dua kali. Coins tidak pernah di bawah 0.
+
+- **Spectate** tidak terlihat: di Match admin masuk tanpa tim dan tanpa
+  badan, dan tidak dihitung sebagai peserta. Namanya tetap ada di daftar
+  pemain Roblox. Admin yang sedang bermain tidak bisa memakainya.
+
+- **Log**: setiap tindakan dicatat di database (30 hari terakhir terbaca
+  dari menu, tidak bisa dihapus dari sana). Kick, ban, unban, coins, dan
+  percobaan tanpa izin juga dikirim ke Discord. Alamat webhook hanya
+  disimpan di Secrets milik game dengan nama `AdminLogWebhook`; tindakan
+  tetap jalan walaupun Discord gagal.
+
+- **Tanda otomatis (FLAGS)**: daftar pemain mencurigakan dari semua server.
+  Semua jabatan bisa melihat dan menonton; Owner dan Admin bisa menghapus
+  tandanya. Tanda bertambah kalau 70% dari 50 serangan yang mengenai pemain
+  asli adalah headshot, kalau bergerak terlalu cepat 3 detik berturut-turut
+  saat berjalan kaki, atau kalau mencoba perintah admin tanpa jabatan. Tanda
+  hanya petunjuk, bukan bukti: tidak ada hukuman otomatis dan pemainnya
+  tidak diberi tahu. Yang tidak bertambah terhapus sendiri setelah 30 hari.
+
+- **Sakelar fitur** (hanya Owner), berlaku di semua server paling lama 30
+  detik kemudian, tanpa publish. Match yang sudah berjalan tetap selesai,
+  dan yang sedang antre dikeluarkan dari antrean.
+
+  | Sakelar                   | Pilihan                                                                 |
+  |---------------------------|-------------------------------------------------------------------------|
+  | Ranked                    | Default: buka dari 20 pemain online, tutup di bawah 15. Open: buka berapa pun pemain online; level 20 dan cooldown tetap berlaku. Off: tertutup untuk semua orang |
+  | Casual, FFA, Shop, Crews  | On atau Off. Shop Off tetap mengizinkan memasang skin yang sudah dimiliki; Crews Off tetap mengizinkan keluar dari crew |
+
+- **Pengumuman** (Owner dan Admin) ke semua pemain di semua server, paling
+  panjang 100 huruf, lewat filter teks Roblox, dan 30 detik sekali tiap
+  admin.
+
+- **Crew dan leaderboard** (Owner dan Admin): nama dan tag crew yang tidak
+  pantas diganti dengan yang netral, dan nama lamanya terkunci selama
+  crew-nya ada. Pemain bisa disembunyikan dari semua leaderboard pemain dan
+  ditampilkan lagi.
+
+- **Batal hasil match** (hanya Owner): dipilih dari 10 match Ranked terakhir
+  seorang pemain, berlaku untuk semua peserta match itu. Rating dan
+  win/loss kembali seperti tanpa match itu; coins, XP, kill, poin crew, dan
+  cooldown tidak berubah. Satu match hanya bisa dibatalkan sekali.
+
+- **Ditunda:** laporan dari pemain.
+
+- **Tidak dibuat:** kotak kode bebas, god mode, terbang, senjata di match
+  asli, dan mengubah rating langsung.
 
 ## PRD: Tujuan dan requirement
 
@@ -876,9 +1007,9 @@ menjadi satu-satunya penentu damage, skor, dan hadiah.
   dan pemain tidak bisa saling melukai. Arena FFA menjadi
   pengecualian: senjata dan damage aktif di dalamnya.
 
-- Menu Play di Lobby: FFA masuk arena di Lobby, Casual masuk antrean yang
-  dibaca semua server Lobby, Ranked masih terkunci. Client hanya mengirim nama mode; tujuan, server,
-  dan kunci mode ditentukan server.
+- Menu Play di Lobby: FFA masuk arena di Lobby, Casual dan Ranked masuk antrean
+  masing-masing yang dibaca semua server Lobby. Client hanya mengirim nama mode; tujuan,
+  server, dan syarat masuk mode ditentukan server.
 
 - Access Control for Places di Creator Dashboard dipasang ke "Secure within
   universe only", supaya Match hanya bisa dimasuki lewat teleport dari server.
@@ -1031,7 +1162,7 @@ Pindah fase hanya jika gerbangnya lolos.
 | Risiko                                             | Penanganan                                                                              |
 |----------------------------------------------------|-----------------------------------------------------------------------------------------|
 | Fisika mobil dan tembak dari mobil tidak sinkron   | Prototipe di Fase 2, uji dengan ping tinggi sebelum lanjut                              |
-| Antrean 10 pemain sulit penuh saat game masih sepi | FFA tanpa antre, Casual diisi bot, Ranked dibuka setelah ramai; custom room dengan kode |
+| Antrean 10 pemain sulit penuh saat game masih sepi | FFA tanpa antre, Casual diisi bot, Ranked terbuka saat total online minimal 20; custom room dengan kode |
 | Vest dan heal tanpa batas membuat ronde molor      | Tidak bisa menembak saat memakai item, zona menembus vest; atur waktu pakai dari hasil playtest |
 | Scope terlalu besar                                | Tahan P2; map 2 dan 3 setelah gameplay stabil                                           |
 | Cheat (aimbot, speed)                              | Validasi server, log, dan report                                                        |

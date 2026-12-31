@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TeleportService = game:GetService("TeleportService")
 
 local Modes = require(ReplicatedStorage.Config.Modes)
+local PlayerData = require(ServerScriptService.PlayerData)
 local Queue = require(ServerScriptService.Queue)
 local Rules = require(ReplicatedStorage.Config.Rules)
 local Spawner = require(ServerScriptService.Spawner)
@@ -17,6 +18,7 @@ local MAX_ATTEMPTS = 4
 local RETRY_DELAY, FLOOD_DELAY = 1, 15 -- detik
 local JOIN_TIMEOUT = 60 -- detik; setelah ini pemain boleh mencoba lagi
 local ACTIVE_POLL = 15 -- detik antar pemeriksaan apakah match yang ditinggalkan masih berjalan
+local RETURN_TIME = 10 -- detik menunggu anggota party lain setelah match Ranked batal
 
 type Join = { ServerId: string, Attempts: number }
 local joins: { [Player]: Join } = {} -- yang sedang dipindahkan ke Match
@@ -42,8 +44,8 @@ local failed = Instance.new("BindableEvent")
 failed.Name = "Failed"
 failed.Parent = script
 
--- Match yang ditinggalkan dan masih berjalan (dicatat Match, ServerScriptService/MatchRecord). Attribute ActiveMatch
--- menampilkan pilihan REJOIN / ABANDON di client; selama belum memilih, pemain tidak bisa antre match baru.
+-- Match yang ditinggalkan dan masih berjalan (dicatat Match, ServerScriptService/MatchRecord). Attribute ActiveMatch (nama
+-- mode-nya) menampilkan pilihan REJOIN / ABANDON di client; selama belum memilih, pemain tidak bisa antre match baru.
 local function readActive(player: Player): (boolean, string?)
 	local ok, id = pcall(function()
 		return MemoryStoreService:GetHashMap("ActiveMatch"):GetAsync(tostring(player.UserId))
@@ -63,8 +65,15 @@ local function watchActive(player: Player)
 	watching[player] = true
 	repeat
 		local ok, id = readActive(player)
-		if ok then
-			player:SetAttribute("ActiveMatch", if id then true else nil)
+		if ok and id and not player:GetAttribute("ActiveMatch") then
+			local read, roster = pcall(function()
+				return MemoryStoreService:GetHashMap("MatchRoster"):GetAsync(id)
+			end)
+			if read then
+				player:SetAttribute("ActiveMatch", if roster and roster.Mode then roster.Mode else "Casual")
+			end
+		elseif ok and not id then
+			player:SetAttribute("ActiveMatch", nil)
 		end
 		task.wait(if ok and not id then 0 else ACTIVE_POLL)
 	until player.Parent ~= Players or (ok and not id)
@@ -193,24 +202,27 @@ local function sendToMatch(serverId: string, members: { Player })
 	end
 end
 
-local function start(members: { Player }, id: unknown)
+-- at = waktu mulai antre yang lama, untuk yang kembali dari match Ranked yang batal
+local function start(members: { Player }, id: unknown, at: number?)
 	for _, mode in Modes.List do
-		if mode.Id ~= id or mode.Locked then
+		if mode.Id ~= id then
 			continue
 		end
-		if mode.Arena then
+		local refusal = Queue.Refusal(members, mode.Id)
+		if mode.Arena and not refusal then
 			enterArena(members)
 			return
 		end
-		local unfinished = false
 		for _, player in members do
-			unfinished = unfinished or player:GetAttribute("ActiveMatch") == true
+			if player:GetAttribute("ActiveMatch") then
+				refusal = "SOMEONE STILL HAS AN UNFINISHED MATCH."
+			end
 		end
 		local group: { Player } = {}
 		for _, player in members do
 			failed:Fire(player) -- party tidak terkunci selama antre
-			if unfinished then
-				remote:FireClient(player, false, "SOMEONE STILL HAS AN UNFINISHED MATCH.")
+			if refusal then
+				remote:FireClient(player, false, refusal)
 				continue
 			end
 			if player.Parent == Players and not joins[player] and not player:GetAttribute("QueuedAt") then
@@ -218,9 +230,11 @@ local function start(members: { Player }, id: unknown)
 			end
 		end
 		if #group > 0 then
-			Queue.Join(group, sendToMatch, function()
+			Queue.Join(group, mode.Id, at or os.time(), sendToMatch, function(reason)
 				for _, player in group do
-					remote:FireClient(player, false, "QUEUE UNAVAILABLE. TRY AGAIN SOON.")
+					if player.Parent == Players then
+						remote:FireClient(player, false, reason or "QUEUE UNAVAILABLE. TRY AGAIN SOON.")
+					end
 				end
 			end)
 		end
@@ -231,7 +245,42 @@ end
 remote.OnServerEvent:Connect(function(player: Player, id: unknown)
 	start({ player }, id)
 end)
-startParty.Event:Connect(start)
+startParty.Event:Connect(function(members: { Player }, id: string)
+	start(members, id)
+end)
+
+-- Match Ranked yang batal karena ada yang tidak sampai (dicatat MatchRecord.Cancel di Match): kelompoknya langsung antre lagi
+-- dengan urutan lamanya, setelah semua yang tersisa sampai di sini
+local function resumeQueue(player: Player)
+	local key = tostring(player.UserId)
+	local ok, back = pcall(function()
+		local map = MemoryStoreService:GetHashMap("RankedReturn")
+		local value = map:GetAsync(key)
+		if value then
+			map:RemoveAsync(key)
+		end
+		return value
+	end)
+	if not ok or not back then
+		return
+	end
+	local members: { Player } = {}
+	local deadline = os.clock() + RETURN_TIME
+	repeat
+		task.wait(0.5)
+		members = {}
+		for _, userId in back.Players do
+			local mate = Players:GetPlayerByUserId(userId)
+			if mate and PlayerData.Get(mate) then
+				table.insert(members, mate)
+			end
+		end
+		-- RankedOpen masih kosong di server Lobby yang baru dibuka
+	until (#members == #back.Players and workspace:GetAttribute("RankedOpen") ~= nil) or os.clock() >= deadline
+	if members[1] == player then -- satu orang mewakili kelompoknya
+		start(members, "Ranked", back.At)
+	end
+end
 
 leaveQueue.OnServerEvent:Connect(Queue.Cancel)
 
@@ -255,7 +304,12 @@ local function choose(player: Player, rejoin: boolean)
 			MemoryStoreService:GetHashMap("ActiveMatch"):RemoveAsync(tostring(player.UserId))
 		end)
 		if removed then
-			player:SetAttribute("ActiveMatch", nil) -- slotnya di Match tetap diisi bot
+			if player:GetAttribute("ActiveMatch") == "Ranked" then
+				PlayerData.Update(player, function(data)
+					PlayerData.LeaveRanked(data, id, os.time()) -- ratingnya berkurang saat match-nya selesai
+				end)
+			end
+			player:SetAttribute("ActiveMatch", nil) -- slotnya di Match Casual tetap diisi bot
 		else
 			warn(`Match could not be abandoned: {message}`)
 			remote:FireClient(player, false)
@@ -270,8 +324,12 @@ matchChoice.OnServerEvent:Connect(function(player: Player, rejoin: unknown)
 	end
 end)
 
-Players.PlayerAdded:Connect(watchActive)
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(resumeQueue, player)
+	watchActive(player)
+end)
 for _, player in Players:GetPlayers() do
+	task.spawn(resumeQueue, player)
 	task.spawn(watchActive, player)
 end
 

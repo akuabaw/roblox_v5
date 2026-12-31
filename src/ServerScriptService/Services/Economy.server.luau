@@ -66,7 +66,7 @@ function actions.Skin(player, data, id)
 		return
 	end
 	if not data.OwnedSkins[id] then
-		if data.Coins < item.Price then
+		if data.Coins < item.Price or workspace:GetAttribute("Switch_Shop") == "Off" then
 			return
 		end
 		data.Coins -= item.Price

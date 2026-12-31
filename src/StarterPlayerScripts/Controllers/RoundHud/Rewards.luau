@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 
 local Interface = require(ReplicatedStorage.Interface)
 local Levels = require(ReplicatedStorage.Config.Rewards)
+local Ranked = require(ReplicatedStorage.Config.Ranked)
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
@@ -15,6 +17,7 @@ local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 local POPUP_TIME = 1.7 -- detik "+XP" tampil setelah kill
 local ROW_DELAY = 0.22 -- detik antar baris hadiah
 local PAYOUT_TIMEOUT = 3 -- detik menunggu rincian dari server
+local RATING_TIME = 1.4 -- detik rating Ranked bergerak dari yang lama ke yang baru
 local GROUPS = { { "KILLS", "KILLS" }, { "HEADSHOTS", "HEADSHOTS" }, { "STREAKS", "STREAK BONUS" }, { "SKILL BONUS", "SKILL BONUS" } }
 
 local player = Players.LocalPlayer
@@ -113,7 +116,7 @@ return function(kit: any)
 	shade.BackgroundTransparency = 1
 	shade.Parent = gui
 
-	local panel, panelScale = kit.Group("Panel", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.175), 1500, 600, gui)
+	local panel, panelScale = kit.Group("Panel", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.175), 1500, 700, gui)
 	local heading = kit.Heading(panel, 1500, 30, 110, 68)
 	local RIGHT_X, RIGHT_WIDTH = 760, 740
 	Interface.Label("Title", "YOUR TEAM", 14, 166, 200, 22, BOLD, COLORS.Ally, LEFT, panel)
@@ -198,6 +201,75 @@ return function(kit: any)
 		end
 	end
 
+	-- Hanya Ranked: rank dan perubahan rating
+	local rankPanel = Instance.new("Frame")
+	rankPanel.Name = "Rank"
+	rankPanel.BackgroundTransparency = 1
+	rankPanel.Position = UDim2.fromOffset(0, 566)
+	rankPanel.Size = UDim2.fromOffset(1500, 124)
+	rankPanel.Parent = panel
+	Interface.Plate("Frame", "Plate", 0, 0, 1500, 124, COLORS.Ink, 0.15, rankPanel)
+	local rankLogo, setRank = RankLogo.New(48, -14, 150, rankPanel, true)
+	local rankZoom = Instance.new("UIScale")
+	rankZoom.Parent = rankLogo
+	local rankTitle = Interface.Label("Title", "", 236, 18, 560, 46, HEAVY, COLORS.Bone, LEFT, rankPanel)
+	local rankRating = Interface.Label("Rating", "", 800, 28, 306, 30, BOLD, COLORS.Bone, RIGHT, rankPanel)
+	local rankChange = Interface.Label("Change", "", 1130, 24, 320, 76, HEAVY, COLORS.Bone, CENTER, rankPanel)
+	local rankParts: { Frame } = {}
+	for index = 1, 20 do
+		rankParts[index] = Interface.Plate("Frame", "Progress", 222 + (index - 1) * 44, 80, 46, 22, COLORS.Bone, 0.85, rankPanel)
+	end
+	local function drawRank(rating: number)
+		local color = Ranked.Tiers[(Ranked.TierOf(rating))].Color
+		setRank(rating)
+		rankTitle.Text, rankTitle.TextColor3 = Ranked.TitleOf(rating), color
+		rankRating.Text = `{math.round(rating)} RATING`
+		for index, part in rankParts do
+			part.BackgroundColor3 = color
+			part.BackgroundTransparency = 0.85 * (1 - math.clamp(Ranked.Progress(rating) * #rankParts - index + 1, 0, 1))
+		end
+	end
+	local function showRank(id: number, change: { Before: number, After: number, Played: number })
+		local before, after = change.Before, change.After
+		rankPanel.Visible = true
+		if change.Played < Ranked.Placement then -- ratingnya belum diperlihatkan
+			setRank(nil)
+			rankTitle.Text, rankTitle.TextColor3 = `PLACEMENT {change.Played}/{Ranked.Placement}`, COLORS.Bone
+			rankRating.Text, rankChange.Text = "", ""
+			for index, part in rankParts do
+				part.BackgroundColor3 = COLORS.Amber
+				part.BackgroundTransparency = if index <= change.Played / Ranked.Placement * #rankParts then 0 else 0.85
+			end
+			return
+		elseif change.Played == Ranked.Placement then
+			drawRank(after)
+			rankChange.Text = ""
+			rankTitle.Text ..= "  YOUR RANK"
+			kit.Pop(rankZoom)
+			return
+		end
+		drawRank(before)
+		rankChange.Text = if after < before then `-{before - after}` else `+{after - before}`
+		rankChange.TextColor3 = if after > before then COLORS.Amber elseif after < before then COLORS.Enemy else COLORS.Bone
+		local started, shown = os.clock(), Ranked.TitleOf(before)
+		repeat
+			task.wait()
+			if run ~= id then
+				return
+			end
+			local part = math.min((os.clock() - started) / RATING_TIME, 1)
+			local rating = before + (after - before) * part
+			drawRank(rating)
+			if Ranked.TitleOf(rating) ~= shown then
+				shown = Ranked.TitleOf(rating)
+				kit.Pop(rankZoom)
+			end
+		until part >= 1
+		if Ranked.TitleOf(after) ~= Ranked.TitleOf(before) then
+			rankTitle.Text ..= if after > before then "  RANK UP!" else "  RANK DOWN"
+		end
+	end
+
 	local function showResult(id: number)
 		-- 1. Menang atau kalah sudah tampil di podium (Controllers/Cinematic); di sini kedua tim, dan rincian yang dikirim server
 		panel.Visible = false
@@ -234,6 +306,7 @@ return function(kit: any)
 		for _, row in rewardRows do
 			row.Frame.Visible = false
 		end
+		rankPanel.Visible = false
 		setStandings(1, match.Allies, match.MVP)
 		setStandings(2, match.Enemies, match.MVP)
 		totalXP.Text, totalCoins.Text = "+0 XP", "+0"
@@ -279,6 +352,11 @@ return function(kit: any)
 			drawLevel(before + earned.XP * (1 - (1 - part) ^ 2), startLevel)
 			task.wait()
 		until part >= 1
+
+		-- 4. Rating Ranked
+		if earned.Rank and run == id then
+			showRank(id, earned.Rank)
+		end
 	end
 
 	local api = {}

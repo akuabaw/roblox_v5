@@ -106,23 +106,24 @@ for index, category in Shop do
 		local buy = Interface.Plate("TextButton", "Buy", 18, 216, 368, 52, item.Color, 0, card) :: TextButton
 		buy.ZIndex = 2
 		local price = Interface.Label("Price", "", 0, 10, 368, 32, HEAVY, COLORS.Ink, CENTER, buy)
-		local attribute = "Owned_" .. item.Id
+		local skins = player:WaitForChild("Skins"):WaitForChild(item.Weapon)
 		local function update()
-			local owned = player:GetAttribute(attribute)
+			local owned = skins:GetAttribute(item.Id)
 			price.Text = if owned == "Equipped" then "EQUIPPED" elseif owned then "EQUIP" else tostring(item.Price)
 		end
-		player:GetAttributeChangedSignal(attribute):Connect(update)
+		skins:GetAttributeChangedSignal(item.Id):Connect(update)
 		update()
 		local confirmUntil = 0
 		buy.Activated:Connect(function()
-			if player:GetAttribute(attribute) or os.clock() < confirmUntil then
+			if skins:GetAttribute(item.Id) or os.clock() < confirmUntil then
 				confirmUntil = 0
 				economy:FireServer("Skin", item.Id) -- yang sudah dimiliki: pasang atau lepas
 				return
 			end
+			local closed = workspace:GetAttribute("Switch_Shop") == "Off" -- dari admin menu
 			local enough = (player:GetAttribute("Coins") or 0) >= item.Price
-			confirmUntil = if enough then os.clock() + CONFIRM_TIME else 0
-			price.Text = if enough then "PRESS AGAIN TO BUY" else "NOT ENOUGH COINS"
+			confirmUntil = if enough and not closed then os.clock() + CONFIRM_TIME else 0
+			price.Text = if closed then "SHOP IS CLOSED FOR NOW" elseif enough then "PRESS AGAIN TO BUY" else "NOT ENOUGH COINS"
 			task.wait(CONFIRM_TIME)
 			update()
 		end)

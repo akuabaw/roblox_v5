@@ -27,7 +27,7 @@ local PlayerData = require(ServerScriptService.PlayerData)
 local SUFFIX = if RunService:IsStudio() then "_Studio" else "" -- tes di Studio tidak menyentuh crew asli
 local ATTEMPTS = 3
 local CACHE_TIME = 15 -- detik data crew dipakai ulang sebelum dibaca lagi
-local LIST_TIME = 120 -- detik daftar crew dipakai ulang; memperbaruinya membaca sampai Config.ListSize crew
+local LIST_TIME = 120 -- detik daftar crew dan posisi crew dipakai ulang; memperbarui daftarnya membaca sampai Config.ListSize crew
 local READERS = 10 -- crew yang dibaca bersamaan saat memperbarui daftar
 local BEAT, ONLINE_TIME = 60, 150 -- detik antar kabar online, dan umur kabar sebelum dianggap offline
 local STALE_NAME = 600 -- detik; nama yang dipesan tetapi crew-nya tidak pernah jadi boleh diambil orang lain
@@ -43,6 +43,7 @@ export type Member = {
 	Kills: number,
 	Deaths: number,
 	Wins: number,
+	Rank: number?, -- rating Ranked; kosong selama belum punya rank
 	Weapon: string?,
 	WeaponKills: number,
 }
@@ -69,6 +70,7 @@ local busy: { [Player]: boolean } = {}
 local ranked: { [string]: number } = {} -- poin yang terakhir ditulis server ini ke CrewRank
 local listed: { string } = {}
 local listedAt, listing = -math.huge, false
+local positions: { [string]: { Position: number, At: number } } = {}
 local active = 0 -- pekerjaan yang belum selesai; server menunggunya sebelum tutup
 
 local CrewData = {}
@@ -232,7 +234,50 @@ function CrewData.List(): { Crew }?
 			table.insert(result, saved.Crew)
 		end
 	end
+	table.sort(result, function(a, b) -- isi crew bisa lebih baru daripada urutannya
+		return if a.Points == b.Points then a.Id < b.Id else a.Points > b.Points
+	end)
 	return result
+end
+
+-- Posisi crew di leaderboard; lebih dari Config.MaxPosition berarti tidak dihitung lagi. nil = gagal dibaca. Yield
+function CrewData.PositionOf(crew: Crew): number?
+	for index, other in CrewData.List() or {} do
+		if other.Id == crew.Id then
+			return index
+		end
+	end
+	local saved = positions[crew.Id]
+	if saved and os.clock() - saved.At < LIST_TIME then
+		return saved.Position
+	end
+	local above = 0 -- crew dengan poin lebih banyak
+	local ok = request(function()
+		local pages = ranks():GetSortedAsync(false, 100, crew.Points + 1)
+		above = #pages:GetCurrentPage()
+		while not pages.IsFinished and above < Config.MaxPosition do
+			pages:AdvanceToNextPageAsync()
+			above += #pages:GetCurrentPage()
+		end
+		return nil
+	end)
+	if not ok then
+		return nil
+	end
+	positions[crew.Id] = { Position = above + 1, At = os.clock() }
+	return above + 1
+end
+
+-- Rata-rata K/D anggota; yang belum pernah bertanding tidak ikut dihitung
+function CrewData.Ratio(crew: Crew): number
+	local total, count = 0, 0
+	for _, member in crew.Members do
+		if member.Kills + member.Deaths > 0 then
+			total += member.Kills / math.max(member.Deaths, 1)
+			count += 1
+		end
+	end
+	return total / math.max(count, 1)
 end
 
 ----------------------------------------------------------------------
@@ -242,6 +287,9 @@ end
 -- Attribute pemain diisi server (PlayerData) dan masih terbaca saat ia keluar
 local function fill(member: any, player: Player): Member
 	member.Name = player.DisplayName
+	if player:GetAttribute("Level") then -- datanya sudah dimuat, jadi tanpa Rank berarti memang belum punya
+		member.Rank = player:GetAttribute("Rank")
+	end
 	member.Level = player:GetAttribute("Level") or member.Level or 1
 	member.Kills = player:GetAttribute("Kills") or member.Kills or 0
 	member.Deaths = player:GetAttribute("Deaths") or member.Deaths or 0
@@ -253,7 +301,7 @@ end
 CrewData.Fill = fill
 
 local function summaryKey(member: Member): string
-	return `{member.Name}|{member.Level}|{member.Kills}|{member.Deaths}|{member.Wins}|{member.Weapon}|{member.WeaponKills}`
+	return `{member.Name}|{member.Level}|{member.Kills}|{member.Deaths}|{member.Wins}|{member.Rank}|{member.Weapon}|{member.WeaponKills}`
 end
 
 local function countOf(list: { [string]: any }): number
@@ -734,6 +782,23 @@ function CrewData.SetRole(player: Player, id: string, targetId: number, role: st
 	return failed
 end
 
+-- Dari admin menu: nama dan tag diganti yang netral. Yang lama tetap terkunci selama crew-nya ada, jadi tidak bisa dipakai lagi
+function CrewData.ResetName(id: string): string?
+	for _ = 1, 3 do
+		local tag = string.sub(string.upper(HttpService:GenerateGUID(false)), 1, Config.MaxTag)
+		local name = "CREW " .. tag
+		if claim(name, id) and claim(tagKey(tag), id) then
+			local _, failed = change(id, function(crew)
+				crew.Name, crew.Tag = name, tag
+				return nil
+			end)
+			listedAt = -math.huge
+			return failed
+		end
+	end
+	return BUSY
+end
+
 ----------------------------------------------------------------------
 -- Poin dan ringkasan anggota. Poin dikumpulkan di memori, lalu dikirim sekali per crew setelah match dan saat pemain keluar
 ----------------------------------------------------------------------
@@ -862,7 +927,7 @@ task.spawn(function()
 		end
 		for id, saved in cache do -- crew yang anggotanya sudah tidak di sini
 			if os.clock() - saved.At > BEAT * 5 then
-				cache[id], onlineCache[id], ranked[id] = nil, nil, nil
+				cache[id], onlineCache[id], ranked[id], positions[id] = nil, nil, nil, nil
 			end
 		end
 	end

@@ -14,7 +14,7 @@ local COOLDOWN = 0.5 -- detik antar tombol tiap pemain
 local DENY_COOLDOWN = 60 -- detik sebelum crew yang sama boleh mengundang orang yang menolak
 
 local remote = Instance.new("RemoteEvent")
-remote.Name = "Crew" -- ke client: "State", isi menu; "Notice", teks; "Invite", undangan
+remote.Name = "Crew" -- ke client: "State", isi menu; "Board", leaderboard; "Notice", teks; "Invite", undangan
 remote.Parent = ReplicatedStorage.Remotes
 
 type Invite = { Id: string, Name: string, From: Player }
@@ -23,6 +23,23 @@ local denied: { [Player]: { [string]: number } } = {} -- denied[yang diundang][i
 local lastAt: { [Player]: number } = {}
 local viewing: { [Player]: boolean } = {}
 
+-- Isi daftar crew dan leaderboard crew. nil = gagal dibaca
+local function describeList(player: Player): { any }?
+	local list = CrewData.List()
+	if not list then
+		return nil
+	end
+	local key = tostring(player.UserId)
+	local crews = {}
+	for _, crew in list do
+		table.insert(crews, {
+			Id = crew.Id, Name = crew.Name, Tag = crew.Tag, Color = crew.Color, Logo = crew.Logo, Points = crew.Points, Ratio = CrewData.Ratio(crew),
+			Count = CrewData.Count(crew.Members), Open = crew.Open == true, Asked = crew.Requests ~= nil and crew.Requests[key] ~= nil,
+		})
+	end
+	return crews
+end
+
 local function describe(player: Player): any
 	local data = PlayerData.Get(player)
 	if not data or CrewData.IsBusy(player) then
@@ -30,18 +47,8 @@ local function describe(player: Player): any
 	end
 	local key = tostring(player.UserId)
 	if data.Crew.Id == "" then
-		local list = CrewData.List()
-		if not list then
-			return { Status = "Error" }
-		end
-		local crews = {}
-		for _, crew in list do
-			table.insert(crews, {
-				Id = crew.Id, Name = crew.Name, Tag = crew.Tag, Color = crew.Color, Logo = crew.Logo, Points = crew.Points,
-				Count = CrewData.Count(crew.Members), Open = crew.Open == true, Asked = crew.Requests ~= nil and crew.Requests[key] ~= nil,
-			})
-		end
-		return { Status = "None", Wait = CrewData.WaitOf(data), Crews = crews }
+		local crews = describeList(player)
+		return if crews then { Status = "None", Wait = CrewData.WaitOf(data), Crews = crews } else { Status = "Error" }
 	end
 	local crew, failed = CrewData.Read(data.Crew.Id)
 	if failed then
@@ -144,6 +151,15 @@ function actions.Join(player, id)
 	end
 	push(player)
 	pushCrew(id)
+end
+
+-- Leaderboard crew untuk pemain yang sudah punya crew, dengan posisi crew-nya
+function actions.Board(player)
+	local crews = describeList(player)
+	local crew = CrewData.Read(player:GetAttribute("CrewId"))
+	if player.Parent == Players then
+		remote:FireClient(player, "Board", { Crews = crews, Position = crew and CrewData.PositionOf(crew) })
+	end
 end
 
 function actions.Answer(player, userId, accept)
@@ -256,6 +272,10 @@ remote.OnServerEvent:Connect(function(player: Player, name: unknown, first: unkn
 		return
 	end
 	lastAt[player] = os.clock()
+	if workspace:GetAttribute("Switch_Crews") == "Off" and name ~= "Board" and name ~= "Leave" then -- ditutup dari admin menu
+		notice(player, "CREWS ARE CLOSED FOR NOW")
+		return
+	end
 	action(player, first, second, third, fourth)
 end)
 

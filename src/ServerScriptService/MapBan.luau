@@ -14,7 +14,7 @@ local remote = Instance.new("RemoteEvent")
 remote.Name = "BanMap"
 remote.Parent = ReplicatedStorage.Remotes
 remote.OnServerEvent:Connect(function(player: Player, name: unknown)
-	if workspace:GetAttribute("RoundState") ~= "MapBan" then
+	if workspace:GetAttribute("RoundState") ~= "MapBan" or not player.Team then -- tanpa tim = admin yang menonton
 		return
 	end
 	for _, map in Maps do
@@ -45,7 +45,7 @@ end
 -- Juga true kalau tidak ada pemain
 function MapBan.AllVoted(): boolean
 	for _, player in Players:GetPlayers() do
-		if not player:GetAttribute("BanVote") then
+		if player.Team and not player:GetAttribute("BanVote") then
 			return false
 		end
 	end

@@ -12,7 +12,8 @@ return {
 	MaxTag = 4,
 	MaxMembers = 20,
 	MaxRequests = 50, -- permintaan masuk yang menunggu jawaban di satu crew
-	ListSize = 50, -- crew teratas di daftar crew
+	ListSize = 50, -- crew teratas di daftar crew dan leaderboard crew
+	MaxPosition = 1000, -- posisi crew sendiri dihitung sampai sini; di bawahnya tampil "1000+"
 	JoinDelay = 24 * 3600, -- detik setelah keluar atau dikeluarkan sebelum boleh masuk atau membuat crew lain
 	InviteTime = 20, -- detik untuk menjawab undangan
 

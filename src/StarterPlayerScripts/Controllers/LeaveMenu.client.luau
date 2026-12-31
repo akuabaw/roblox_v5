@@ -38,7 +38,14 @@ Interface.Fit(content, 1920, 1080, 0.45)
 Interface.Plate("Frame", "Accent1", 0, 8, 40, 88, COLORS.Amber, 0, content)
 Interface.Plate("Frame", "Accent2", 24, 8, 56, 88, COLORS.Amber, 0, content)
 Interface.Label("Title", "LEAVE MATCH?", 96, 0, 760, 100, HEAVY, COLORS.Bone, LEFT, content)
-Interface.Label("Detail", "REJOIN BEFORE THE MATCH ENDS OR IT COUNTS AS A LOSS", 70, 118, 780, 26, BOLD, COLORS.Bone, LEFT, content)
+local detail = Interface.Label("Detail", "", 70, 118, 780, 26, BOLD, COLORS.Bone, LEFT, content)
+local function updateDetail()
+	detail.Text = if workspace:GetAttribute("Ranked")
+		then "REJOIN BEFORE IT ENDS OR LOSE EXTRA RATING AND GET A COOLDOWN"
+		else "REJOIN BEFORE THE MATCH ENDS OR IT COUNTS AS A LOSS"
+end
+workspace:GetAttributeChangedSignal("Ranked"):Connect(updateDetail)
+updateDetail()
 local stay = Interface.Plate("TextButton", "Stay", 40, 190, 380, 84, COLORS.Amber, 0, content) :: TextButton
 Interface.Label("Title", "STAY", 0, 19, 380, 46, HEAVY, COLORS.Ink, CENTER, stay)
 local leave = Interface.Plate("TextButton", "Leave", 420, 190, 380, 84, COLORS.Enemy, 0, content) :: TextButton

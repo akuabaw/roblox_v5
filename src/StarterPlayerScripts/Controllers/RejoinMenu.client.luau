@@ -40,8 +40,8 @@ content.BackgroundTransparency = 1
 content.Parent = layer
 Interface.Fit(content, 1500, 900, 0.4)
 Interface.Label("Title", "MATCH STILL RUNNING", 0, 0, 900, 84, HEAVY, COLORS.Bone, CENTER, content)
-Interface.Label("Detail", "A BOT IS HOLDING YOUR SLOT. YOU TAKE IT BACK NEXT ROUND.", 0, 100, 900, 28, BOLD, COLORS.Bone, CENTER, content)
-Interface.Label("Warning", "ABANDONING COUNTS AS A LOSS.", 0, 138, 900, 28, BOLD, COLORS.Enemy, CENTER, content)
+local detail = Interface.Label("Detail", "", 0, 100, 900, 28, BOLD, COLORS.Bone, CENTER, content)
+local warning = Interface.Label("Warning", "", 0, 138, 900, 28, BOLD, COLORS.Enemy, CENTER, content)
 local rejoin = Interface.Plate("TextButton", "Rejoin", 40, 190, 430, 110, COLORS.Amber, 0, content) :: TextButton
 Interface.Label("Title", "REJOIN MATCH", 0, 30, 430, 50, HEAVY, COLORS.Ink, CENTER, rejoin)
 local abandon = Interface.Plate("TextButton", "Abandon", 450, 190, 430, 110, COLORS.Ink, 0.1, content) :: TextButton
@@ -70,7 +70,10 @@ end)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 while true do
-	local show = player:GetAttribute("ActiveMatch") == true and not player:GetAttribute("MatchFound") and not player:GetAttribute("InArena")
+	local mode = player:GetAttribute("ActiveMatch") -- nama mode-nya
+	local show = mode ~= nil and not player:GetAttribute("MatchFound") and not player:GetAttribute("InArena")
+	detail.Text = if mode == "Ranked" then "YOUR TEAM IS ONE PLAYER SHORT. YOU SPAWN AGAIN NEXT ROUND." else "A BOT IS HOLDING YOUR SLOT. YOU TAKE IT BACK NEXT ROUND."
+	warning.Text = if mode == "Ranked" then "ABANDONING IS A LOSS, EXTRA RATING LOST, AND A RANKED COOLDOWN." else "ABANDONING COUNTS AS A LOSS."
 	if show then
 		player:SetAttribute("MenuOpen", true) -- diulang: menu lain yang menutup di bawahnya mematikannya
 	elseif gui.Enabled then

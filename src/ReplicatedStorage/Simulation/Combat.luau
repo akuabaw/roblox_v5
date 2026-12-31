@@ -327,6 +327,7 @@ Combat.Bots = {} :: { any } -- hanya server; diisi Services/Round, disimulasikan
 -- Hanya di server
 Combat.OnKill = function(_killer: Player, _victim: Model) end -- hanya server; diisi Services/FFA atau Services/Round. Jangan yield di dalamnya
 Combat.OnDamage = function(_attacker: Player, _victim: Model, _amount: number) end -- sama; hanya HP dan vest yang benar-benar berkurang, tanpa mobil
+Combat.OnHit = function(_attacker: Player, _headshot: boolean) end -- sama; hanya kalau yang kena pemain asli. Diisi Services/Flags
 
 -- Match 5v5: damage hanya berlaku di fase tempur. Lobby tidak punya RoundState.
 local function outsideCombat(): boolean
@@ -358,6 +359,9 @@ local function damageTarget(player: Player, target: BasePart, damage: number, he
 		target:SetAttribute("Health", health)
 		target:SetAttribute("Vest", vest)
 		Combat.OnDamage(player, target.Parent :: Model, oldHealth - health + oldVest - vest)
+		if victim then
+			Combat.OnHit(player, headshot)
+		end
 		if health <= 0 then
 			Combat.OnKill(player, target.Parent :: Model)
 		end
@@ -1109,8 +1113,13 @@ local function setShown(model: Instance, shown: boolean)
 	end
 end
 
--- Mengganti senjata di satu slot; hanya di server. name harus sudah divalidasi pemanggil.
--- color = skin milik pemain (attribute Skin_<senjata>, diisi ServerScriptService/PlayerData); nil = warna asli
+-- Warna skin yang dipasang pemain di senjata itu (diisi ServerScriptService/PlayerData); nil = warna asli
+function Combat.SkinColor(owner: Player, weapon: string): Color3?
+	local skins = owner:FindFirstChild("Skins")
+	local folder = skins and skins:FindFirstChild(weapon)
+	return if folder then folder:GetAttribute("Color") :: Color3? else nil
+end
+
 function Combat.PaintWeapon(model: Model, color: Color3?)
 	for _, item in model:GetDescendants() do
 		if color and item:IsA("SurfaceAppearance") and (item.Parent :: Instance).Name ~= "MagRounds" then
@@ -1119,6 +1128,7 @@ function Combat.PaintWeapon(model: Model, color: Color3?)
 	end
 end
 
+-- Mengganti senjata di satu slot; hanya di server. name harus sudah divalidasi pemanggil.
 function Combat.SetWeapon(character: Model, slot: "Primary" | "Secondary" | "Melee", name: string)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local folder = character:FindFirstChild("Weapons") or Instance.new("Folder")
@@ -1131,7 +1141,7 @@ function Combat.SetWeapon(character: Model, slot: "Primary" | "Secondary" | "Mel
 
 	local model = ReplicatedStorage.WeaponModels[name]:Clone()
 	local owner = Players:GetPlayerFromCharacter(character)
-	Combat.PaintWeapon(model, owner and owner:GetAttribute("Skin_" .. name) :: Color3?)
+	Combat.PaintWeapon(model, if owner then Combat.SkinColor(owner, name) else nil)
 	setShown(model, false)
 	local body = model:FindFirstChild("Root") :: BasePart
 	local hand = character:WaitForChild("RightHand") :: BasePart

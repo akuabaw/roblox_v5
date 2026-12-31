@@ -15,6 +15,8 @@ end
 
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Modes = require(ReplicatedStorage.Config.Modes)
+local Ranked = require(ReplicatedStorage.Config:WaitForChild("Ranked"))
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
@@ -23,7 +25,7 @@ local CARD_ORDER = { 3, 2, 4, 1, 5 } -- ketua di tengah, anggota berikutnya meng
 local CARD_STEP, CARD_WIDTH, CARD_HEIGHT = 277, 384, 470
 
 type Member = { UserId: number, Name: string, Level: number, Ready: boolean }
-type State = { Mode: string, ModeId: string, Members: { Member }, Starting: boolean }
+type State = { Mode: string, ModeId: string, Members: { Member }, Starting: boolean, Gap: number }
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("Party") :: RemoteEvent
@@ -87,13 +89,21 @@ type Tab = { Mode: Modes.Mode, Button: TextButton, Label: TextLabel }
 local tabs: { Tab } = {}
 for index, mode in Modes.List do
 	local tab = Interface.Plate("TextButton", mode.Id, 440 + (index - 1) * 238, 22, 250, 62, COLORS.Ink, 0.15, content) :: TextButton
-	local label = Interface.Label("Title", mode.DisplayName, 0, if mode.Locked then 8 else 15, 250, 32, HEAVY, COLORS.Bone, CENTER, tab)
-	if mode.Locked then
-		tab:SetAttribute("NoHover", true)
-		label.TextTransparency = 0.6
-		Interface.Label("Lock", "COMING SOON", 0, 40, 240, 16, BOLD, COLORS.Enemy, CENTER, tab)
-	end
+	local label = Interface.Label("Title", mode.DisplayName, 0, 15, 250, 32, HEAVY, COLORS.Bone, CENTER, tab)
 	tabs[index] = { Mode = mode, Button = tab, Label = label }
+	-- Syarat Ranked yang belum terpenuhi, atau mode yang ditutup dari admin menu. Yang menolak tetap server (Queue.Refusal), dan
+	-- alasannya tampil saat tab ini ditekan
+	local lock = Interface.Label("Lock", "", 0, 40, 240, 16, BOLD, COLORS.Enemy, CENTER, tab)
+	task.spawn(function()
+		while true do
+			local closed = workspace:GetAttribute("Switch_" .. mode.Id) == "Off"
+			local reason = if mode.Id == "Ranked" then Ranked.LockOf(player) elseif closed then "CLOSED FOR NOW" else nil
+			lock.Text = reason or ""
+			label.Position = UDim2.fromOffset(0, if reason then 8 else 15)
+			label.TextTransparency = if reason then 0.6 else 0
+			task.wait(1)
+		end
+	end)
 end
 local description = Interface.Label("Description", "", 446, 96, 700, 24, BOLD, COLORS.Bone, LEFT, content)
 description.TextTransparency = 0.25
@@ -118,15 +128,21 @@ local function setOpen(open: boolean)
 	player:SetAttribute("MenuOpen", open)
 end
 
-type Card = { Plate: TextButton, Body: ImageLabel, Name: TextLabel, Level: TextLabel, Status: TextLabel, Plus: TextLabel, Hint: TextLabel, Kick: TextButton }
+type Card = {
+	Plate: TextButton, Body: ImageLabel, Name: TextLabel, Level: TextLabel, Status: TextLabel, Plus: TextLabel, Hint: TextLabel, Kick: TextButton,
+	Rank: Frame, SetRank: (number?) -> (),
+}
 local cards: { Card } = {}
 local openPick: () -> ()
 for index = 1, Rules.TeamSize do
 	local x = (CARD_ORDER[index] - 1) * CARD_STEP
 	local plate = Interface.Plate("TextButton", "Slot" .. index, x, 140, CARD_WIDTH, CARD_HEIGHT, COLORS.Ink, 0.15, content) :: TextButton
 	local kick = makeButton("Kick", "REMOVE", x + 20, 620, 200, 46, 24, COLORS.Ink, COLORS.Enemy, content)
+	local rank, setRank = RankLogo.New(262, 50, 84, plate)
 	cards[index] = {
 		Plate = plate,
+		Rank = rank,
+		SetRank = setRank,
 		Status = Interface.Label("Status", "", 100, 18, 270, 26, HEAVY, COLORS.Amber, CENTER, plate),
 		Body = makeImage("Body", 12, 26, 360, plate),
 		Name = Interface.Label("PlayerName", "", 20, 372, 280, 34, HEAVY, COLORS.Bone, CENTER, plate),
@@ -178,11 +194,16 @@ local function render()
 			description.Text = string.upper(tab.Mode.Description)
 		end
 	end
+	description.TextColor3 = COLORS.Bone
+	if state.Gap > 3 then
+		description.Text = if state.Gap > Ranked.MaxGap then "RANKS ARE TOO FAR APART TO QUEUE TOGETHER" else "RANKS ARE FAR APART: WINS GIVE LESS RATING, LOSSES COST MORE"
+		description.TextColor3 = COLORS.Enemy
+	end
 	size.Text = `PARTY {#members}/{Rules.TeamSize}`
 	for index, card in cards do
 		local member = members[index]
 		local filled = member ~= nil
-		card.Body.Visible, card.Name.Visible, card.Level.Visible, card.Status.Visible = filled, filled, filled, filled
+		card.Body.Visible, card.Name.Visible, card.Level.Visible, card.Status.Visible, card.Rank.Visible = filled, filled, filled, filled, filled
 		card.Plus.Visible, card.Hint.Visible = not filled, not filled
 		card.Plate.BackgroundTransparency = if filled then 0.1 else 0.45
 		card.Kick.Visible = filled and isLeader and index > 1 and not starting
@@ -190,6 +211,8 @@ local function render()
 			card.Body.Image = `rbxthumb://type=Avatar&id={member.UserId}&w=420&h=420`
 			card.Name.Text = string.upper(member.Name)
 			card.Name.TextColor3 = if member.UserId == player.UserId then COLORS.Amber else COLORS.Bone
+			local other = Players:GetPlayerByUserId(member.UserId)
+			card.SetRank(if other then other:GetAttribute("Rank") else nil)
 			card.Level.Text = `LV {member.Level}`
 			card.Status.Text = if index == 1 then "LEADER" elseif member.Ready then "READY" else "NOT READY"
 			card.Status.TextColor3 = if member.Ready then COLORS.Amber else COLORS.Bone
@@ -207,7 +230,7 @@ end
 
 for _, tab in tabs do
 	tab.Button.Activated:Connect(function()
-		if not state or state.Starting or tab.Mode.Locked or tab.Mode.Id == state.ModeId then
+		if not state or state.Starting or tab.Mode.Id == state.ModeId then
 			return
 		elseif state.Members[1].UserId ~= player.UserId then
 			showNotice("ONLY THE LEADER CAN CHANGE THE MODE", COLORS.Bone)
@@ -309,6 +332,8 @@ local function refreshPick()
 		if entry.Friend then
 			Interface.Label("Friend", "FRIEND", 120, 56, 300, 20, BOLD, COLORS.Ally, LEFT, row)
 		end
+		local _, setRank = RankLogo.New(636, 12, 64, row)
+		setRank(other:GetAttribute("Rank"))
 		local button, text = makeButton("Send", "INVITE", 720, 14, 230, 60, 32, COLORS.Amber, COLORS.Ink, row)
 		button.Activated:Connect(function()
 			if text.Text == "INVITE" then

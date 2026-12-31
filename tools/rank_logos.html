@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8">
-<!-- Gambar logo rank. Dirender oleh make_rank_logos.ps1. #sheet = lembar 4 x 2, #0..#7 = satu logo, #preview = dengan nama dan ukuran kecil.
+<!-- Gambar logo rank. Dirender oleh make_rank_logos.ps1. #sheet = lembar 4 x 2, #0..#7 = satu logo, #preview dan #divisions = untuk dilihat.
+     Akhiran -1 sampai -3 menambah angka divisi, misalnya #3-2 = Gold 2, #sheet-2 = semua tier divisi 2.
      Koordinat: x 0 = tengah, y 0..256; bentuk ditulis untuk sisi kanan lalu dicerminkan. -->
 <style>html,body{margin:0;overflow:hidden}svg{display:block}</style><body><script>
 const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16))
@@ -52,26 +53,32 @@ const V = (y, k, pal, d = 5) => plate([[-46, 0], [-20, 0], [0, 50], [20, 0], [46
 const shield = (top, w, bottom) => both([[0, top], [w, top + 18], [w, top + 98], [0, bottom]])
 const blade = (x, y, w, h, t) => [[x, y], [x + w, y - h], [x + w * .86, y - h + t * 1.5], [x, y + t]]
 
+// Divisi 3 = logo penuh; divisi 2 dan 1 kehilangan sebagian. at(n, bagian) = bagian hanya tampil mulai divisi n
+let level = 3
+const at = (n, part) => level >= n ? part : ''
+const until = (n, part) => level <= n ? part : ''
+
 const ranks = [
 	['Iron', '#8a919e', () => plate(both([[0, 48], [58, 62], [58, 142], [0, 214]]), rust, 9)
 		+ poly([[58, 84], [40, 94], [50, 102], [58, 104]], '#0b0d14') + poly([[-30, 186], [-24, 164], [-14, 180], [-16, 200]], '#0b0d14')
-		+ V(84, .8, steel), 1.2],
-	['Bronze', '#d08a55', () => pair([[52, 78], [82, 62], [82, 128], [52, 168]], bronzeDark, 6)
+		+ until(2, poly([[-58, 96], [-36, 88], [-44, 104], [-26, 116], [-58, 122]], '#0b0d14')) + until(1, poly([[10, 53], [22, 80], [8, 98], [26, 112], [34, 84], [30, 57]], '#0b0d14'))
+		+ at(2, V(84, .8, steel)), 1.2],
+	['Bronze', '#d08a55', () => at(2, pair(level > 2 ? [[52, 78], [82, 62], [82, 128], [52, 168]] : [[52, 104], [76, 92], [76, 124], [52, 154]], bronzeDark, 6))
 		+ plate(shield(38, 62, 222), bronzeDark, 9) + V(80, .95, bronze), 1.12],
-	['Silver', '#c8d2e2', () => pair(blade(50, 150, 54, 48, 40), silverDark, 6) + pair(blade(50, 104, 66, 56, 42), silver, 6)
+	['Silver', '#c8d2e2', () => pair(blade(50, 150, 54, 48, 40), silverDark, 6) + at(2, pair(level > 2 ? blade(50, 104, 66, 56, 42) : blade(50, 106, 42, 34, 36), silver, 6))
 		+ plate(shield(34, 62, 228), silverDark, 9, .3) + V(78, .98, silver)],
-	['Gold', '#ffc83d', () => pair(blade(46, 176, 46, 40, 36), goldDark, 5) + pair(blade(48, 138, 62, 54, 38), goldDark, 6, .6) + pair(blade(50, 98, 72, 64, 40), gold, 6)
-		+ plate(both([[0, 8], [14, 36], [36, 20], [36, 66], [0, 76]]), gold, 5)
+	['Gold', '#ffc83d', () => at(3, pair(blade(46, 176, 46, 40, 36), goldDark, 5)) + at(2, pair(blade(48, 138, 62, 54, 38), goldDark, 6, .6)) + pair(blade(50, 98, 72, 64, 40), gold, 6)
+		+ at(3, plate(both([[0, 8], [14, 36], [36, 20], [36, 66], [0, 76]]), gold, 5))
 		+ plate(shield(46, 62, 236), goldDark, 9, .35) + V(88, .98, gold)],
-	['Platinum', '#4fd6c8', () => pair([[34, 190], [94, 150], [70, 206], [22, 236]], platDark, 5) + pair([[50, 132], [116, 92], [102, 146], [50, 178]], platDark, 6, .6) + pair([[46, 82], [120, 22], [108, 88], [50, 128]], plat, 6)
-		+ plate(both([[0, 10], [18, 44], [0, 78]]), plat, 4)
+	['Platinum', '#4fd6c8', () => at(3, pair([[34, 190], [94, 150], [70, 206], [22, 236]], platDark, 5)) + at(2, pair([[50, 132], [116, 92], [102, 146], [50, 178]], platDark, 6, .6)) + pair([[46, 82], [120, 22], [108, 88], [50, 128]], plat, 6)
+		+ at(3, plate(both([[0, 10], [18, 44], [0, 78]]), plat, 4))
 		+ plate(both([[0, 42], [44, 56], [70, 106], [48, 176], [0, 240]]), platDark, 9, .35) + V(88, 1, plat)],
-	['Diamond', '#5aa8ff', () => pair([[30, 192], [84, 176], [54, 220], [12, 246]], diaDark, 5) + pair([[50, 150], [112, 122], [90, 172], [44, 194]], diaDark, 5, .6) + pair([[56, 106], [124, 66], [110, 122], [56, 152]], dia, 6, .4) + pair([[40, 70], [104, 8], [102, 68], [58, 108]], dia, 6, .6)
+	['Diamond', '#5aa8ff', () => at(2, pair([[30, 192], [84, 176], [54, 220], [12, 246]], diaDark, 5)) + at(2, pair([[50, 150], [112, 122], [90, 172], [44, 194]], diaDark, 5, .6)) + pair([[56, 106], [124, 66], [110, 122], [56, 152]], dia, 6, .4) + at(3, pair([[40, 70], [104, 8], [102, 68], [58, 108]], dia, 6, .6))
 		+ plate(both([[0, 22], [46, 46], [74, 98], [0, 244]]), dia, 7)
 		+ facet([[0, 34], [40, 54], [26, 92], [0, 92]], dia, .98, .72) + facet([[40, 54], [64, 96], [26, 92]], dia, .7, .4)
 		+ facet([[0, 92], [26, 92], [0, 226]], dia, .82, .5) + facet([[26, 92], [64, 96], [0, 226]], dia, .45, .2)
 		+ V(92, .8, ['#5f86c8', '#e6f4ff', '#ffffff'], 4)],
-	['Phantom', '#a868ff', () => pair([[44, 176], [104, 166], [74, 206], [84, 236], [36, 222]], phanDark, 5) + pair([[56, 118], [122, 84], [104, 140], [112, 164], [58, 176]], phanDark, 6, .6) + pair([[42, 74], [112, 14], [102, 78], [62, 122]], phan, 6)
+	['Phantom', '#a868ff', () => at(2, pair([[44, 176], [104, 166], [74, 206], [84, 236], [36, 222]], phanDark, 5)) + pair([[56, 118], [122, 84], [104, 140], [112, 164], [58, 176]], phanDark, 6, .6) + at(3, pair([[42, 74], [112, 14], [102, 78], [62, 122]], phan, 6))
 		+ plate(both([[0, 8], [38, 38], [66, 88], [70, 148], [50, 190], [44, 238], [24, 214], [0, 250]]), phan, 8, .42)
 		+ poly(both([[0, 50], [34, 80], [46, 126], [34, 170], [0, 202]]), '#0a0514', 'stroke="#2c0f5e" stroke-width="4"')
 		+ glow(facet([[8, 134], [38, 110], [35, 134], [16, 145]], ['#b06bff', '#d9b0ff', '#ffffff'], .62, .42))],
@@ -85,26 +92,66 @@ const ranks = [
 		+ glow(plate(both([[0, 48], [9, 62], [0, 78]]), over, 3, .8))],
 ]
 
+// Pelat angka divisi di ujung bawah; posisinya sama di semua tier. Overlord tidak punya divisi.
+const PLAQUES = [[steel, rust], [bronze, bronzeDark], [silver, silverDark], [gold, goldDark], [plat, platDark], [dia, diaDark], [phan, phanDark]]
+const DIGITS = [
+	[[5, 0], [14, 0], [14, 22], [19, 22], [19, 28], [1, 28], [1, 22], [6, 22], [6, 9], [1, 11], [1, 4]],
+	[[0, 0], [20, 0], [20, 17], [7, 17], [7, 22], [20, 22], [20, 28], [0, 28], [0, 11], [13, 11], [13, 6], [0, 6]],
+	[[0, 0], [20, 0], [20, 28], [0, 28], [0, 22], [13, 22], [13, 17], [4, 17], [4, 11], [13, 11], [13, 6], [0, 6]],
+]
+const plaque = (i, div) => plate(both([[0, 184], [34, 184], [44, 216], [28, 252], [0, 252]]), PLAQUES[i][0], 6, .5)
+	+ poly(both([[0, 191], [29, 191], [37, 216], [24, 245], [0, 245]]), PLAQUES[i][1][0])
+	+ poly(DIGITS[div - 1].map(([x, y]) => [(x - 10) * 1.5, 218 + (y - 14) * 1.5]), '#ffffff', 'stroke="#0b0d14" stroke-width="4" stroke-linejoin="round" paint-order="stroke"')
+
 const defs = '<defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
 // 0.93: sisa tepi supaya logo tidak bocor ke kotak sebelahnya
-const logo = (i, x, y, size) => {
+const logo = (i, x, y, size, div) => {
 	const [, , draw, zoom = 1] = ranks[i]
+	level = +div || 3
 	return `<g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size / 256 * .93 * zoom}) translate(0 ${zoom > 1 ? -132 : -128})">${draw()}</g>`
+		+ (div && PLAQUES[i] ? `<g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size / 256 * .93}) translate(0 -128)">${plaque(i, div)}</g>` : "")
 }
-const mode = location.hash.slice(1)
+const [mode, division] = location.hash.slice(1).split("-")
 let w, h, body
 if (mode === 'sheet') {
 	[w, h] = [1024, 512]
-	body = ranks.map((_, i) => logo(i, i % 4 * 256, Math.floor(i / 4) * 256, 256)).join('')
+	body = ranks.map((_, i) => logo(i, i % 4 * 256, Math.floor(i / 4) * 256, 256, division)).join('')
+} else if (mode === 'all') { // baris = tanpa angka, divisi 1, 2, 3
+	[w, h] = [4096, 2048]
+	body = [0, 1, 2, 3].map(div => ranks.map((_, i) => logo(i, i * 512, div * 512, 512, div)).join('')).join('')
+} else if (mode === 'effects') { // putih, diwarnai di game: siluet per divisi (kotak 128), lalu titik, api, kristal, kilau, sinar, cincin, komet (kotak 256)
+	[w, h] = [1024, 1024]
+	const fade = (id, stops) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="126">${stops.map(([at, a]) => `<stop offset="${at}" stop-color="#fff" stop-opacity="${a}"/>`).join('')}</radialGradient>`
+	const cell = (n, part) => `<svg x="${n % 4 * 256}" y="${384 + Math.floor(n / 4) * 256}" width="256" height="256" viewBox="-128 -128 256 256">${part}</svg>`
+	const ray = (m, half) => poly([[0, 0], [124 * Math.cos(m - half), 124 * Math.sin(m - half)], [124 * Math.cos(m + half), 124 * Math.sin(m + half)]], 'url(#ray)')
+	const turn = i => i * Math.PI / 6
+	body = `<defs><filter id="white"><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`
+		+ fade('dot', [[0, 1], [.25, .62], [.6, .2], [1, 0]]) + fade('ray', [[.2, 1], [1, 0]]) + '<linearGradient id="tail"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>'
+		+ `<g filter="url(#white)">${[1, 2, 3].map(div => ranks.map((_, i) => logo(i, i * 128, (div - 1) * 128, 128, div)).join('')).join('')}</g>`
+		+ cell(0, '<circle r="126" fill="url(#dot)"/>')
+		+ cell(1, '<path d="M0 -112C22 -62 62 -22 58 36C54 84 28 104 0 104C-28 104 -54 84 -58 36C-62 -22 -22 -62 0 -112Z" fill="#fff" opacity=".85" filter="url(#soft)"/>')
+		+ cell(2, [[-1, '#ffffff', '#c9dcf2'], [1, '#d3e6fb', '#7fa6dd']].map(([side, top, bottom]) => poly([[0, -120], [side * 58, -30], [0, -30]], top) + poly([[0, -30], [side * 58, -30], [0, 120]], bottom)).join(''))
+		+ cell(3, poly([...Array(8)].map((_, i) => { const d = i % 2 ? 18 : 122; return [d * Math.cos(i * Math.PI / 4), d * Math.sin(i * Math.PI / 4)] }), '#fff'))
+		+ cell(4, [...Array(12)].map((_, i) => ray(turn(i), i % 2 ? .07 : .13)).join(''))
+		+ cell(5, '<circle r="104" fill="none" stroke="#fff" stroke-width="16" filter="url(#soft)"/><circle r="104" fill="none" stroke="#fff" stroke-width="7"/>')
+		+ cell(6, '<path d="M-124 0L92 -22A22 22 0 0 1 92 22Z" fill="url(#tail)" filter="url(#soft)"/><path d="M-110 0L96 -11A11 11 0 0 1 96 11Z" fill="url(#tail)"/>')
 } else if (mode === 'preview') {
 	[w, h] = [1280, 860]
 	body = `<rect width="${w}" height="${h}" fill="#151922"/>` + ranks.map(([name, color], i) => {
 		const x = i % 4 * 320, y = Math.floor(i / 4) * 370
 		return logo(i, x + 25, y + 20, 270) + `<text x="${x + 160}" y="${y + 335}" fill="${color}" font-family="Arial Black,Arial" font-size="26" text-anchor="middle">${name.toUpperCase()}</text>` + logo(i, 150 + i * 90, 765, 64) + logo(i, 900 + i * 40, 781, 32)
 	}).join('')
+} else if (mode === "divisions") {
+	[w, h] = [1920, 960]
+	body = `<rect width="${w}" height="${h}" fill="#151922"/>` + ranks.map(([name, color], i) => {
+		const x = i * 240, last = i === 7
+		return (last ? [0] : [1, 2, 3]).map((div, row) => logo(i, x + 10, (last ? 235 : 5 + row * 230), 220, div) + (last ? "" : logo(i, x + 20 + row * 68, 770, 64, div) + logo(i, x + 52 + row * 48, 860, 40, div))).join("")
+			+ (last ? logo(i, x + 88, 770, 64) + logo(i, x + 100, 860, 40) : "")
+			+ `<text x="${x + 120}" y="735" fill="${color}" font-family="Arial Black,Arial" font-size="24" text-anchor="middle">${name.toUpperCase()}</text>`
+	}).join("")
 } else {
 	[w, h] = [512, 512]
-	body = logo(+mode, 0, 0, 512)
+	body = logo(+mode, 0, 0, 512, division)
 }
 document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${defs}${body}</svg>`
 </script>

@@ -1,8 +1,9 @@
 --!strict
 -- Catatan match dari antrean di MemoryStore, supaya pemain yang keluar atau terputus bisa kembali (GDD: Matchmaking).
--- "CasualRoster", kunci id server privat: susunan tim dari Lobby (ServerScriptService/Queue) ditambah skor. Kalau semua pemain
+-- "MatchRoster", kunci id server privat: susunan tim dari Lobby (ServerScriptService/Queue) ditambah skor. Kalau semua pemain
 -- keluar dan servernya tutup, server yang dibuka lagi dengan id yang sama melanjutkan dari skor ini, di map yang sama.
 -- "ActiveMatch", kunci UserId: id server match yang masih berjalan. Dibaca Lobby untuk menawarkan REJOIN; ABANDON menghapusnya.
+-- "RankedReturn", kunci UserId: kelompok yang kembali ke antrean depan karena match Ranked-nya batal. Dibaca Lobby.
 -- Kosong saat dites di Studio; attribute Workspace "RosterId" menggantikan id server privat untuk mengetesnya.
 
 local MemoryStoreService = game:GetService("MemoryStoreService")
@@ -21,6 +22,9 @@ local MatchRecord = {
 	Round = 1,
 	Ended = false,
 	Map = nil :: string?, -- nil = ban map belum selesai
+	Ranked = false,
+	Started = false, -- Ranked: semua pemain sudah sampai, jadi yang tidak ada sejak ini dihitung keluar
+	Roster = {} :: any, -- Ranked: juga Ratings, Placement, dan Groups (ServerScriptService/RankedResult)
 }
 local data: any = {}
 
@@ -38,7 +42,7 @@ end
 
 local function save()
 	request(function()
-		MemoryStoreService:GetHashMap("CasualRoster"):SetAsync(MatchRecord.Id, data, EXPIRE)
+		MemoryStoreService:GetHashMap("MatchRoster"):SetAsync(MatchRecord.Id, data, EXPIRE)
 	end)
 end
 
@@ -67,8 +71,9 @@ function MatchRecord.Load()
 		return
 	end
 	request(function()
-		data = MemoryStoreService:GetHashMap("CasualRoster"):GetAsync(MatchRecord.Id) or {}
+		data = MemoryStoreService:GetHashMap("MatchRoster"):GetAsync(MatchRecord.Id) or {}
 	end)
+	MatchRecord.Roster, MatchRecord.Ranked, MatchRecord.Started = data, data.Mode == "Ranked", data.Started == true
 	for _, side in { "A", "B" } do
 		for _, userId in data[side] or {} do
 			MatchRecord.Side[userId] = side
@@ -107,6 +112,29 @@ function MatchRecord.Arrive(userId: number)
 		data.Arrived = data.Arrived or {}
 		table.insert(data.Arrived, userId)
 	end
+end
+
+function MatchRecord.Start()
+	MatchRecord.Started, data.Started = true, true
+	task.spawn(save)
+end
+
+-- Ranked: ada yang tidak sampai. Yang sudah di sini (here) kembali ke antrean bersama kelompoknya, dengan urutan lamanya
+function MatchRecord.Cancel(here: { [number]: boolean })
+	for _, group in data.Groups do
+		local back = {}
+		for _, userId in group.Players do
+			if here[userId] then
+				table.insert(back, userId)
+			end
+		end
+		for _, userId in back do
+			request(function()
+				MemoryStoreService:GetHashMap("RankedReturn"):SetAsync(tostring(userId), { Players = back, At = group.At }, 120)
+			end)
+		end
+	end
+	MatchRecord.Finish()
 end
 
 function MatchRecord.SaveMap(name: string)

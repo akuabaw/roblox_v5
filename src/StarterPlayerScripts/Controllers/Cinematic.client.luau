@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Fighters = require(ReplicatedStorage.Fighters)
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Maps = require(ReplicatedStorage.Config.Maps)
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Rules = require(ReplicatedStorage.Config.Rules)
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
@@ -73,7 +74,10 @@ small.TextStrokeTransparency, big.TextStrokeTransparency = 0.6, 0.6
 local bigZoom = Instance.new("UIScale")
 bigZoom.Parent = big
 
-type Card = { Frame: Frame, Name: TextLabel, Own: Frame, Other: Frame, Stats: Frame, KDA: TextLabel, Damage: TextLabel, MVP: Frame }
+type Card = {
+	Frame: Frame, Name: TextLabel, Own: Frame, Other: Frame, Stats: Frame, KDA: TextLabel, Damage: TextLabel, MVP: Frame,
+	Rank: Frame, SetRank: (number?) -> (),
+}
 local cards: { Card } = {}
 for index = 1, Rules.TeamSize do
 	local frame = Instance.new("Frame")
@@ -92,8 +96,9 @@ for index = 1, Rules.TeamSize do
 	local stats = Interface.Plate("Frame", "Stats", 0, 92, CARD_WIDTH - 2, 88, COLORS.Ink, 0.1, frame)
 	Interface.Label("Title", "K / D / A", 20, 12, 180, 18, BOLD, COLORS.Bone, CENTER, stats)
 	Interface.Label("Title", "DAMAGE", 196, 12, 130, 18, BOLD, COLORS.Bone, CENTER, stats)
+	local rank, setRank = RankLogo.New(0, 14, 84, frame, true)
 	cards[index] = {
-		Frame = frame, Name = name, Own = own, Other = other, Stats = stats, MVP = mvp,
+		Frame = frame, Name = name, Own = own, Other = other, Stats = stats, MVP = mvp, Rank = rank, SetRank = setRank,
 		KDA = Interface.Label("KDA", "", 14, 36, 180, 36, HEAVY, COLORS.Bone, CENTER, stats),
 		Damage = Interface.Label("Damage", "", 190, 36, 130, 36, HEAVY, COLORS.Amber, CENTER, stats),
 	}
@@ -196,6 +201,13 @@ local function fillCard(card: Card, fighter: Fighters.Fighter, podium: boolean)
 	card.Name.TextColor3 = if own then COLORS.Ink else COLORS.Bone
 	card.Stats.Visible = podium
 	card.MVP.Visible = podium and fighter.Id == read("MatchMVP")
+	local ranked = read("Ranked") == true and fighter.Player ~= nil
+	card.Rank.Visible = ranked
+	card.Name.Position = UDim2.fromOffset(if ranked then 84 else 44, 51)
+	card.Name.Size = UDim2.fromOffset(CARD_WIDTH - (if ranked then 106 else 66), 30)
+	if ranked and fighter.Player then
+		card.SetRank(fighter.Player:GetAttribute("Rank"))
+	end
 	if podium then
 		card.KDA.Text = `{stat(fighter.Id, "Kills")} / {stat(fighter.Id, "Deaths")} / {stat(fighter.Id, "Assists")}`
 		card.Damage.Text = tostring(stat(fighter.Id, "Damage"))

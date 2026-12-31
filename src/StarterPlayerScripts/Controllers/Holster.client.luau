@@ -281,7 +281,7 @@ RunService:BindToRenderStep("Holster", Enum.RenderPriority.Last.Value, function(
 			local banned = spot.Slot == "Primary" and workspace:GetAttribute("PistolRound") == true -- ronde pistol: rifle belum bisa dipakai
 			local name = if banned then nil else root:GetAttribute(spot.Slot)
 			local item: Item? = items[spot.Slot]
-			local color = if owner and name then owner:GetAttribute("Skin_" .. name) else nil
+			local color = if owner and name then Combat.SkinColor(owner, name) else nil
 			if item and (item.Name ~= name or item.Color ~= color or not limb) then
 				item.Model:Destroy()
 				items[spot.Slot] = nil :: any

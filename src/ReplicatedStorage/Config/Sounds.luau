@@ -13,8 +13,13 @@ export type Sound = {
 
 local RIFLE_ROLLOFF = { [0] = 1, [30] = 0.8, [100] = 0.4, [250] = 0.12, [500] = 0 }
 local PISTOL_ROLLOFF = { [0] = 1, [30] = 0.75, [100] = 0.3, [250] = 0.08, [400] = 0 }
+local ENGINE_ROLLOFF = { [0] = 1, [20] = 0.9, [60] = 0.45, [150] = 0.12, [300] = 0 }
 local function shot(asset: string, volume: number, rolloff: { [number]: number }): Sound
 	return { Asset = asset, Volume = volume, Voices = 4, PitchVariation = 0.03, Rolloff = rolloff }
+end
+
+local function engine(asset: string, volume: number): Sound
+	return { Asset = asset, Volume = volume, Voices = 1, PitchVariation = 0, Rolloff = ENGINE_ROLLOFF }
 end
 
 local Sounds: { [string]: Sound } = {
@@ -65,6 +70,10 @@ local Sounds: { [string]: Sound } = {
 		Voices = 4,
 		PitchVariation = 0.04,
 	},
+	-- Mesin mobil, diputar berulang; file di assets/sounds. Rekaman Sedan lebih keras, jadi angkanya lebih kecil
+	EngineIdle = engine("rbxassetid://126739446734611", 0.25), -- Idlee.wav
+	EngineSport = engine("rbxassetid://73303401508282", 0.4),
+	EngineSedan = engine("rbxassetid://96043327658948", 0.27),
 	-- Pisau kena badan, hanya untuk penyerang
 	HitConfirm = {
 		Asset = "rbxassetid://133736092379633",
@@ -76,6 +85,14 @@ local Sounds: { [string]: Sound } = {
 
 return {
 	Sounds = Sounds,
+	-- Mesin mobil: suara diam berganti halus ke suara jalan sesuai jenisnya
+	Engine = {
+		Idle = "EngineIdle",
+		Drive = { Sport = "EngineSport", Sedan = "EngineSedan" } :: { [string]: string }, -- jenis tanpa suara jalan hanya memakai Idle
+		Fade = NumberRange.new(2, 14), -- studs/detik: di bawahnya diam, di atasnya suara jalan penuh
+		Pitch = NumberRange.new(0.75, 1.3), -- dari pelan sampai MaxSpeed
+		Follow = 6, -- per detik; makin kecil makin lambat mengikuti kecepatan
+	},
 	EchoEnabled = true, -- false = matikan echo semua senjata; satu senjata saja: Echo = false di bawah
 	-- Pitch rendah = kaliber terasa lebih besar
 	Weapons = {

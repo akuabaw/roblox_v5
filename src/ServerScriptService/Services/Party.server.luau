@@ -37,7 +37,13 @@ local function push(party: Party)
 		}
 	end
 	for _, member in party.Members do
-		remote:FireClient(member, "State", { Mode = party.Mode.DisplayName, ModeId = party.Mode.Id, Members = members, Starting = party.Starting })
+		remote:FireClient(member, "State", {
+			Mode = party.Mode.DisplayName,
+			ModeId = party.Mode.Id,
+			Members = members,
+			Starting = party.Starting,
+			Gap = if party.Mode.Id == "Ranked" then Queue.Gap(party.Members) else 0, -- untuk peringatan penalti party
+		})
 	end
 end
 
@@ -70,16 +76,21 @@ end
 local actions: { [string]: (Player, any) -> () } = {}
 
 function actions.Create(player: Player, id: any)
+	local party = partyOf[player]
+	local refusal = if id == "Ranked" then Queue.Refusal(if party then party.Members else { player }, id) else nil
+	if refusal and party then
+		notice(player, refusal)
+		return
+	end
 	local mode: Modes.Mode? = nil
 	for _, item in Modes.List do
-		if item.Id == id and not item.Locked then
+		if item.Id == (if refusal then "Casual" else id) then -- client mengirim mode terakhirnya, dan Ranked bisa sedang tertutup
 			mode = item
 		end
 	end
 	if not mode then
 		return
 	end
-	local party = partyOf[player]
 	if not party then
 		party = { Mode = mode, Members = { player }, Ready = {}, Starting = false }
 		partyOf[player] = party

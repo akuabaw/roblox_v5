@@ -14,8 +14,10 @@ local Fighters = require(ReplicatedStorage.Fighters)
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local FeedMotion = require(ReplicatedStorage:WaitForChild("FeedMotion")) -- animasi kill feed
 local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Reticle = require(ReplicatedStorage:WaitForChild("Reticle"))
 local Rules = require(ReplicatedStorage.Config.Rules)
+local Vehicles = require(ReplicatedStorage.Config.Vehicles)
 local ZoneConfig = require(ReplicatedStorage.Config.Zone)
 local Zone = require(ReplicatedStorage.Simulation.Zone)
 
@@ -1132,10 +1134,41 @@ local function updateNames()
 	end
 end
 
+-- ===== Garis tepi badan rekan setim, warnanya sama dengan mobil tim, terlihat menembus tembok =====
+local outlines: { [number]: Highlight } = {}
+local function updateOutlines(show: boolean)
+	local team = player.Team
+	local kept: { [number]: boolean } = {}
+	for _, other in if show and team then Fighters.All() else {} do
+		-- Yang sedang ditonton tidak diberi garis, karena badannya memenuhi layar
+		if other.Id == player.UserId or other.Id == player:GetAttribute("SpectateUserId") or other.Team ~= (team :: Team).Name or not Fighters.LivingRoot(other) then
+			continue
+		end
+		local outline = outlines[other.Id]
+		if not outline then
+			outline = Instance.new("Highlight")
+			outline.Name = "TeamOutline"
+			outline.FillTransparency = 1
+			outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			outline.Parent = player:WaitForChild("PlayerGui")
+			outlines[other.Id] = outline
+		end
+		outline.OutlineColor = Vehicles.TeamPaint[other.Team]
+		outline.Adornee = other.Character
+		kept[other.Id] = true
+	end
+	for id, outline in outlines do
+		if not kept[id] then
+			outline:Destroy()
+			outlines[id] = nil
+		end
+	end
+end
+
 -- ===== Papan lengkap (tahan Tab): dua tim =====
 local fullGui = makeGui("RoundBoard", 5)
 fullGui.ScreenInsets = Enum.ScreenInsets.None
-type FullRow = { Frame: Frame, Plate: Frame, Head: ImageLabel, View: ViewportFrame, Texts: { TextLabel }, Key: string }
+type FullRow = { Frame: Frame, Plate: Frame, Head: ImageLabel, View: ViewportFrame, Texts: { TextLabel }, Key: string, Rank: Frame, SetRank: (number?) -> () }
 local fullRows: { { FullRow } } = { {}, {} }
 local fullScores: { TextLabel } = {}
 local fullInfo: TextLabel
@@ -1179,7 +1212,10 @@ do
 			view.Size = UDim2.fromScale(1, 1)
 			view.Ambient, view.LightColor = Color3.fromRGB(190, 190, 190), Color3.fromRGB(120, 120, 120)
 			view.Parent = face
+			local rank, setRank = RankLogo.New(86, 2, 46, row)
 			fullRows[team][index] = {
+				Rank = rank,
+				SetRank = setRank,
 				Frame = row,
 				Plate = plate,
 				Head = face,
@@ -1201,7 +1237,8 @@ end
 -- Bot tidak punya foto profil di Roblox, jadi kepalanya digambar dari badannya. false = badannya belum ada
 local function drawHead(view: ViewportFrame, character: Model?): boolean
 	view:ClearAllChildren()
-	if not (character and character:FindFirstChild("Head")) then
+	-- Badan pemain tidak bisa disalin (Archivable mati); id pemain hanya negatif saat tes beberapa pemain di Studio
+	if not (character and character.Archivable and character:FindFirstChild("Head")) then
 		return false
 	end
 	-- Badan utuh dengan Humanoid, karena rambut dan warna kulit tidak tergambar dari kepala saja
@@ -1235,7 +1272,8 @@ end
 
 local function updateFullBoard()
 	fullScores[1].Text, fullScores[2].Text = allyScore.Text, enemyScore.Text
-	fullInfo.Text = `{modeLabel.Text}  /  {if read("Unscored") then "NOT SCORED" else `FIRST TO {GOAL}`}`
+	local ranked = read("Ranked") == true
+	fullInfo.Text = `{if ranked then "RANKED  /  " else ""}{modeLabel.Text}  /  {if read("Unscored") then "NOT SCORED" else `FIRST TO {GOAL}`}`
 	for team = 1, 2 do
 		local list = membersOf(team == 1)
 		for index, row in fullRows[team] do
@@ -1246,6 +1284,12 @@ local function updateFullBoard()
 			end
 			local own, down = member.Id == player.UserId, member.Health <= 0
 			paint(row.Plate, if own then COLORS.Amber else COLORS.Ink, if own then 0 else 0.12)
+			local owner = if ranked then Players:GetPlayerByUserId(member.Id) else nil
+			row.Rank.Visible = owner ~= nil
+			row.Texts[1].Position = UDim2.fromOffset(if owner then 142 else 92, 10)
+			if owner then
+				row.SetRank(owner:GetAttribute("Rank"))
+			end
 			local values = { member.Name, if down then "DOWN" else "", tostring(member.Kills), tostring(member.Deaths), tostring(member.Assists), string.format("%.2f", member.Kills / math.max(member.Deaths, 1)), tostring(math.round(member.Damage)) }
 			for column, label in row.Texts do
 				label.Text = values[column]
@@ -1535,6 +1579,7 @@ while true do
 		if not over then
 			updateNames()
 		end
+		updateOutlines(not over)
 		watchDeaths(state)
 		updateDeath(state)
 		updateStart(state, side, other, menu)
@@ -1570,6 +1615,7 @@ while true do
 		scoreGui.Enabled = hud.Enabled
 		player:SetAttribute("HudHidden", over or not alive) -- dibaca Controllers/HUD
 	else
+		updateOutlines(false)
 		sashGui.Enabled, startGui.Enabled = false, false
 		hud.Enabled, scoreGui.Enabled, overlay.Enabled, effects.Enabled, fullGui.Enabled = false, false, false, false, false
 		player:SetAttribute("HudHidden", cinematic)

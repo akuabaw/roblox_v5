@@ -5,6 +5,7 @@
 -- RoundState, StateEndsAt (jam server), Round, PistolRound, ScoreA/B, AliveA/B, RoundWinner, RoundMVP, MatchWinner, MatchMVP (UserId),
 -- MapTerpilih (dari MapLoader; belum ada = map belum dipasang),
 -- Unscored (sisi tim yang semua lawan aslinya keluar terlalu awal; win/lose match ini tidak dihitung),
+-- Ranked (match ini Ranked) dan MatchCancelled (Ranked batal karena ada yang tidak sampai),
 -- serta zona: ZoneStartsAt dan Zone0..Zone3 (lihat Simulation/Zone).
 
 local Players = game:GetService("Players")
@@ -17,6 +18,7 @@ local Teams = game:GetService("Teams")
 local Crew = require(ReplicatedStorage.Config.Crew)
 local Maps = require(ReplicatedStorage.Config.Maps)
 local MatchRewards = require(ReplicatedStorage.Config.MatchRewards)
+local Ranked = require(ReplicatedStorage.Config.Ranked)
 local Rules = require(ReplicatedStorage.Config.Rules)
 local Vehicles = require(ReplicatedStorage.Config.Vehicles)
 local Combat = require(ReplicatedStorage.Simulation.Combat)
@@ -31,6 +33,7 @@ local MapBan = require(ServerScriptService.MapBan)
 local MapLoader = require(ServerScriptService.MapLoader)
 local MatchRecord = require(ServerScriptService.MatchRecord)
 local PlayerData = require(ServerScriptService.PlayerData)
+local RankedResult = require(ServerScriptService.RankedResult)
 local ReturnToLobby = require(ServerScriptService.ReturnToLobby)
 local RoundRules = require(ServerScriptService.RoundRules)
 local Spawner = require(ServerScriptService.Spawner)
@@ -98,11 +101,30 @@ local function countAlive(side: string): number
 	return alive
 end
 
+-- Peserta match. Admin yang menonton (Services/Admin) ada di server tetapi tidak punya tim, jadi tidak pernah dihitung
+local function participants(): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if player.Team then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
 local function assignTeam(player: Player)
 	local side = MatchRecord.Side[player.UserId]
 	if side then
 		player.Team = teams[side]
 		MatchRecord.Arrive(player.UserId)
+		return
+	end
+	local data = player:GetJoinData().TeleportData :: any
+	if typeof(data) == "table" and data.Observe then
+		return -- Services/Admin memeriksanya, dan memulangkan yang bukan admin
+	end
+	if MatchRecord.Ranked then
+		ReturnToLobby.Send({ player }) -- Ranked tidak punya pengganti
 		return
 	end
 	player.Team = if #teams.B:GetPlayers() < #teams.A:GetPlayers() then teams.B else teams.A
@@ -128,13 +150,13 @@ end
 
 
 local function useBots(): boolean
-	return workspace:GetAttribute("Bots") ~= false
+	return not MatchRecord.Ranked and workspace:GetAttribute("Bots") ~= false
 end
 
--- Dengan bot, atau di Studio, satu pemain cukup
+-- Dengan bot, atau di Studio, satu pemain cukup; Ranked selalu butuh kedua tim
 local function ready(): boolean
-	if useBots() or RunService:IsStudio() then
-		return #Players:GetPlayers() > 0
+	if useBots() or (RunService:IsStudio() and not MatchRecord.Ranked) then
+		return #participants() > 0
 	end
 	return #teams.A:GetPlayers() > 0 and #teams.B:GetPlayers() > 0
 end
@@ -172,7 +194,8 @@ local function saveKill(killer: any, victim: Player?, data: any, kill: any, seat
 		if not victim then
 			return
 		end
-		saved.Casual.Kills += 1
+		local stats: any = if MatchRecord.Ranked then saved.Ranked else saved.Casual
+		stats.Kills += 1
 		if data.Weapon then
 			saved.WeaponKills[data.Weapon] = (saved.WeaponKills[data.Weapon] or 0) + 1
 		end
@@ -180,7 +203,8 @@ local function saveKill(killer: any, victim: Player?, data: any, kill: any, seat
 	if victim then
 		CrewData.AddPoints(killer, Crew.KillPoints)
 		PlayerData.Update(victim, function(saved)
-			saved.Casual.Deaths += 1
+			local stats: any = if MatchRecord.Ranked then saved.Ranked else saved.Casual
+			stats.Deaths += 1
 		end)
 	end
 end
@@ -692,7 +716,7 @@ local function playMatch(): string?
 	while ready() do
 		local winner = playRound(round, intro)
 		intro = false
-		if #Players:GetPlayers() == 0 then
+		if #participants() == 0 then
 			return nil
 		end
 		if winner then -- ronde seri diulang
@@ -718,6 +742,10 @@ local function playMatch(): string?
 	return if leftA == leftB then "Draw" elseif leftA > leftB then "A" else "B"
 end
 
+local function participation(id: number): number
+	return statOf(id, "Damage") + statOf(id, "Kills") * Ranked.KillScore + statOf(id, "Assists") * Ranked.AssistScore
+end
+
 -- MVP, hadiah akhir match, dan statistik yang tersimpan
 -- shortcut: kalau semua pemain keluar dan tidak ada yang kembali, match itu tidak dicatat untuk siapa pun
 local function saveMatch(winner: string)
@@ -731,35 +759,57 @@ local function saveMatch(winner: string)
 		end
 	end
 	workspace:SetAttribute("MatchMVP", if best then best.UserId else nil)
-	for _, player in Players:GetPlayers() do
+	local here: { [number]: boolean } = {}
+	for _, player in participants() do
+		here[player.UserId] = true
+	end
+	local results = if MatchRecord.Ranked then RankedResult(MatchRecord.Roster, winner, here, participation) else nil
+	local match: PlayerData.Match = { Id = MatchRecord.Id, At = os.time(), Players = {} } -- supaya hasilnya bisa dibatalkan admin
+	for userId in results or {} do
+		table.insert(match.Players, userId)
+	end
+	for _, player in participants() do
 		local side = if player.Team == teams.A then "A" else "B"
+		local result = results and results[player.UserId]
+		local rank: any = nil
+		if workspace:GetAttribute("Unscored") ~= side then
+			PlayerData.Update(player, function(data)
+				if winner == side then
+					PlayerData.AddProgress(data, "Wins", 1)
+				end
+				if result then
+					rank = { Before = data.Ranked.Rating }
+					PlayerData.AddRanked(data, result.Outcome, result.Points, match)
+					rank.After, rank.Played = data.Ranked.Rating, data.Ranked.Played
+					return
+				end
+				data.Casual.Matches += 1
+				PlayerData.AddProgress(data, "MatchesPlayed", 1) -- quest ini hanya untuk Casual
+				if winner == side then
+					data.Casual.Wins += 1
+				elseif winner ~= "Draw" then
+					data.Casual.Losses += 1
+				end
+			end)
+			if winner == side then
+				CrewData.AddPoints(player, Crew.WinPoints)
+			end
+		end
 		Earnings.Finish(player, MatchRewards.ForMatch({
 			Result = if winner == "Draw" then "DRAW" elseif winner == side then "VICTORY" else "DEFEAT",
 			Rounds = workspace:GetAttribute("Score" .. side) :: number,
 			MVP = player == best,
 			Kills = statOf(player.UserId, "Kills"),
 			Deaths = statOf(player.UserId, "Deaths"),
-		}))
-		if workspace:GetAttribute("Unscored") == side then
-			continue
-		end
-		PlayerData.Update(player, function(data)
-			data.Casual.Matches += 1
-			PlayerData.AddProgress(data, "MatchesPlayed", 1)
-			if winner == side then
-				data.Casual.Wins += 1
-				PlayerData.AddProgress(data, "Wins", 1)
-			elseif winner ~= "Draw" then
-				data.Casual.Losses += 1
-			end
-		end)
-		if winner == side then
-			CrewData.AddPoints(player, Crew.WinPoints)
-		end
+		}), rank)
 	end
 	CrewData.Flush()
 	for userId in MatchRecord.Arrived do
-		if not Players:GetPlayerByUserId(userId) then
+		if here[userId] then
+			continue
+		elseif results then
+			PlayerData.SendRankedLoss(userId, match, results[userId].Points)
+		else
 			PlayerData.SendLoss(userId)
 		end
 	end
@@ -831,6 +881,39 @@ local function chooseMap()
 	task.wait(Rules.Duration.MapReveal - (os.clock() - shown))
 end
 
+-- Match dari antrean: selesai sekali, lalu semua kembali ke Lobby. Termasuk yang baru sampai setelah match berakhir.
+local function sendEveryoneHome()
+	while true do
+		ReturnToLobby.Send(Players:GetPlayers())
+		task.wait(5)
+	end
+end
+
+-- Ranked: semua harus sampai; kalau tidak, match batal tanpa hukuman. Match yang sudah pernah mulai (semua sempat keluar) cukup
+-- menunggu kedua tim terisi lagi, dan tim yang tidak kembali kalah
+local function waitRanked()
+	local here: { [number]: boolean } = {}
+	local function complete(): boolean
+		table.clear(here)
+		local missing = false
+		for userId in MatchRecord.Side do
+			here[userId] = Players:GetPlayerByUserId(userId) ~= nil
+			missing = missing or not here[userId]
+		end
+		return not missing
+	end
+	run("Waiting", math.huge, function()
+		return #participants() > 0
+	end)
+	run("Waiting", Ranked.JoinTime, if MatchRecord.Started then ready else complete)
+	if not MatchRecord.Started and not complete() then
+		workspace:SetAttribute("MatchCancelled", true)
+		MatchRecord.Cancel(here)
+		sendEveryoneHome()
+	end
+	MatchRecord.Start()
+end
+
 local function waitForPlayers()
 	setScores(MatchRecord.ScoreA, MatchRecord.ScoreB)
 	clearZone()
@@ -844,31 +927,28 @@ local function waitForPlayers()
 	if map then
 		resetArena(0)
 	end
+	if MatchRecord.Ranked then
+		waitRanked()
+		return
+	end
 	repeat
 		run("Waiting", math.huge, ready)
 		if not RunService:IsStudio() then
 			run("Waiting", Rules.Duration.Waiting, function()
-				return not ready() or #Players:GetPlayers() >= (if MatchRecord.Size > 0 then MatchRecord.Size else Rules.TeamSize * 2)
+				return not ready() or #participants() >= (if MatchRecord.Size > 0 then MatchRecord.Size else Rules.TeamSize * 2)
 			end)
 		end
 	until ready()
 end
 
 MatchRecord.Load()
+workspace:SetAttribute("Ranked", MatchRecord.Ranked)
 Players.PlayerAdded:Connect(assignTeam)
 Players.PlayerRemoving:Connect(function(player)
 	slots.A[player], slots.B[player], spawning[player], kills[player], living[player] = nil, nil, nil, nil, nil
 end)
 for _, player in Players:GetPlayers() do
 	assignTeam(player)
-end
-
--- Match dari antrean: selesai sekali, lalu semua kembali ke Lobby. Termasuk yang baru sampai setelah match berakhir.
-local function sendEveryoneHome()
-	while true do
-		ReturnToLobby.Send(Players:GetPlayers())
-		task.wait(5)
-	end
 end
 
 if MatchRecord.Ended then

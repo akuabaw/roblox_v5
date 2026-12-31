@@ -71,7 +71,8 @@ function Earnings.Kill(player: Player, formula: any, victimId: number, weapon: s
 	remote:FireClient(player, "Kill", lines)
 end
 
-function Earnings.Finish(player: Player, lines: { Line })
+-- rank = perubahan rating Ranked, hanya diteruskan ke layar hasil
+function Earnings.Finish(player: Player, lines: { Line }, rank: any?)
 	local tally = tallyOf(player.UserId)
 	pay(player, tally, lines)
 	local data = PlayerData.Get(player)
@@ -81,6 +82,7 @@ function Earnings.Finish(player: Player, lines: { Line })
 		XP = tally.XP,
 		Coins = tally.Coins,
 		Total = data and data.XP, -- sudah termasuk match ini; nil = data belum selesai dimuat
+		Rank = rank,
 	})
 	Earnings.Reset(player.UserId)
 end

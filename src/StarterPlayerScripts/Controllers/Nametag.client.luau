@@ -1,5 +1,6 @@
 --!strict
 -- Lobby: nama dan tag crew di atas pemain lain, dan klik badannya untuk membuka profilnya (menu di Controllers/LobbyPanels).
+-- Yang ditunjuk kursor atau dipilih menyala.
 -- Tidak tampil di arena FFA, supaya nama tidak membocorkan posisi lawan. Di Match nama rekan setim digambar Controllers/RoundHud.
 
 local Players = game:GetService("Players")
@@ -14,6 +15,7 @@ local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Nametag = require(ReplicatedStorage:WaitForChild("Nametag"))
 
 local REACH = 100 -- studs dari kamera
+local PICK_TIME = 0.25 -- detik; nyala pilihan terlihat dulu sebelum tertutup menu profil
 
 local player = Players.LocalPlayer
 
@@ -45,11 +47,41 @@ local function pointed(): Player?
 	return playerAt(camera:ViewportPointToRay(point.X, point.Y))
 end
 
+local glow = Instance.new("Highlight")
+glow.Name = "PlayerGlow"
+glow.FillColor, glow.OutlineColor = Interface.Colors.Amber, Interface.Colors.Amber
+glow.DepthMode = Enum.HighlightDepthMode.Occluded
+glow.Enabled = false
+glow.Parent = player:WaitForChild("PlayerGui")
+
+local selected: Player? = nil -- yang diklik, sampai profilnya ditutup
+local function light(target: Player?)
+	local owner = selected or target
+	local character = owner and not owner:GetAttribute("InArena") and owner.Character or nil
+	glow.Adornee = character
+	glow.Enabled = character ~= nil
+	glow.FillTransparency = if selected then 0.45 else 0.8
+end
+
 local function view(target: Player?)
-	if target and canView() then
-		player:SetAttribute("ViewProfile", target.UserId)
+	if target and not selected and canView() then
+		selected = target
+		light()
+		task.wait(PICK_TIME)
+		if canView() then
+			player:SetAttribute("ViewProfile", target.UserId)
+			task.wait() -- LobbyPanels baru membuka menunya setelah thread ini berhenti
+		end
+		if not player:GetAttribute("MenuOpen") then
+			selected = nil -- profilnya batal terbuka
+		end
 	end
 end
+player:GetAttributeChangedSignal("MenuOpen"):Connect(function()
+	if not player:GetAttribute("MenuOpen") then
+		selected = nil
+	end
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 and not processed then
@@ -65,6 +97,7 @@ end)
 while true do
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local target = if canView() and not touch then pointed() else nil
+	light(target)
 	for _, other in Players:GetPlayers() do
 		local head = other ~= player and other.Character and other.Character:FindFirstChild("Head")
 		if not head then

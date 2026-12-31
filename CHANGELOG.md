@@ -1,5 +1,68 @@
 # Changelog
 
+## 2026-12-31: Garis tepi rekan setim di Match
+
+- `Controllers/RoundHud`: badan rekan setim yang hidup, pemain maupun bot, diberi garis tepi sesuai warna tim (`Vehicles.TeamPaint`: Team A biru, Team B merah) dan terlihat menembus tembok. Lawan tidak pernah diberi garis. Tidak tampil pada rekan yang sedang ditonton, saat cinematic, dan setelah match selesai
+
+## 2026-12-31: Highlight pemain dan Add Friend di Lobby
+
+- `Controllers/Nametag`: pemain yang ditunjuk kursor menyala kuning. Yang diklik menyala lebih terang 0,25 detik, lalu profilnya terbuka; nyalanya bertahan sampai profil ditutup. Tidak menyala di arena FFA dan shooting range
+- `Controllers/LobbyPanels`: tombol ADD FRIEND di profil pemain lain membuka jendela permintaan teman milik Roblox. Yang sudah berteman bertulisan FRIENDS. Tombol INVITE TO CREW bergeser ke sebelahnya
+
+## 2026-12-31: Perbaikan "Attribute total payload exceeds 1024 bytes"
+
+- Penyebab: tiap skin yang dimiliki menambah attribute di Player, padahal satu instance hanya muat 1024 byte (nama ikut dihitung). Hanya terjadi pada pemain dengan banyak skin
+- `PlayerData`: skin pindah ke folder `Skins.<senjata>` di bawah Player, quest dan daily ke folder `Progress`. `Combat.SkinColor` membaca warna skin untuk `Combat` dan `Controllers/Holster`; `ShopMenu` dan `LobbyPanels` membaca folder itu. Data yang tersimpan tidak berubah
+
+## 2026-12-31: Suara mesin mobil
+
+- `Idlee`, `Sport`, dan `Sedan` dari `assets/sounds` diunggah ke grup dan dipasang di `Controllers/Sound`: idle saat mobil diam, suara jenisnya saat jalan, nada mengikuti kecepatan. Menyala di semua mobil, juga yang kosong, sampai hancur. Volume, jarak, dan nada di `Config/Sounds` (`Engine`)
+
+## 2026-12-31: Admin menu tahap 2
+
+- Halaman GAME: sakelar Ranked (Default, Open, Off) dan Casual, FFA, Shop, Crews (On, Off) tanpa publish, disimpan di DataStore dan dibaca semua server tiap 30 detik (`Switches`). Ditolak di server oleh `Queue`, `Services/Matchmaking`, `Services/Economy`, dan `Services/Crew`; alasannya tampil di menu Play, Shop, dan Crew
+- Halaman GAME: pengumuman ke semua server (`Controllers/Announcement`)
+- Halaman FLAGS: tanda otomatis untuk headshot, kecepatan, dan percobaan perintah admin (`Services/Flags`, MemoryStore `AdminFlags`, terhapus sendiri setelah 30 hari). `Combat.OnHit` ditambahkan untuk menghitungnya. Batas angkanya sengaja di script server, bukan di Config
+- Kartu pemain: MODERATE (ganti nama crew dengan yang netral, sembunyikan dari leaderboard) dan MATCHES (10 match Ranked terakhir, batalkan hasilnya)
+- `PlayerData`: `Ranked.Recent` dan `BoardHidden`; `AddRanked` dan `SendRankedLoss` sekarang menerima catatan match
+- Keamanan: jabatan seorang pemain hanya diperiksa satu per satu, jadi perintah beruntun tidak bisa menghabiskan jatah pemeriksaan grup; percobaan tanpa izin hanya masuk log dan Discord sekali per 30 hari; admin yang mulai bermain otomatis berhenti menonton
+- `tests/ranked.luau`: pemeriksaan pembatalan match
+- **Terbitkan Test Fire dan Test Ingame bersamaan**. Allow HTTP Requests harus menyala di kedua place
+
+## 2026-12-31: Admin menu tahap 1
+
+- Admin menu di Lobby dan Match (tombol `;`, atau tombol ADMIN di layar sentuh): cari pemain dan lihat datanya, kick, ban, unban, coins, spectate, dan log. Jabatan dari role grup; izin dan limitnya di `Config/Admin`
+- `AdminData`: pemeriksaan jabatan, limit per admin, log per hari, salinan log ke Discord, dan mencari pemain di semua server. `Services/Admin`: semua tindakan, diperiksa ulang di server. `ServerStorage/AdminMenu`: tampilannya, hanya disalin ke admin
+- Match: admin yang menonton tidak punya tim dan tidak dihitung sebagai peserta (`Services/Round`, `MapBan`, `Controllers/MapBan`, `TestWeaponMenu`)
+- `PlayerData.Send` mengembalikan apakah pesannya tersimpan
+- Yang harus disiapkan pemilik grup: secret `AdminLogWebhook` (domain `discord.com`) di Creator Hub dan Allow HTTP Requests
+- **Terbitkan Test Fire dan Test Ingame bersamaan**
+
+## 2026-12-31: Leaderboard
+
+- Papan LEADERBOARD di Lobby: win di kiri dan kill di kanan (Casual dan Ranked bergantian), Rank dengan logonya di tengah. Papan TOP PLAYERS: Level dan Rank bergantian. Isinya 8 teratas dari semua server (`Services/Leaderboard`, dipasang di kedua place; Match hanya menulis)
+- Menu Crew: tombol LEADERBOARD berisi 50 crew teratas dengan level, rata-rata K/D anggota, dan posisi crew sendiri. Daftar crew untuk pemain tanpa crew juga menampilkan nomor urut dan rata-rata K/D
+- `RankLogo` sekarang bisa dipakai server
+- `tests/crew.luau`: pemeriksaan posisi crew dan rata-rata K/D
+
+## 2026-12-31: Mode Ranked
+
+- **Terbitkan Test Fire dan Test Ingame bersamaan**: nama catatan match di MemoryStore berganti (`MatchRoster`), jadi versi lama dan baru tidak bisa saling membaca
+- `Config/Ranked`: semua angka dan hitungan poin (tier, kekuatan lawan, partisipasi, party beda divisi, penempatan, hukuman keluar, season). `Ranked.Season.Start` masih 0; isi dengan tanggal rilis supaya season pertama berjalan
+- Lobby: Ranked terbuka dari 20 pemain online dan tertutup di bawah 15 (`Services/Online`, dipasang di kedua place), level 20, antrean sendiri dengan jarak divisi yang melebar (`Queue`), layar ACCEPT 10 detik (`RankedAccept`), dan penolakan party berjarak 6 divisi atau lebih. Match yang batal mengembalikan pemain ke antrean depan
+- Match: Ranked tanpa bot dan tanpa pengganti. Kalau dalam 60 detik belum lengkap, match batal tanpa mengubah rating. Rating dihitung `RankedResult` dari susunan yang dicatat Lobby, termasuk untuk yang keluar (tambahan -20 dan cooldown 10 menit, 1 jam, 24 jam)
+- `PlayerData`: rating, season, penempatan, statistik Ranked (terpisah dari Casual), dan hukuman keluar
+- Logo rank dengan efek bergerak (`RankLogo`): kartu pemain, profil, party, undangan, crew, layar ACCEPT, papan skor, perkenalan tim, podium, dan hasil match dengan perubahan rating. Pemain tanpa rank melihat logo abu-abu
+- `assets/ranks/effects.png`: potongan gambar untuk efeknya. Lembar logo (`logos.png`, `logos1.png` sampai `logos3.png`) dan efeknya sudah diunggah ke grup; id-nya di `Ranked.Logos`
+- Papan skor (Tab) tidak lagi membuat HUD berhenti saat tes beberapa pemain di Studio
+- `tests/ranked.luau`: pemeriksaan tier, poin, season, hukuman keluar, hasil match, dan susunan tim
+
+## 2026-12-31: Aturan Ranked ditambah dan logo divisi
+
+- GDD: Ranked terbuka saat total pemain online di semua server mencapai 20 dan tertutup lagi di bawah 15 (menggantikan "setelah pemain cukup ramai"). Belum dibuat di game
+- GDD: hitungan hukuman keluar Ranked kembali ke awal tiap minggu; season pertama mulai saat rilis
+- Logo rank per divisi: angka 1-3 di pelat bawah, divisi 3 penuh, divisi 2 dan 1 kehilangan sebagian (`Iron1.png` sampai `Phantom3.png`, lembar `logos1.png` sampai `logos3.png`, contoh `preview_divisions.png`)
+
 ## 2026-12-31: Logo rank
 
 - 8 logo rank di `assets/ranks/` (satu PNG 512 piksel per rank, `logos.png` berisi semuanya, `preview.png` untuk dilihat), digambar `tools/rank_logos.html` lewat `tools/make_rank_logos.ps1`

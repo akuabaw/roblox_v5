@@ -3,6 +3,8 @@
 -- Semua perubahan hanya terjadi di memori. ProfileStore menyimpannya tiap 5 menit dan saat pemain pergi, jadi banyaknya kill,
 -- klaim, atau pembelian tidak menambah permintaan ke DataStore.
 -- Client membaca hasilnya dari attribute pemain (fungsi sync); mengubah attribute di client tidak berpengaruh apa-apa di sini.
+-- Satu instance hanya muat 64 attribute dan 1024 byte (nama ikut dihitung). Yang jumlahnya bisa bertambah tidak boleh di Player:
+-- skin di folder Skins.<senjata>, quest dan daily di folder Progress.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,10 +12,12 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local ProfileStore = require(ServerScriptService.ProfileStore) :: any
+local Ranked = require(ReplicatedStorage.Config.Ranked)
 local Rewards = require(ReplicatedStorage.Config.Rewards)
 local Shop = require(ReplicatedStorage.Config.Shop)
 
 local DAY = 86400 -- detik
+local RECENT = 10 -- match Ranked terakhir yang hasilnya masih bisa dibatalkan
 
 -- Field baru boleh ditambah: pemain lama otomatis mendapat nilai awalnya. Jangan mengganti nama atau arti field yang sudah ada.
 -- Isi tabel hanya angka, string, boolean, dan tabel; Color3 atau Instance membuat penyimpanan gagal.
@@ -21,6 +25,13 @@ local TEMPLATE = {
 	XP = 0, -- total; level dihitung dari sini
 	Coins = 0,
 	Casual = { Kills = 0, Deaths = 0, Matches = 0, Wins = 0, Losses = 0 }, -- hanya melawan pemain asli
+	-- Played = match di season ini. Leaves = match yang ditinggalkan di minggu LeaveWeek; LeftMatch = id match terakhir yang sudah
+	-- dihukum. CooldownUntil = waktu boleh antre Ranked lagi
+	Ranked = {
+		Rating = Ranked.Start, Season = 0, Played = 0, Kills = 0, Deaths = 0, Matches = 0, Wins = 0, Losses = 0,
+		Leaves = 0, LeaveWeek = 0, LeftMatch = "", CooldownUntil = 0,
+		Recent = {} :: { RankedMatch }, -- terbaru di depan; Change = perubahan rating yang benar-benar terjadi
+	},
 	WeaponKills = {} :: { [string]: number },
 	Loadout = {} :: { [string]: string }, -- slot -> nama senjata
 	OwnedSkins = {} :: { [string]: boolean }, -- Id di Config/Shop
@@ -30,7 +41,10 @@ local TEMPLATE = {
 	-- Id "" = tidak punya crew. LeftAt = waktu terakhir keluar; Paid = coins yang dibayar selama crew-nya belum tersimpan.
 	-- Hanya diubah ServerScriptService/CrewData
 	Crew = { Id = "", LeftAt = 0, Paid = 0 },
+	BoardHidden = false, -- disembunyikan dari leaderboard lewat admin menu
 }
+export type Match = { Id: string, At: number, Players: { number } } -- Players = semua peserta, juga yang keluar
+export type RankedMatch = Match & { Season: number, Outcome: string, Change: number }
 export type Quest = { Period: number, Progress: number, Claimed: boolean }
 export type Data = typeof(TEMPLATE)
 
@@ -53,10 +67,15 @@ local function today(): number
 	return os.time() // DAY
 end
 
+-- Minggu ke-n UTC; berganti Senin 00.00
+local function weekOf(time: number): number
+	return (time // DAY + 3) // 7
+end
+
 -- Progres quest di periode sekarang; yang lama dimulai dari nol, dan hadiahnya masuk otomatis kalau sudah selesai tetapi belum
--- diklaim. Mingguan berganti Senin 00.00 UTC
+-- diklaim
 function PlayerData.Quest(data: Data, id: string): Quest
-	local period = if Rewards.Quests[id].Period == "Daily" then today() else (today() + 3) // 7
+	local period = if Rewards.Quests[id].Period == "Daily" then today() else weekOf(os.time())
 	local quest = data.Quests[id]
 	if not quest or quest.Period ~= period then
 		if quest and not quest.Claimed and quest.Progress >= Rewards.Quests[id].Target then
@@ -95,10 +114,86 @@ function PlayerData.ClaimDaily(data: Data): number?
 	return day
 end
 
+-- Season baru: rating ditarik setengah jalan ke rating awal, sekali untuk tiap season yang terlewat
+function PlayerData.StartSeason(data: Data, season: number)
+	local ranked = data.Ranked
+	if ranked.Season == 0 then
+		ranked.Season = season -- pemain baru
+	end
+	while ranked.Season < season do
+		ranked.Season += 1
+		ranked.Rating = (ranked.Rating + Ranked.Start) // 2
+		ranked.Played = 0
+	end
+end
+
+function PlayerData.AddRanked(data: Data, outcome: Ranked.Outcome, points: number, match: Match)
+	local ranked = data.Ranked
+	local before = ranked.Rating
+	ranked.Rating = math.max(0, before + points)
+	table.insert(ranked.Recent, 1, {
+		Id = match.Id, At = match.At, Players = match.Players, Season = ranked.Season, Outcome = outcome, Change = ranked.Rating - before,
+	})
+	ranked.Recent[RECENT + 1] = nil
+	ranked.Played += 1
+	ranked.Matches += 1
+	if outcome == "Win" then
+		ranked.Wins += 1
+	elseif outcome == "Loss" then
+		ranked.Losses += 1
+	end
+end
+
+-- Hasil match dibatalkan admin: rating dan win/loss-nya kembali seperti tanpa match itu. Catatannya ikut dihapus, jadi perintah
+-- yang sampai dua kali tidak berpengaruh. Rating dari season lain dibiarkan, karena sudah ditarik saat season berganti
+function PlayerData.CancelRanked(data: Data, id: string)
+	local ranked = data.Ranked
+	for index, match in ranked.Recent do
+		if match.Id == id then
+			table.remove(ranked.Recent, index)
+			ranked.Matches -= 1
+			if match.Outcome == "Win" then
+				ranked.Wins -= 1
+			elseif match.Outcome == "Loss" then
+				ranked.Losses -= 1
+			end
+			if match.Season == ranked.Season then
+				ranked.Rating = math.max(0, ranked.Rating - match.Change)
+				ranked.Played = math.max(0, ranked.Played - 1)
+			end
+			return
+		end
+	end
+end
+
+-- Cooldown antrean karena meninggalkan match Ranked, sekali per match dan dihitung dari waktu at: saat ABANDON di Lobby, atau saat
+-- match-nya selesai
+function PlayerData.LeaveRanked(data: Data, match: string, at: number)
+	local ranked = data.Ranked
+	if ranked.LeftMatch == match then
+		return
+	end
+	ranked.LeftMatch = match
+	ranked.Leaves = if ranked.LeaveWeek == weekOf(at) then ranked.Leaves + 1 else 1
+	ranked.LeaveWeek = weekOf(at)
+	ranked.CooldownUntil = math.max(ranked.CooldownUntil, at + Ranked.Cooldowns[math.min(ranked.Leaves, #Ranked.Cooldowns)])
+end
+
+local function folderIn(parent: Instance, name: string): Instance
+	local folder = parent:FindFirstChild(name)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = name
+		folder.Parent = parent
+	end
+	return folder
+end
+
 local function sync(player: Player, data: Data)
 	for id in Rewards.Quests do
 		PlayerData.Quest(data, id) -- lebih dulu, karena pergantian periode bisa menambah Coins
 	end
+	PlayerData.StartSeason(data, Ranked.SeasonOf(os.time()))
 	local level, inside = Rewards.LevelOf(data.XP)
 	local day, claimed = PlayerData.DailyDay(data)
 	local favorite: string?, most = nil, 0
@@ -116,29 +211,38 @@ local function sync(player: Player, data: Data)
 		Wins = data.Casual.Wins,
 		FavoriteWeapon = favorite,
 		FavoriteWeaponKills = most,
-		DailyDay = day,
-		DailyClaimed = claimed,
 		CrewId = data.Crew.Id,
+		RankPlayed = data.Ranked.Played,
+		RankKills = data.Ranked.Kills,
+		RankDeaths = data.Ranked.Deaths,
+		RankWins = data.Ranked.Wins,
+		RankCooldown = data.Ranked.CooldownUntil,
 	}
+	player:SetAttribute("Rank", if data.Ranked.Played >= Ranked.Placement then data.Ranked.Rating else nil) -- nil = masih penempatan
+	local progress = folderIn(player, "Progress")
+	progress:SetAttribute("DailyDay", day)
+	progress:SetAttribute("DailyClaimed", claimed)
 	for id in Rewards.Quests do
 		local quest = PlayerData.Quest(data, id)
-		values["Quest_" .. id] = quest.Progress
-		values["QuestClaimed_" .. id] = quest.Claimed
+		progress:SetAttribute("Quest_" .. id, quest.Progress)
+		progress:SetAttribute("QuestClaimed_" .. id, quest.Claimed)
 	end
 	for name, value in values do
 		player:SetAttribute(name, value)
 	end
-	-- Skin_<senjata> = warna yang dipasang Combat; Owned_<Id> = "Owned" atau "Equipped" untuk menu Shop
+	player:SetAttribute("BoardHidden", data.BoardHidden or nil) -- dibaca Services/Leaderboard
+	-- Skins.<senjata>: Color = warna yang dipasang Combat; <Id> = "Owned" atau "Equipped" untuk menu Shop
+	local skins = folderIn(player, "Skins")
 	local colors: { [string]: Color3 | false } = {}
 	for _, category in Shop do
 		for _, item in category.Items do
 			local equipped = data.EquippedSkins[item.Weapon] == item.Id
 			colors[item.Weapon] = if equipped then item.Color else colors[item.Weapon] or false
-			player:SetAttribute("Owned_" .. item.Id, if equipped then "Equipped" elseif data.OwnedSkins[item.Id] then "Owned" else nil)
+			folderIn(skins, item.Weapon):SetAttribute(item.Id, if equipped then "Equipped" elseif data.OwnedSkins[item.Id] then "Owned" else nil)
 		end
 	end
 	for weapon, color in colors do
-		player:SetAttribute("Skin_" .. weapon, color or nil)
+		folderIn(skins, weapon):SetAttribute("Color", color or nil)
 	end
 end
 
@@ -175,9 +279,10 @@ function PlayerData.Peek(userId: number): Data?
 	return profile.Data
 end
 
--- Untuk data yang mungkin sedang dipegang server lain atau tidak dimuat sama sekali: pesannya diproses saat datanya dibuka. Yield
-function PlayerData.Send(userId: number, message: { Type: string, [string]: any })
-	store:MessageAsync(keyOf(userId), message)
+-- Untuk data yang mungkin sedang dipegang server lain atau tidak dimuat sama sekali: pesannya diproses saat datanya dibuka.
+-- true = pesannya tersimpan. Yield
+function PlayerData.Send(userId: number, message: { Type: string, [string]: any }): boolean
+	return store:MessageAsync(keyOf(userId), message)
 end
 
 function PlayerData.Messages.CasualLoss(player: Player): boolean
@@ -191,6 +296,32 @@ end
 -- Pemain yang keluar dari match dan tidak kembali
 function PlayerData.SendLoss(userId: number)
 	task.spawn(PlayerData.Send, userId, { Type = "CasualLoss" })
+end
+
+function PlayerData.Messages.RankedLoss(player: Player, message: any): boolean
+	PlayerData.Update(player, function(data)
+		PlayerData.LeaveRanked(data, message.Match, message.At)
+		PlayerData.AddRanked(data, "Loss", message.Points, { Id = message.Match, At = message.At, Players = message.Players or {} })
+	end)
+	return true
+end
+
+function PlayerData.SendRankedLoss(userId: number, match: Match, points: number)
+	task.spawn(PlayerData.Send, userId, { Type = "RankedLoss", Match = match.Id, Points = points, At = match.At, Players = match.Players })
+end
+
+-- Dari admin menu (Services/Admin)
+function PlayerData.Messages.RankedCancel(player: Player, message: any): boolean
+	PlayerData.Update(player, function(data)
+		PlayerData.CancelRanked(data, message.Match)
+	end)
+	return true
+end
+function PlayerData.Messages.BoardHidden(player: Player, message: any): boolean
+	PlayerData.Update(player, function(data)
+		data.BoardHidden = message.Hidden
+	end)
+	return true
 end
 
 local function onPlayerAdded(player: Player)

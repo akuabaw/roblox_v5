@@ -1,6 +1,6 @@
 --!strict
--- Menu Crew di Lobby: daftar crew, membuat crew, anggota, undangan, dan permintaan masuk. Isinya dari Services.Crew lewat remote "Crew";
--- syarat dan jabatan diperiksa server. Pop up undangannya ada di Controllers.PartyMenu.
+-- Menu Crew di Lobby: daftar crew, membuat crew, anggota, undangan, permintaan masuk, dan leaderboard. Isinya dari Services.Crew lewat
+-- remote "Crew"; syarat dan jabatan diperiksa server. Pop up undangannya ada di Controllers.PartyMenu.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ end
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
 local Config = require(ReplicatedStorage.Config:WaitForChild("Crew"))
 local Melee = require(ReplicatedStorage.Config.Melee)
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Weapons = require(ReplicatedStorage.Config.Weapons)
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
@@ -23,9 +24,10 @@ local REFRESH = 15 -- detik antar pembaruan selama menu terbuka
 
 type Member = {
 	UserId: number, Name: string, Role: string, Level: number, Kills: number, Deaths: number, Wins: number,
-	Weapon: string?, WeaponKills: number, Place: string?, Server: string?,
+	Rank: number?, Weapon: string?, WeaponKills: number, Place: string?, Server: string?,
 }
-type Listed = { Id: string, Name: string, Tag: string?, Color: number, Logo: number?, Points: number, Count: number, Open: boolean, Asked: boolean }
+type Listed = { Id: string, Name: string, Tag: string?, Color: number, Logo: number?, Points: number, Ratio: number, Count: number, Open: boolean, Asked: boolean }
+type Board = { Crews: { Listed }?, Position: number? } -- kosong = gagal dibaca
 type Request = { UserId: number, Name: string, Level: number, Kills: number, Deaths: number }
 type State = {
 	Status: string,
@@ -38,6 +40,7 @@ local remote = ReplicatedStorage.Remotes:WaitForChild("Crew") :: RemoteEvent
 local state: State? = nil
 local selected: number? = nil -- UserId yang profilnya dibuka
 local creating = false -- formulir membuat crew sedang dibuka
+local ranking = false -- leaderboard crew sedang dibuka
 local view = "Members" -- isi daftar di kanan: "Members", "Invite", atau "Requests"
 
 local gui = Instance.new("ScreenGui")
@@ -65,7 +68,7 @@ content.Parent = panel
 Interface.Fit(content, 1600, 940, 0.3)
 Interface.Plate("Frame", "Accent1", 40, 16, 40, 88, COLORS.Amber, 0, content)
 Interface.Plate("Frame", "Accent2", 64, 16, 56, 88, COLORS.Amber, 0, content)
-Interface.Label("Title", "CREW", 136, 8, 1000, 104, HEAVY, COLORS.Bone, LEFT, content)
+local pageTitle = Interface.Label("Title", "CREW", 136, 8, 1000, 104, HEAVY, COLORS.Bone, LEFT, content)
 local noticeGui = Instance.new("ScreenGui") -- tampil juga saat menunya tertutup, misalnya setelah menjawab undangan
 noticeGui.Name = "CrewNotice"
 noticeGui.ResetOnSpawn = false
@@ -193,7 +196,7 @@ local function onConfirm(button: TextButton, title: TextLabel, action: () -> ())
 end
 
 ----------------------------------------------------------------------
--- Belum punya crew: daftar crew
+-- Daftar crew: untuk memilih crew kalau belum punya, dan sebagai leaderboard kalau sudah
 ----------------------------------------------------------------------
 
 local browsePage = makePage("Browse")
@@ -201,18 +204,27 @@ local crewList = makeList(0, 1490, browsePage)
 local noCrews = Interface.Label("Empty", "NO CREWS YET. START THE FIRST ONE", 0, 400, 1490, 44, HEAVY, COLORS.Bone, CENTER, browsePage)
 local openCreate = makeButton("CreateCrew", "CREATE CREW", 0, 776, 420, 68, 38, COLORS.Amber, COLORS.Ink, browsePage)
 local waitLabel = Interface.Label("WaitTime", "", 440, 796, 700, 28, BOLD, COLORS.Amber, LEFT, browsePage)
+local boardBack = makeButton("Back", "BACK", 0, 776, 270, 68, 38, GRAY, COLORS.Bone, browsePage)
 
 local function crewRow(crew: Listed, order: number, waiting: boolean)
-	local plate = Interface.Plate("Frame", "Plate", 0, 0, 1460, 96, COLORS.Ink, 0.15, makeRow(crew.Id, order, 96, crewList))
-	local badge = Interface.Plate("Frame", "Emblem", 34, 8, 130, 80, Config.Colors[crew.Color] or COLORS.Amber, 0, plate)
+	local own = player:GetAttribute("CrewId") == crew.Id
+	local plate = Interface.Plate("Frame", "Plate", 0, 0, 1460, 96, COLORS.Ink, if own then 0 else 0.15, makeRow(crew.Id, order, 96, crewList))
+	Interface.Label("Position", tostring(order), 26, 26, 80, 44, HEAVY, if order <= 3 then COLORS.Amber else COLORS.Bone, CENTER, plate)
+	local badge = Interface.Plate("Frame", "Emblem", 108, 8, 130, 80, Config.Colors[crew.Color] or COLORS.Amber, 0, plate)
 	makeLogo(crew.Logo, 35, 10, 60, badge)
-	Interface.Label("CrewName", tagged(crew.Name, crew.Tag), 188, 14, 560, 40, HEAVY, COLORS.Bone, LEFT, plate)
-	Interface.Label("Level", `LEVEL {(Config.LevelOf(crew.Points))}`, 178, 60, 300, 22, BOLD, COLORS.Amber, LEFT, plate)
-	Interface.Label("Count", `{crew.Count}/{Config.MaxMembers} MEMBERS`, 760, 34, 220, 28, BOLD, COLORS.Bone, LEFT, plate)
-	Interface.Label("Mode", if crew.Open then "OPEN" else "REQUEST", 990, 34, 160, 28, HEAVY, if crew.Open then COLORS.Ally else COLORS.Bone, LEFT, plate)
+	Interface.Label("CrewName", tagged(crew.Name, crew.Tag), 262, 14, 430, 40, HEAVY, if own then COLORS.Amber else COLORS.Bone, LEFT, plate).TextTruncate = Enum.TextTruncate.AtEnd
+	local level, points = `LEVEL {(Config.LevelOf(crew.Points))}`, `{crew.Points} POINTS`
+	Interface.Label("Detail", if ranking then points else level, 252, 60, 300, 22, BOLD, COLORS.Amber, LEFT, plate)
+	Interface.Label("Ratio", string.format("AVG K/D %.2f", crew.Ratio), 706, 34, 190, 28, BOLD, COLORS.Bone, LEFT, plate)
+	Interface.Label("Count", `{crew.Count}/{Config.MaxMembers} MEMBERS`, 890, 34, 200, 28, BOLD, COLORS.Bone, LEFT, plate)
+	if ranking then
+		Interface.Label("Level", level, 1130, 28, 280, 40, HEAVY, COLORS.Bone, RIGHT, plate)
+		return
+	end
+	Interface.Label("Mode", if crew.Open then "OPEN" else "REQUEST", 1090, 34, 110, 28, HEAVY, if crew.Open then COLORS.Ally else COLORS.Bone, LEFT, plate)
 	local text = if crew.Asked then "SENT" elseif crew.Open and crew.Count >= Config.MaxMembers then "FULL" elseif crew.Open then "JOIN" else "REQUEST"
 	local usable = not waiting and (text == "JOIN" or text == "REQUEST")
-	local button, title = makeButton("Join", text, 1180, 14, 240, 68, 36, if usable then COLORS.Amber else GRAY, if usable then COLORS.Ink else COLORS.Bone, plate)
+	local button, title = makeButton("Join", text, 1200, 14, 230, 68, 36, if usable then COLORS.Amber else GRAY, if usable then COLORS.Ink else COLORS.Bone, plate)
 	button:SetAttribute("NoHover", not usable)
 	button.Activated:Connect(function()
 		if usable then
@@ -323,6 +335,7 @@ end)
 ----------------------------------------------------------------------
 
 local crewPage = makePage("Crew")
+local openBoard = makeButton("Leaderboard", "LEADERBOARD", 0, 776, 420, 68, 38, COLORS.Amber, COLORS.Ink, crewPage)
 local info = Interface.Plate("Frame", "Info", 0, 150, 640, 590, COLORS.Ink, 0.1, crewPage)
 local emblem = Interface.Plate("Frame", "Emblem", 124, 30, 190, 124, COLORS.Amber, 0, info)
 local emblemLogo = makeLogo(1, 49, 16, 92, emblem)
@@ -347,7 +360,8 @@ local head = makeHead(140, 24, 140, profile)
 local whoName = Interface.Label("PlayerName", "", 298, 34, 310, 44, HEAVY, COLORS.Bone, LEFT, profile)
 whoName.TextTruncate = Enum.TextTruncate.AtEnd
 local whoRole = Interface.Label("Role", "", 286, 86, 300, 26, BOLD, COLORS.Amber, LEFT, profile)
-local whoLevel = Interface.Label("Level", "", 278, 122, 300, 26, BOLD, COLORS.Bone, LEFT, profile)
+local whoLevel = Interface.Label("Level", "", 278, 122, 200, 26, BOLD, COLORS.Bone, LEFT, profile)
+local _, setWhoRank = RankLogo.New(486, 82, 92, profile, true)
 local stats: { [string]: TextLabel } = {}
 for index, name in { "KILLS", "WINS", "K/D" } do
 	Interface.Label(name .. "Title", name, 122 + (index - 1) * 150, 186, 140, 22, BOLD, COLORS.Bone, LEFT, profile)
@@ -367,7 +381,9 @@ local render: () -> ()
 local function memberRow(member: Member, order: number)
 	local plate = Interface.Plate("TextButton", "Plate", 12, 2, 806, 84, COLORS.Ink, if member.UserId == selected then 0 else 0.15, makeRow(tostring(member.UserId), order, 88, list)) :: TextButton
 	makeHead(30, 7, 70, plate).Image = headshot(member.UserId)
-	Interface.Label("PlayerName", string.upper(member.Name), 120, 13, 270, 34, HEAVY, if member.UserId == player.UserId then COLORS.Amber else COLORS.Bone, LEFT, plate).TextTruncate = Enum.TextTruncate.AtEnd
+	Interface.Label("PlayerName", string.upper(member.Name), 120, 13, 200, 34, HEAVY, if member.UserId == player.UserId then COLORS.Amber else COLORS.Bone, LEFT, plate).TextTruncate = Enum.TextTruncate.AtEnd
+	local _, setRank = RankLogo.New(326, 12, 60, plate)
+	setRank(member.Rank)
 	Interface.Label("Role", string.upper(member.Role), 111, 52, 200, 20, BOLD, COLORS.Amber, LEFT, plate)
 	Interface.Label("Level", `LV {member.Level}`, 396, 28, 90, 28, BOLD, COLORS.Bone, LEFT, plate)
 	Interface.Label("Ratio", `K/D {ratio(member.Kills, member.Deaths)}`, 486, 28, 130, 28, BOLD, COLORS.Bone, LEFT, plate)
@@ -461,6 +477,7 @@ local function renderCrew(crew: State)
 	if member then
 		head.Image = headshot(member.UserId)
 		whoName.Text, whoRole.Text, whoLevel.Text = string.upper(member.Name), string.upper(member.Role), `LEVEL {member.Level}`
+		setWhoRank(member.Rank)
 		stats.KILLS.Text, stats.WINS.Text, stats["K/D"].Text = tostring(member.Kills), tostring(member.Wins), ratio(member.Kills, member.Deaths)
 		local weapon = if member.Weapon then Weapons[member.Weapon] or Melee[member.Weapon] else nil
 		favorite.Text = if weapon then `{string.upper(weapon.DisplayName)}  {member.WeaponKills} KILLS` else "NOT YET"
@@ -499,6 +516,7 @@ local function renderNone(none: State)
 	waitLabel.Text = if minutes > 0 then `YOU CAN JOIN A CREW IN {minutes // 60}H {minutes % 60}M` else ""
 	createTitle.Text = "CREATE"
 	needs.Text = if minutes > 0 then waitLabel.Text else `NEEDS LEVEL {Config.MinLevel} AND {Config.Cost} COINS`
+	noCrews.Text = "NO CREWS YET. START THE FIRST ONE"
 	noCrews.Visible = #none.Crews == 0
 	clear(crewList)
 	for index, crew in none.Crews do
@@ -506,8 +524,27 @@ local function renderNone(none: State)
 	end
 end
 
+-- nil = masih menunggu server
+local function renderBoard(board: Board?)
+	local crews, position = board and board.Crews, board and board.Position
+	waitLabel.Text = if not position then "" elseif position > Config.MaxPosition then `YOUR CREW IS #{Config.MaxPosition}+` else `YOUR CREW IS #{position}`
+	noCrews.Text = if board then "CREW DATA IS BUSY. TRY AGAIN" else "LOADING"
+	noCrews.Visible = crews == nil
+	clear(crewList)
+	for index, crew in crews or {} do
+		crewRow(crew, index, false)
+	end
+end
+
 function render()
 	local status = if state then state.Status else "Loading"
+	ranking = ranking and status ~= "None"
+	pageTitle.Text = if ranking then "CREW LEADERBOARD" else "CREW"
+	openCreate.Visible, boardBack.Visible = not ranking, ranking
+	if ranking then -- isinya diperbarui renderBoard
+		browsePage.Visible, createPage.Visible, crewPage.Visible, waitText.Visible = true, false, false, false
+		return
+	end
 	browsePage.Visible, createPage.Visible, crewPage.Visible = status == "None" and not creating, status == "None" and creating, status == "Crew"
 	waitText.Visible = status ~= "None" and status ~= "Crew"
 	waitText.Text = if status == "Error" then "CREW DATA IS BUSY. TRYING AGAIN" else "LOADING"
@@ -541,6 +578,17 @@ for button, open in { [openCreate] = true, [cancel] = false } do
 end
 back.Activated:Connect(function()
 	selected = nil
+	render()
+end)
+openBoard.Activated:Connect(function()
+	ranking = true
+	renderBoard(nil)
+	crewList.CanvasPosition = Vector2.zero
+	render()
+	remote:FireServer("Board")
+end)
+boardBack.Activated:Connect(function()
+	ranking = false
 	render()
 end)
 onConfirm(leave, leaveTitle, function()
@@ -579,10 +627,10 @@ local function setOpen(open: boolean)
 		return
 	end
 	local current = opened
-	selected, creating, view = nil, false, "Members"
+	selected, creating, ranking, view = nil, false, false, "Members"
 	render()
 	while opened == current do
-		remote:FireServer("View")
+		remote:FireServer(if ranking then "Board" else "View")
 		task.wait(REFRESH)
 	end
 end
@@ -596,6 +644,10 @@ remote.OnClientEvent:Connect(function(kind: string, value: any)
 			if panel.Visible then
 				remote:FireServer("View")
 			end
+		end
+	elseif kind == "Board" then
+		if ranking then
+			renderBoard(value)
 		end
 	elseif kind == "Notice" then
 		showNotice(value)

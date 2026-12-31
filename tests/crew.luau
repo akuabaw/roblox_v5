@@ -27,6 +27,11 @@ assert(CrewData.Heir({ Members = { a = member("Member", 1), b = member("Officer"
 assert(CrewData.Heir({ Members = { a = member("Member", 7), b = member("Member", 3) } } :: any) == "b", "member terlama")
 assert(CrewData.Heir({ Members = {} } :: any) == nil, "crew kosong")
 
+-- Rata-rata K/D: yang belum pernah bertanding tidak dihitung
+local good, unbeaten = member("Member", 1), member("Member", 1)
+good.Kills, good.Deaths, unbeaten.Kills = 2, 2, 3
+assert(CrewData.Ratio({ Members = { a = good, b = unbeaten, c = member("Member", 1) } } :: any) == 2 and CrewData.Ratio({ Members = {} } :: any) == 0, "rata-rata K/D")
+
 local player = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
 while not PlayerData.Get(player) or CrewData.IsBusy(player) do
 	task.wait(0.5)
@@ -90,6 +95,8 @@ local ok, message = xpcall(function()
 		found = found or crew.Id == id
 	end
 	assert(found, "crew baru ada di daftar")
+	-- Crew yang tidak ada di daftar dihitung dari poinnya; dengan poin tertinggi berarti nomor 1
+	assert(CrewData.PositionOf({ Id = "outside", Points = 1e9 } :: any) == 1, "posisi crew di luar daftar")
 
 	-- Anggota lain, lalu jabatan dan mengeluarkan
 	crews:UpdateAsync("Crew_" .. id, function(old)

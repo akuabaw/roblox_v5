@@ -122,6 +122,10 @@ end)
 
 -- Terbuka sendiri di awal fase persiapan, tertutup saat tempur mulai. Ronde pistol: primary tidak ditawarkan.
 local function onState()
+	if not player.Team then -- admin yang menonton
+		panel.Visible, holder.Visible = false, false
+		return
+	end
 	local state = workspace:GetAttribute("RoundState")
 	local pistol = workspace:GetAttribute("PistolRound") == true
 	holder.Visible = state == "Prep"
@@ -132,6 +136,7 @@ local function onState()
 	setOpen(state == "Prep")
 end
 workspace:GetAttributeChangedSignal("RoundState"):Connect(onState)
+player:GetPropertyChangedSignal("Team"):Connect(onState)
 onState()
 gui.Parent = player:WaitForChild("PlayerGui")
 holderGui.Parent = player.PlayerGui

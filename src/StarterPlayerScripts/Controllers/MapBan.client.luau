@@ -167,8 +167,9 @@ while true do
 			return if #voters[a] ~= #voters[b] then #voters[a] > #voters[b] else a < b
 		end)
 
-		small.Text = if waiting then "MATCH FOUND" elseif voting then "ONE VOTE EACH  /  THE MAP WITH THE FEWEST VOTES IS PLAYED" elseif pick then "NOW PLAYING" else "RESULT"
-		title.Text = if waiting then "WAITING FOR PLAYERS" elseif voting then "BAN A MAP" else "BANNED MAPS"
+		local ranked, cancelled = workspace:GetAttribute("Ranked"), workspace:GetAttribute("MatchCancelled")
+		small.Text = if cancelled then "NOT EVERYONE MADE IT. NO RATING LOST" elseif waiting then (if ranked then "RANKED MATCH" else "MATCH FOUND") elseif voting then "ONE VOTE EACH  /  THE MAP WITH THE FEWEST VOTES IS PLAYED" elseif pick then "NOW PLAYING" else "RESULT"
+		title.Text = if cancelled then "MATCH CANCELLED" elseif waiting then "WAITING FOR PLAYERS" elseif voting then "BAN A MAP" else "BANNED MAPS"
 		for _, map in Maps do
 			local card = cards[map.Name]
 			local count, place = #voters[map.Name], table.find(banned, map.Name)
@@ -193,8 +194,16 @@ while true do
 			part.BackgroundColor3 = clock.TextColor3
 			part.BackgroundTransparency = 0.85 - 0.85 * math.clamp(left / Rules.Duration.MapBan * #bar - index + 1, 0, 1)
 		end
-		local here = #Players:GetPlayers()
-		status.Text = if waiting then `{here} {if here == 1 then "PLAYER" else "PLAYERS"} HERE` elseif voting then `{total} / {here} VOTED` else "LOADING"
+		local here = 0
+		for _, other in Players:GetPlayers() do
+			here += if other.Team then 1 else 0 -- admin yang menonton tidak punya tim
+		end
+		status.Text = if cancelled
+			then "BACK TO THE QUEUE"
+			elseif waiting and ranked then `{here} / {Rules.TeamSize * 2} PLAYERS HERE`
+			elseif waiting then `{here} {if here == 1 then "PLAYER" else "PLAYERS"} HERE`
+			elseif voting then `{total} / {here} VOTED`
+			else "LOADING"
 	end
 	task.wait(0.05)
 end

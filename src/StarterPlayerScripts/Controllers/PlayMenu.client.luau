@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Combat = require(ReplicatedStorage.Simulation.Combat)
 local Interface = require(ReplicatedStorage:WaitForChild("Interface"))
+local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
@@ -37,16 +38,16 @@ end
 
 local hud = makeGui("LobbyHUD", 1)
 
--- Kiri atas: siapa saya. Level dan XP (0-1) dari atribut pemain; sistem data belum ada, jadi masih nilai awal
-local card = makeGroup("PlayerCard", Vector2.zero, UDim2.fromOffset(24, 12), 460, 92, hud)
+-- Kiri atas: siapa saya. Level, XP (0-1), dan Rank dari attribute pemain (ServerScriptService/PlayerData)
+local card = makeGroup("PlayerCard", Vector2.zero, UDim2.fromOffset(24, 12), 540, 92, hud)
 Interface.Fit(card, 1920 / Interface.LobbyScale, 1080 / Interface.LobbyScale, 0.5)
-local cardPlate = Interface.Plate("Frame", "Plate", 84, 0, 350, 92, COLORS.Ink, 0.12, card)
+local cardPlate = Interface.Plate("Frame", "Plate", 84, 0, 404, 92, COLORS.Ink, 0.12, card)
 -- Seluruh kartu bisa diklik; menu Profile ada di Controllers.LobbyPanels
 local profileButton = Instance.new("TextButton")
 profileButton.Name = "Profile"
 profileButton.Text = ""
 profileButton.BackgroundTransparency = 1
-profileButton.Size = UDim2.fromOffset(434, 92)
+profileButton.Size = UDim2.fromOffset(488, 92)
 profileButton.ZIndex = 5
 profileButton.Parent = card
 Interface.OnState(profileButton, function(state)
@@ -62,10 +63,10 @@ portrait.Position = UDim2.fromOffset(12, 6)
 portrait.Size = UDim2.fromOffset(80, 80)
 portrait.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
 portrait.Parent = card
-local nameLabel = Interface.Label("PlayerName", string.upper(player.DisplayName), 124, 12, 250, 38, HEAVY, COLORS.Bone, LEFT, card)
+local nameLabel = Interface.Label("PlayerName", string.upper(player.DisplayName), 124, 12, 230, 38, HEAVY, COLORS.Bone, LEFT, card)
 nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 local level = Interface.Label("Level", "", 116, 56, 70, 24, HEAVY, COLORS.Bone, LEFT, card)
-local profileKey = Interface.Label("Key", "I", 380, 16, 24, 22, BOLD, COLORS.Bone, CENTER, card)
+local profileKey = Interface.Label("Key", "I", 360, 20, 24, 22, BOLD, COLORS.Bone, CENTER, card)
 profileKey.TextTransparency = 0.45
 local xpParts: { Frame } = {}
 for index = 1, 8 do
@@ -81,6 +82,12 @@ end
 player:GetAttributeChangedSignal("Level"):Connect(updateLevel)
 player:GetAttributeChangedSignal("XP"):Connect(updateLevel)
 updateLevel()
+local _, setRank = RankLogo.New(394, 9, 74, card)
+local function updateRank()
+	setRank(player:GetAttribute("Rank"))
+end
+player:GetAttributeChangedSignal("Rank"):Connect(updateRank)
+updateRank()
 
 -- Kanan bawah: Play membuka layar lobby (Controllers.PartyMenu); mode dan party diatur di sana
 local playGroup = makeGroup("Play", Vector2.one, UDim2.new(1, -28, 1, -28), 500, 112, hud)
