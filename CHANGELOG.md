@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02: Bar darah bawaan Roblox dimatikan (Test Fire dan Test Ingame)
+
+- `Controllers.CoreUi`: "Health" ditambahkan ke daftar tampilan bawaan yang dimatikan. Bar hijau di kanan atas tidak muncul lagi; darah tetap ada di HUD sendiri
+
 ## 2027-01-02: Cek responsif semua menu dan HUD (Test Fire dan Test Ingame)
 
 - `ReplicatedStorage.Interface.Fit` (kedua place): di layar sentuh, batas ukuran minimum ikut ukuran layar. Dulu batasnya tetap, jadi skor, layar mati, banner, undangan, dan notif berbeda perbandingannya di tiap HP dan kekecilan di iPad. PC tidak berubah
