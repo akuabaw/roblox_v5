@@ -1,5 +1,17 @@
 # Changelog
 
+## 2027-01-02: Hentakan senjata ke belakang, jongkok diam (Test Fire, BELUM di Test Ingame)
+
+Hanya tampilan. Recoil yang menaikkan bidikan (`RecoilVertical`), damage, dan arah peluru tidak berubah.
+
+- `Simulation.Combat`: `KICK_PITCH` 2 -> 0 (badan tidak mendongak tiap peluru) dan `KICK_LEVEL` baru (klip Kick diturunkan supaya moncong tetap datar; rifle 2, pistol 6,5 derajat). Moncong naik per peluru: rifle 3,3 -> 0,4 derajat, pistol -> 0,4
+- `Controllers.Weapon`: `KICK_ANGLE` 0,7 -> 0, `KICK_BACK` 0,04 -> 0,1 studs. Hentakan kurang terasa: naikkan `KICK_BACK`
+- `Simulation.Combat`: saat jongkok, klip `CrouchIdle` dan pose `...Ready` berhenti di awal klip. Ayunan laras saat jongkok: 22 -> 0 derajat
+- `Controllers.Body`: saat jongkok tidak ada goyangan badan dan napas (`crouched`)
+- Cadangan: `ServerStorage.Cadangan_SebelumHentakan`
+- **Salin ketiga perubahan itu ke Test Ingame**, supaya match sama dengan shooting range
+- Dites di shooting range dengan Rifle dan Cobra. Belum dites: senjata lain, menembak sambil jongkok, pisau sambil jongkok, dan tampilan pemain lain
+
 ## 2027-01-02: Kartu party jadi panji gantung (Test Fire)
 
 Menggantikan kartu miring di layar party, termasuk entri "Kartu pemain di layar party" di bawah.
