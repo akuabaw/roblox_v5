@@ -36,7 +36,7 @@ local ROUND: { [string]: Spec } = {
 	Mark = { Icon = "Mark", Text = "MARK", Side = 1, X = 71, Y = 162, Size = 42 },
 	EnterAction = { Icon = "Leave", Text = "EXIT", Side = 1, X = 119, Y = 159, Size = 42 },
 }
-local LOBBY_Y = 117 -- CROUCH dan JUMP di Lobby: di atas party dan PLAY
+local LOBBY_Y = 125 -- CROUCH dan JUMP di Lobby: di atas party dan PLAY. Dari tepi layar, bukan dari area aman (BottomInset)
 local TOGGLES = { AimAction = true, SprintAction = true } -- ketuk untuk aktif, ketuk lagi untuk lepas, supaya jempol bebas
 
 local player = Players.LocalPlayer
@@ -51,6 +51,23 @@ end
 function TouchHud.Scale(): number
 	local view = (workspace.CurrentCamera :: Camera).ViewportSize
 	return math.min(view.X / WIDTH, view.Y / HEIGHT)
+end
+
+-- Piksel antara bawah area aman (tempat HUD biasa) dan tepi bawah layar; 0 di HP tanpa garis home
+local probes: { ScreenGui } = {}
+function TouchHud.BottomInset(): number
+	if #probes == 0 then
+		for index, insets in { Enum.ScreenInsets.None, Enum.ScreenInsets.CoreUISafeInsets } do
+			local probe = Instance.new("ScreenGui")
+			probe.Name = "TouchProbe"
+			probe.ResetOnSpawn = false
+			probe.ScreenInsets = insets
+			probe.Parent = player:WaitForChild("PlayerGui")
+			probes[index] = probe
+		end
+	end
+	local full, safe = probes[1], probes[2]
+	return math.max(0, full.AbsolutePosition.Y + full.AbsoluteSize.Y - safe.AbsolutePosition.Y - safe.AbsoluteSize.Y)
 end
 
 -- Di layar sentuh, skala object (yang dibuat Interface.Fit) diganti: factor = satuan rancangan per piksel aslinya
@@ -329,7 +346,7 @@ function TouchHud.Build(touch: Frame, context: Instance, hasMark: boolean): Pad
 		local spec = ROUND.Jump
 		local size = spec.Size * scale
 		local corner = touch.AbsolutePosition + touch.AbsoluteSize - (frame :: GuiObject).AbsolutePosition
-		local at = corner - Vector2.new(spec.X, if lobby then LOBBY_Y else spec.Y) * scale - Vector2.one * size / 2
+		local at = corner - Vector2.new(spec.X, if lobby then LOBBY_Y - TouchHud.BottomInset() / scale else spec.Y) * scale - Vector2.one * size / 2
 		local position, whole = UDim2.fromOffset(math.round(at.X), math.round(at.Y)), UDim2.fromOffset(math.round(size), math.round(size))
 		if jump.Position ~= position or jump.Size ~= whole then
 			jump.Position, jump.Size = position, whole
@@ -347,7 +364,7 @@ function TouchHud.Build(touch: Frame, context: Instance, hasMark: boolean): Pad
 		local crouch = ROUND.CrouchAction
 		buttons.CrouchAction.Position = if armed
 			then UDim2.fromOffset(-crouch.X * FINE, -crouch.Y * FINE)
-			else UDim2.fromOffset(-(ROUND.Jump.X + 48) * FINE, -LOBBY_Y * FINE)
+			else UDim2.fromOffset(-(ROUND.Jump.X + 48) * FINE, -(LOBBY_Y - TouchHud.BottomInset() / scale) * FINE)
 		if not root then
 			return
 		end

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2027-01-02: Menu lobby HP pindah ke bawah (Test Fire)
+
+Hanya untuk layar sentuh; tampilan PC tidak berubah.
+
+- SKINS, CREW, INVITE, dan REPORT jadi satu strip di bawah layar, menempel ke PLAY dan tidak masuk ke bawah analog. SHOP, DAILY, dan QUESTS tetap di kiri
+- PLAY di HP lebih besar dan sampai ke pojok layar. Penanda antre dan CANCEL tetap ada di tombol itu. Di shooting range dan FFA tombolnya masih yang lama
+- `Controllers.LobbyPanels`: pilihan menu yang ada di strip diatur di tabel `DOCK`. Tombolnya tetap yang sama dengan PC, hanya dipindah
+- `Controllers.PlayMenu`: gui `LobbyPlay` (baru) untuk PLAY di HP. `DOCK_RIGHT` harus sama dengan yang di `LobbyPanels`
+- `Controllers.PartyMenu` dan `ReplicatedStorage.TouchHud`: party, CROUCH, dan JUMP dihitung dari tepi bawah layar (`TouchHud.BottomInset`, baru). `TouchHud` juga disalin ke Test Ingame
+- Jumlah pemain di INVITE tidak tampil di HP
+- Cadangan: `ServerStorage.Cadangan_SebelumMenuBawahHP`. Preview yang disetujui: `hp/lobby-bawah-preview.html`
+- Dites di simulator Samsung A16 (semua tombol ditekan), iPhone 7, iPad Pro, dan PC. Belum dites: HP asli, dan `TouchHud` baru di Test Ingame
+
 ## 2027-01-02: Bar progres reload, heal, dan vest dikecilkan di HP (Test Fire dan Test Ingame)
 
 - `Controllers.HUD` di kedua place: `TouchHud.Resize(progress, 0.28)`, skalanya sama dengan bar darah. Lebarnya turun sekitar 40%. Mau diubah lagi: ganti angka 0.28 di kedua place
