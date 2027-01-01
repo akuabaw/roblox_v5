@@ -1,6 +1,17 @@
 # Changelog
 
-## 2027-01-02: Hentakan senjata ke belakang, jongkok diam (Test Fire, BELUM di Test Ingame)
+## 2027-01-02: Percikan tembakan realistis (Test Fire dan Test Ingame)
+
+- `ReplicatedStorage.MuzzleFlash` (baru, sama persis di kedua place): kilatan, lidah api, percikan kecil, asap, dan cahaya di moncong. Menggantikan kotak neon di `Controllers.Weapon`
+- Besar api tiap senjata di `SIZES`: rifle 1, pistol sekitar 0,7, Wraith 0,35 karena peredam. Jumlah percikan, asap, dan cahaya di `STYLE`
+- Gambarnya di `senjata/percikan/`, dibuat `tex.py`
+- Jangan pakai tabel weak dengan kunci Instance untuk menyimpan efeknya: efek jadi dibuat ulang tiap peluru dan menumpuk
+- Entri "Hentakan senjata ke belakang, jongkok diam" di bawah sekarang juga sudah ada di Test Ingame
+- Ide untuk skin nanti (petir, cat graffiti, hujan duit, tengkorak api, energi): `senjata/percikan/percikan-*.html`
+- Cadangan: `ServerStorage.Cadangan_SebelumPercikan` (Test Fire), `Cadangan_SebelumHentakanDanPercikan` (Test Ingame)
+- Dites di match dengan bot: 331 tembakan, satu efek per moncong. Belum dites: HP, dan jongkok di Test Ingame
+
+## 2027-01-02: Hentakan senjata ke belakang, jongkok diam (Test Fire, lalu Test Ingame)
 
 Hanya tampilan. Recoil yang menaikkan bidikan (`RecoilVertical`), damage, dan arah peluru tidak berubah.
 
@@ -9,7 +20,7 @@ Hanya tampilan. Recoil yang menaikkan bidikan (`RecoilVertical`), damage, dan ar
 - `Simulation.Combat`: saat jongkok, klip `CrouchIdle` dan pose `...Ready` berhenti di awal klip. Ayunan laras saat jongkok: 22 -> 0 derajat
 - `Controllers.Body`: saat jongkok tidak ada goyangan badan dan napas (`crouched`)
 - Cadangan: `ServerStorage.Cadangan_SebelumHentakan`
-- **Salin ketiga perubahan itu ke Test Ingame**, supaya match sama dengan shooting range
+- Sudah disalin ke Test Ingame bersama percikan tembakan
 - Dites di shooting range dengan Rifle dan Cobra. Belum dites: senjata lain, menembak sambil jongkok, pisau sambil jongkok, dan tampilan pemain lain
 
 ## 2027-01-02: Kartu party jadi panji gantung (Test Fire)
