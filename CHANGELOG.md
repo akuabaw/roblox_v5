@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02: Tulisan kecil di bawah detik antre (Test Fire)
+
+- `ReplicatedStorage.Config.QueueLines` (baru): daftar tulisan bertema gengster yang berganti tiap 4 detik. Tambah atau ganti tulisan cukup di `LINES`, paling panjang sekitar 24 huruf
+- Dipakai `PlayMenu.QueueFace` (tombol PLAY dan START) dan `QueueHud` (kanan atas)
+
 ## 2027-01-02: START jadi detik, dan penanda antre hanya detik (Test Fire)
 
 - `Controllers.PartyMenu`: selama antre tombol START menjadi detik dan CANCEL, dengan transisi yang sama seperti PLAY (`PlayMenu.QueueFace`). Layar party tidak lagi tertutup sendiri saat antre; BACK menutupnya dan antrean tetap jalan
