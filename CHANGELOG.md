@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02: Kartu party jadi panji gantung (Test Fire)
+
+Menggantikan kartu miring di layar party, termasuk entri "Kartu pemain di layar party" di bawah.
+
+- `Controllers.PartyMenu`: lima panji menggantung dari pipa, ujung bawahnya lancip. Ketua di tengah, lebih besar, bingkai kuning. Urutan isi: status, avatar, sabuk nama, logo rank, lalu level di ujung lancip
+- Sabuk kuning = diri sendiri, putih = pemain lain
+- Ukuran dan warnanya di atas script: `CARD_STEP`, `CARD_WIDTH`, `CARD_HEIGHT`, `CARD_TIP`, `MEMBER_SCALE`, `CLOTH`. Bentuknya dibuat `makePennant`
+- Cadangan kartu miring: `ServerStorage.Cadangan_SebelumPanjiParty`
+- Sudah dites dengan data palsu (1 dan 3 anggota). Belum dites: party sungguhan berisi beberapa pemain, tombol REMOVE, dan layar HP
+
 ## 2027-01-02: Kartu pemain di layar party (Test Fire)
 
 - `Controllers.PartyMenu`: nama pemain di atas sabuk kuning dengan shadow (`Belt`) dan letaknya lebih atas; logo rank pindah ke tengah di bawah nama, lalu level. Avatar sedikit lebih kecil
