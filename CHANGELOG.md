@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: Shadow di HUD Lobby, gaya menu Shop (Test Fire)
+
+- `ReplicatedStorage.Interface`: fungsi baru `Interface.Raised` = `Interface.Plate` dengan garis tepi dan shadow gelap di bawahnya, serta warna `Colors.Edge`. Tebalnya diatur lewat `EDGE` dan `DROP` di atas fungsi itu
+- Dipakai di `Controllers.PlayMenu` (kartu pemain, PLAY, ALT), `LobbyPanels` (coins, daftar menu, kartu Shop dan quest), `PartyMenu` (slot party, pop up undangan), `QueueHud`, `TestWeaponMenu` (tombol WEAPONS), dan `ShopMenu`
+- Panel di HUD itu sekarang tidak tembus pandang. Jarak baris menu kiri 64 -> 76, dan kotak coins lebih lebar supaya angka panjang muat
+- Cadangan: `ServerStorage.Cadangan_SebelumShadowLobby`
+- Belum diubah: isi menu Skins, Crew, Daily, Profile, dan Party, serta HUD FFA dan Test Ingame
+- Belum dites: layar HP, HUD antrean, dan tombol WEAPONS di shooting range
+
 ## 2027-01-02: Shop jadi box gacha dan skin Robux (Test Fire)
 
 Beli skin langsung pakai coins dihapus. Skin sekarang dari box (coins) atau tab Robux. Memasang skin tetap di menu Skins.
