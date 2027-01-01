@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-02: Ukuran kotak koin di HP dan tablet (Test Fire)
+
+- Masalah: kotak koin di Lobby mentok di skala minimum, jadi ukurannya tetap di semua HP. Di layar kecil kelihatan besar, di iPad kekecilan
+- `Controllers.LobbyPanels`: `TouchHud.Resize(wallet, 0.4, ...)`. Sekarang selalu 87% dari tinggi kartu pemain. Tampilan PC tidak berubah
+- `ReplicatedStorage.TouchHud` (Test Fire dan Test Ingame): `Resize` diperbaiki, ukuran PC tidak lagi nyangkut kecil saat berpindah dari layar sentuh
+- Dites di simulator: iPhone 7, iPhone 16 Pro Max, Galaxy S25 Ultra, Galaxy A16, iPad Pro, dan PC 1080p. HUD match di Test Ingame dicek lagi di Galaxy A16. Belum dites: HP asli
+
 ## 2027-01-02: Menu lobby HP pindah ke bawah (Test Fire)
 
 Hanya untuk layar sentuh; tampilan PC tidak berubah.

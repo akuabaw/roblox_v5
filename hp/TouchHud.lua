@@ -77,6 +77,9 @@ function TouchHud.Resize(object: GuiObject, factor: number, at: Vector2?)
 	local normal, home = scale.Scale, object.Position
 	local expected = normal
 	local function update()
+		if math.abs(scale.Scale - expected) > 1e-4 then
+			normal = scale.Scale -- Interface.Fit baru saja mengubahnya, sinyalnya belum sampai
+		end
 		expected = if TouchHud.Active() then TouchHud.Scale() * factor else normal
 		scale.Scale = expected
 		if at then
