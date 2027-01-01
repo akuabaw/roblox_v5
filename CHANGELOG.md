@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02: Tab "ROBUX SKINS" di Shop jadi "COLLECTOR" (Test Fire)
+
+- `Controllers.ShopMenu`: hanya nama tab yang tampil. Isinya tetap skin yang dijual Robux dari `Config.Shop`
+
 ## 2027-01-02: Shadow di HUD Lobby, gaya menu Shop (Test Fire)
 
 - `ReplicatedStorage.Interface`: fungsi baru `Interface.Raised` = `Interface.Plate` dengan garis tepi dan shadow gelap di bawahnya, serta warna `Colors.Edge`. Tebalnya diatur lewat `EDGE` dan `DROP` di atas fungsi itu
