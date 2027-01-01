@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02: Tombol WEAPONS di HP jadi kotak bergambar senjata (Test Fire dan Test Ingame)
+
+- `TouchHud.WeaponsTab` (baru): bentuknya sama dengan LEAVE, isinya hanya gambar senjata. Dipakai `Controllers.TestWeaponMenu`
+- Test Ingame: menempel di peta, di bawah LEAVE, hanya tampil di fase persiapan. Test Fire: di bawah kartu pemain atau tombol LOBBY
+- Tombol WEAPONS versi PC tidak berubah
+
 ## 2027-01-02: HUD HP dan tablet baru (Test Fire dan Test Ingame)
 
 Hanya untuk layar sentuh; tampilan PC tidak berubah. Layar sekarang dikunci ke posisi tidur (`StarterGui.ScreenOrientation`).

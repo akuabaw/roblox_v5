@@ -394,13 +394,13 @@ function TouchHud.Build(touch: Frame, context: Instance, hasMark: boolean): Pad
 	return { Buttons = buttons, Step = step }
 end
 
--- Tombol LEAVE yang menempel di sisi kanan peta: sisi kiri lurus, sisi kanan miring, garis kuning di bawah
-function TouchHud.LeaveTab(parent: Instance): TextButton
+-- Tombol kecil yang menempel di sisi kanan peta: sisi kiri lurus, sisi kanan miring, garis kuning di bawah. Tingginya 82 piksel
+local function makeTab(parent: Instance): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = "Toggle"
 	button.Text = ""
 	button.BackgroundTransparency = 1
-	button.Size = UDim2.fromOffset(46 * FINE, 34 * FINE) -- lebih besar dari gambarnya
+	button.Size = UDim2.fromOffset(46 * FINE, 84) -- lebih lebar dari gambarnya
 	button.Parent = parent
 	local function slab(y: number, height: number, width: number, color: Color3)
 		Interface.Plate("Frame", "Slab", 20, y, width - 20, height, color, 0, button)
@@ -415,8 +415,21 @@ function TouchHud.LeaveTab(parent: Instance): TextButton
 	slab(0, 82, 116, Color3.fromRGB(14, 11, 20))
 	slab(7, 62, 108, COLORS.Ink)
 	slab(69, 7, 92, COLORS.Amber)
+	return button
+end
+
+function TouchHud.LeaveTab(parent: Instance): TextButton
+	local button = makeTab(parent)
 	TouchHud.Icon("Leave", 31, 6, 36, COLORS.Bone, button)
 	Interface.Label("Title", "LEAVE", 2, 41, 96, 24, HEAVY, COLORS.Bone, CENTER, button)
+	return button
+end
+
+-- Pilih senjata: hanya gambar senjata
+function TouchHud.WeaponsTab(parent: Instance): TextButton
+	local button = makeTab(parent)
+	button.Name = "WeaponsTab"
+	Interface.Silhouette(ReplicatedStorage:WaitForChild("WeaponModels"):WaitForChild("Bastion") :: Model, 8, 17, 86, 42, COLORS.Bone, button)
 	return button
 end
 
