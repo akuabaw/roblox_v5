@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: Antrean pindah ke tombol PLAY di Lobby (Test Fire)
+
+- `Controllers.PlayMenu.QueueFace` (modul baru): selama antre tombol PLAY disapu warna gelap, lalu menampilkan SEARCHING, detik, jumlah pemain, dan CANCEL. Match ketemu: kuning, MATCH FOUND. Dibatalkan: menyapu balik ke PLAY. Lama transisi: `TIME`
+- `Controllers.PlayMenu`: memakai modul itu, dan dua garis kuning berkedip bergantian selama mencari
+- `Controllers.QueueHud`: penanda di kanan atas hanya tampil di shooting range, arena FFA, dan saat menu terbuka. Layar ACCEPT untuk Ranked tidak berubah
+- Klik bagian detik membuka layar party; yang membatalkan hanya CANCEL dan Backspace
+- Cadangan: `ServerStorage.Cadangan_SebelumAntreanDiPlay`
+- Dites di Studio sendirian; MATCH FOUND dan arena FFA dites dengan attribute buatan. Belum dites: match sungguhan, party beberapa pemain, Ranked, dan layar HP
+
 ## 2027-01-02: Percikan tembakan realistis (Test Fire dan Test Ingame)
 
 - `ReplicatedStorage.MuzzleFlash` (baru, sama persis di kedua place): kilatan, lidah api, percikan kecil, asap, dan cahaya di moncong. Menggantikan kotak neon di `Controllers.Weapon`
