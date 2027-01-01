@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: Kill feed tampil di HP (Test Fire dan Test Ingame)
+
+Hanya untuk layar sentuh; tampilan PC tidak berubah.
+
+- Kill feed di kanan atas sekarang muncul di HP. Casual dan Ranked: `Controllers.RoundHud` (Test Ingame). FFA: `Controllers.FFAHud` (Test Fire). Ukurannya pas di atas tombol AIM dan MARK
+- `Controllers.QueueHud` (Test Fire): penanda antre saat main FFA pindah ke kiri di HP, supaya tidak menimpa kill feed. Layar ACCEPT Ranked dikecilkan di HP
+- Cadangan: `ServerStorage.Cadangan_SebelumHudHP` di kedua place
+- Dites di simulator Samsung A16: match lawan bot, FFA sendirian, dan layar ACCEPT tiruan. Belum dites: HP asli dan match Ranked sungguhan
+
 ## 2027-01-02: Tombol WEAPONS di HP jadi kotak bergambar senjata (Test Fire dan Test Ingame)
 
 - `TouchHud.WeaponsTab` (baru): bentuknya sama dengan LEAVE, isinya hanya gambar senjata. Dipakai `Controllers.TestWeaponMenu`
