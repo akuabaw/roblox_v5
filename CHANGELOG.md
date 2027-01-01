@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-02: Shop jadi box gacha dan skin Robux (Test Fire)
+
+Beli skin langsung pakai coins dihapus. Skin sekarang dari box (coins) atau tab Robux. Memasang skin tetap di menu Skins.
+
+- `ReplicatedStorage.Config.Boxes` (baru): harga, rate, dan isi box, serta coins pengganti duplikat. Jumlah rate tiap box harus 100; kalau tidak, box itu tertutup dan ada peringatan di Output
+- `ReplicatedStorage.Config.Shop`: `Price` diganti `Rarity`. Skin yang dijual Robux memakai `{ Robux = harga, ProductId = id }`; `RobuxOnly = true` = tidak keluar dari box. Cara mengganti skin ada di atas file
+- `Services.Economy`: aksi `Box` mengundi di server dan `Robux` membuka jendela beli; aksi `Skin` hanya memasang atau melepas. Box tertutup di wilayah yang melarang paid random item (`PolicyService`)
+- `Services.Purchases` (baru): satu-satunya `ProcessReceipt` di game. Paket coins nanti ditambahkan di sini juga
+- `ServerScriptService.PlayerData`: field `Purchases` dan fungsi `SavePurchase`
+- `Controllers.ShopMenu` ditulis ulang; box 3D dan gerakannya di modul `ShopMenu.BoxStage`
+- `Controllers.LobbyPanels`: kartu sorotan menampilkan rarity, bukan harga
+- `ReplicatedStorage.GachaModels` (baru): mesh box dari asset 129532192249582, filenya `shop/GachaBoxes2.glb`. Asset 82345802317315 warnanya salah dan tidak dipakai
+- Cadangan script lama: `ServerStorage.Cadangan_SebelumGacha`
+- Belum dites: pembelian Robux sungguhan (belum ada Developer Product, `ProductId` masih 0), wilayah yang melarang box, dan layar HP
+- Test Ingame tidak diubah. Kalau skin diganti, salin `Config.Shop` ke sana juga, karena warna skin di match dibaca dari file itu
+
 ## 2026-12-30: Heal dan vest dengan tangan kosong
 
 - Aturan: selama heal atau vest tidak bisa memegang senjata. Tombol 1-3, tembak, atau bidik membatalkannya dan mengeluarkan senjata. Selesai atau batal lewat tombol 4/5: senjata sebelumnya dipegang lagi
