@@ -100,6 +100,16 @@ function TouchHud.Resize(object: GuiObject, factor: number, at: Vector2?)
 	update()
 end
 
+-- Tulisan kecil yang di layar sentuh perlu lebih besar supaya terbaca
+function TouchHud.Text(label: TextLabel, size: number)
+	local normal = label.TextSize
+	local function update()
+		label.TextSize = if TouchHud.Active() then size else normal
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
+	update()
+end
+
 function TouchHud.Icon(name: string, x: number, y: number, size: number, color: Color3, parent: Instance): ImageLabel
 	local image = Instance.new("ImageLabel")
 	image.Name = "Icon"
@@ -355,6 +365,7 @@ function TouchHud.Build(touch: Frame, context: Instance, hasMark: boolean): Pad
 			jump.Position, jump.Size = position, whole
 		end
 		jump.ImageTransparency = 1
+		;(face :: Frame).Visible = not player:GetAttribute("HudHidden") -- mati atau layar akhir
 		;((face :: Frame):FindFirstChildOfClass("UIScale") :: UIScale).Scale = scale / FINE
 	end
 

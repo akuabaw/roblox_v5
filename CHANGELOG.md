@@ -1,5 +1,17 @@
 # Changelog
 
+## 2027-01-02: Cek responsif semua menu dan HUD (Test Fire dan Test Ingame)
+
+- `ReplicatedStorage.Interface.Fit` (kedua place): di layar sentuh, batas ukuran minimum ikut ukuran layar. Dulu batasnya tetap, jadi skor, layar mati, banner, undangan, dan notif berbeda perbandingannya di tiap HP dan kekecilan di iPad. PC tidak berubah
+- FFA: ketuk papan skor di atas untuk membuka LEADERBOARD (di PC tetap TAB), ketuk di mana saja untuk menutup
+- Papan skor lengkap FFA dan match dikecilkan di HP supaya muat
+- Layar akhir FFA di HP: hitung mundur pindah ke bawah, tidak lagi menimpa baris level
+- Tulisan kill (ELIMINATED) di HP naik sedikit, tidak menempel ke kartu senjata
+- Tombol JUMP disembunyikan saat mati dan di layar akhir
+- `TouchHud.Text` (baru): tulisan kecil diperbesar di layar sentuh. Dipakai di DROP RATES (shop) dan tulisan level di tab RANKED
+- Cadangan: `ServerStorage.Cadangan_SebelumCekResponsif` di kedua place
+- Dites di simulator: Samsung A16 (semua menu dan HUD), iPhone 7 dan iPad Pro (lobby, match, sebagian FFA), PC 1080p (lobby). Belum dites: HP asli, match Ranked sungguhan, undangan party dari pemain lain, crew yang sudah ada anggotanya
+
 ## 2027-01-02: Ukuran kotak koin di HP dan tablet (Test Fire)
 
 - Masalah: kotak koin di Lobby mentok di skala minimum, jadi ukurannya tetap di semua HP. Di layar kecil kelihatan besar, di iPad kekecilan
