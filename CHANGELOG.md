@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02: Kartu pemain di layar party (Test Fire)
+
+- `Controllers.PartyMenu`: nama pemain di atas sabuk kuning dengan shadow (`Belt`) dan letaknya lebih atas; logo rank pindah ke tengah di bawah nama, lalu level. Avatar sedikit lebih kecil
+- Nama semua anggota sekarang hitam di atas kuning. Sebelumnya nama sendiri kuning dan nama orang lain putih
+- Belum dites: party berisi lebih dari satu orang
+
 ## 2027-01-02: Tab "ROBUX SKINS" di Shop jadi "COLLECTOR" (Test Fire)
 
 - `Controllers.ShopMenu`: hanya nama tab yang tampil. Isinya tetap skin yang dijual Robux dari `Config.Shop`
