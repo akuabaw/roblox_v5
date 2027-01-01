@@ -84,6 +84,16 @@ function Vehicle.CanUse(car: Instance, player: Player): boolean
 	return owner == nil or (player.Team ~= nil and player.Team.Name == owner)
 end
 
+-- Cat badan dan pintu: warna tim atau skin
+function Vehicle.Paint(car: Instance, color: Color3)
+	for _, part in car:GetChildren() do
+		local surface = part.Name:match("Paint$") and part:FindFirstChildOfClass("SurfaceAppearance")
+		if surface then
+			surface.Color = color
+		end
+	end
+end
+
 -- yaw = derajat dari depan mobil. Di luar batas badan tidak bisa berputar lebih jauh, jadi tidak bisa menembak.
 function Vehicle.CanAim(yaw: number): boolean
 	return math.abs(yaw) <= Vehicles.AimArc

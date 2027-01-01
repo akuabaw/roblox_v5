@@ -48,7 +48,7 @@ local function newData(change: { [string]: any }): any
 	for key, value in change do
 		ranked[key] = value
 	end
-	return { Ranked = ranked }
+	return { Ranked = ranked, History = { Casual = {}, Ranked = {} } }
 end
 local data = newData({ Rating = 1600 })
 PlayerData.StartSeason(data, 1)
@@ -72,6 +72,18 @@ PlayerData.AddRanked(data, "Win", 24, { Id = "b", At = 2, Players = {} })
 data.Ranked.Season, data.Ranked.Rating, data.Ranked.Played = 2, 500, 0
 PlayerData.CancelRanked(data, "b")
 assert(data.Ranked.Rating == 500 and data.Ranked.Wins == 0 and data.Ranked.Played == 0, "rating season baru tidak ikut berubah")
+
+-- Match History: paling banyak 10 per mode, rating disembunyikan selama penempatan, dan yang dibatalkan bertanda
+data = newData({ Played = 0 })
+local report: any = { At = 1, Map = "HILLS", A = 5, B = 3, Board = { A = {}, B = {} } }
+for index = 1, 12 do
+	PlayerData.AddRanked(data, "Win", 24, { Id = "h" .. index, At = index, Players = {}, Report = report })
+	assert((data.History.Ranked[1].Change == nil) == (index <= Ranked.Placement), "rating bocor selama penempatan")
+end
+PlayerData.AddRanked(data, "Win", 24, { Id = "lama", At = 13, Players = {} })
+assert(#data.History.Ranked == 10 and data.History.Ranked[1].Id == "h12" and #data.History.Casual == 0, "10 terakhir, tanpa laporan tidak dicatat")
+PlayerData.CancelRanked(data, "h11")
+assert(data.History.Ranked[2].Cancelled and not data.History.Ranked[1].Cancelled and report.Cancelled == nil, "hanya match itu yang bertanda")
 
 local MONDAY = 1767571200 -- Senin 5 Januari 2026 00.00 UTC
 data = newData({})

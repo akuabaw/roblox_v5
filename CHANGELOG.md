@@ -1,5 +1,32 @@
 # Changelog
 
+## 2027-01-01: Menu SKINS menggantikan LOADOUT, dan skin mobil
+
+- Menu LOADOUT di Lobby (tombol L) diganti menu SKINS: pilih senjata atau mobil di kiri, lihat modelnya dengan skin yang terpasang, lalu pasang salah satu skin yang dimiliki atau kembali ke warna bawaan. Yang belum dimiliki tidak tampil; tombol SHOP membuka menu Shop (`Controllers/LobbyPanels`)
+- Skin mobil: kategori CARS di `Config/Shop` berisi 4 skin CONTOH (Sport dan Sedan, Gold 2000 dan Toxic 1200). Merah dan biru sengaja tidak dijual untuk mobil karena itu warna tim. Skin dipasang per jenis mobil. Ikut masuk hadiah daily hari ke-7, yang mengambil skin termurah yang belum dimiliki
+- Match: `Services/Round` membaca skin mobil dari `Combat.SkinColor`, menggantikan attribute `CarSkin` yang belum pernah diisi. Pengecatannya pindah ke `Vehicle.Paint`
+- `ReplicatedStorage.VehicleModels` (khusus Lobby): salinan badan Sport dan Sedan untuk gambar di menu, tanpa script, kursi, dan collider. Kalau model mobil di Match berubah, salinannya harus diperbarui
+- `Interface.View`: model asli di dalam menu; `Interface.Silhouette` sekarang memakainya. Statistik senjata (DMG, RPM, MAG) yang dulu di menu LOADOUT sekarang hanya ada di menu pilih senjata shooting range
+
+## 2027-01-01: Siaran langsung FFA di layar Lobby
+
+- Layar `MatchTV` di Lobby menayangkan arena FFA selama ada pemain di dalamnya (`Controllers/ArenaScreen`, khusus Lobby). Kamera berganti tiap 6 detik antara kamera tetap dan kamera di belakang seorang pemain. Kamera pemain lepas saat ia keluar arena atau respawn. Arena kosong: kembali ke WAITING FOR MATCH
+- 6 kamera tetap `CAMERA_FFA_n` di folder `Penanda` arena, 30 studs di atas lantai. Kamera yang sedang tayang menyorot pemain terdekat yang terlihat dan mendekat sendiri. Boleh digeser, ditambah, atau dihapus di Studio; juga ditambahkan ke `InstallContainerYard`
+- Arena dan badan pemain disalin ke ViewportFrame di client masing-masing, 30 gambar per detik, hanya selama layarnya terlihat. Server tidak terlibat
+- Jejak peluru dan api laras ditiru dengan Part, karena ViewportFrame tidak menggambar cahaya dan partikel. Dibaca dari `ShotCount` dan `ShotAt` yang sudah ada, satu pasang Part per pemain. Lubang dan debu peluru, dan senjata di punggung tidak ikut tampil
+
+## 2027-01-01: Match History
+
+- Profile di Lobby punya tombol MATCH HISTORY: 10 match terakhir Casual dan 10 Ranked di tab terpisah (hasil, map, skor, K/D/A, MVP, perubahan rating, waktu). Match yang diklik membuka papan skor lengkapnya. Riwayat pemain lain di server yang sama juga bisa dilihat (`Controllers/MatchHistory`, `Services/MatchHistory`, khusus Lobby)
+- `PlayerData`: field baru `History`. Dicatat server Match di akhir match (`Services/Round`), juga untuk yang keluar lewat pesan yang sama dengan hukumannya. Riwayat yang gagal dibuat tidak menggagalkan hadiah dan rating
+- Match Ranked yang dibatalkan admin bertanda CANCELLED. Selama penempatan, perubahan rating tidak disimpan di riwayat dan tertulis PLACEMENT
+- Match sebelum fitur ini tidak ada di riwayat. Casual yang tidak dihitung (semua lawan keluar di awal) juga tidak dicatat
+
+## 2027-01-01: Perbaikan garis rekan setim dan kartu perkenalan
+
+- Garis tepi rekan setim hilang mulai ronde 2: Highlight ditaruh langsung di PlayerGui, yang dikosongkan Roblox tiap pemain respawn. Sekarang di ScreenGui dengan `ResetOnSpawn = false`. Highlight pemain di Lobby (`Controllers/Nametag`) diperbaiki dengan cara yang sama
+- `Controllers/Cinematic`: kartu nama di perkenalan tim berurutan sesuai letak badan di layar, bukan sesuai nomor Id. Podium tidak berubah
+
 ## 2026-12-31: Garis tepi rekan setim di Match
 
 - `Controllers/RoundHud`: badan rekan setim yang hidup, pemain maupun bot, diberi garis tepi sesuai warna tim (`Vehicles.TeamPaint`: Team A biru, Team B merah) dan terlihat menembus tembok. Lawan tidak pernah diberi garis. Tidak tampil pada rekan yang sedang ditonton, saat cinematic, dan setelah match selesai

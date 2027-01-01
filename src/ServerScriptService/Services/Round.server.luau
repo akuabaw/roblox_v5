@@ -368,9 +368,8 @@ local function fillBots()
 	end
 end
 
--- Mobil mulai dengan warna tim. Pengemudi yang punya skin (attribute CarSkin di Player, hanya diisi server) mengganti warnanya,
+-- Mobil mulai dengan warna tim. Pengemudi yang memasang skin untuk jenis mobil ini mengganti warnanya,
 -- dan skin itu menempel sampai ada pemilik skin lain yang menyetir. Penumpang tidak berpengaruh.
--- shortcut: skin hanya berupa satu warna dan belum ada yang mengisi CarSkin; lanjutkan saat toko skin mobil dibuat
 local function paintCar(car: Model, initial: Color3?)
 	local chassis = car:FindFirstChild("Chassis")
 	if not chassis or chassis:GetAttribute("Exploded") then
@@ -378,15 +377,9 @@ local function paintCar(car: Model, initial: Color3?)
 	end
 	local driver = (car:FindFirstChild("DriverSeat") :: VehicleSeat).Occupant
 	local player = if driver then Players:GetPlayerFromCharacter(driver.Parent) else nil
-	local color = if driver then player and player:GetAttribute("CarSkin") else initial
-	if not color then
-		return
-	end
-	for _, part in car:GetChildren() do
-		local surface = part.Name:match("Paint$") and part:FindFirstChildOfClass("SurfaceAppearance")
-		if surface then
-			surface.Color = color
-		end
+	local color = if driver then player and Combat.SkinColor(player, car.Name) else initial
+	if color then
+		Vehicle.Paint(car, color)
 	end
 end
 
@@ -746,6 +739,44 @@ local function participation(id: number): number
 	return statOf(id, "Damage") + statOf(id, "Kills") * Ranked.KillScore + statOf(id, "Assists") * Ranked.AssistScore
 end
 
+-- Isi Match History. Tiap tim: semua pemain, juga yang keluar, lalu bot sampai TeamSize baris; yang keluar mendahului bot penggantinya
+local function makeReport(best: any): PlayerData.Report
+	local board: { [string]: { PlayerData.Row } } = {}
+	for side, team in teams do
+		local rows: { PlayerData.Row } = {}
+		local function add(id: number, bot: string?, left: boolean?)
+			table.insert(rows, {
+				Id = id, Bot = bot, Left = left,
+				Kills = statOf(id, "Kills"), Deaths = statOf(id, "Deaths"), Assists = statOf(id, "Assists"), Damage = math.round(statOf(id, "Damage")),
+			})
+		end
+		for _, player in team:GetPlayers() do
+			add(player.UserId)
+		end
+		for userId in MatchRecord.Arrived do
+			if MatchRecord.Side[userId] == side and not Players:GetPlayerByUserId(userId) then
+				add(userId, nil, true)
+			end
+		end
+		for _, bot in bots[side] do
+			if #rows < Rules.TeamSize then
+				add(bot.UserId, bot.DisplayName)
+			end
+		end
+		board[side] = rows
+	end
+	local title = ""
+	for _, info in Maps do
+		if info.Name == workspace:GetAttribute("MapTerpilih") then
+			title = info.Title
+		end
+	end
+	return {
+		At = os.time(), Map = title, MVP = if best then best.UserId else nil, Board = board,
+		A = workspace:GetAttribute("ScoreA") :: number, B = workspace:GetAttribute("ScoreB") :: number,
+	}
+end
+
 -- MVP, hadiah akhir match, dan statistik yang tersimpan
 -- shortcut: kalau semua pemain keluar dan tidak ada yang kembali, match itu tidak dicatat untuk siapa pun
 local function saveMatch(winner: string)
@@ -764,7 +795,12 @@ local function saveMatch(winner: string)
 		here[player.UserId] = true
 	end
 	local results = if MatchRecord.Ranked then RankedResult(MatchRecord.Roster, winner, here, participation) else nil
-	local match: PlayerData.Match = { Id = MatchRecord.Id, At = os.time(), Players = {} } -- supaya hasilnya bisa dibatalkan admin
+	local ok, made = pcall(makeReport, best) -- riwayat yang gagal dibuat tidak boleh menggagalkan hadiah dan rating di bawah
+	local report: PlayerData.Report? = if ok then made else nil
+	if not ok then
+		warn(`Match history failed: {made}`)
+	end
+	local match: PlayerData.Match = { Id = MatchRecord.Id, At = os.time(), Players = {}, Report = report } -- supaya hasilnya bisa dibatalkan admin
 	for userId in results or {} do
 		table.insert(match.Players, userId)
 	end
@@ -790,6 +826,7 @@ local function saveMatch(winner: string)
 				elseif winner ~= "Draw" then
 					data.Casual.Losses += 1
 				end
+				PlayerData.AddHistory(data, "Casual", if winner == "Draw" then "Draw" elseif winner == side then "Win" else "Loss", report)
 			end)
 			if winner == side then
 				CrewData.AddPoints(player, Crew.WinPoints)
@@ -810,7 +847,7 @@ local function saveMatch(winner: string)
 		elseif results then
 			PlayerData.SendRankedLoss(userId, match, results[userId].Points)
 		else
-			PlayerData.SendLoss(userId)
+			PlayerData.SendLoss(userId, report)
 		end
 	end
 end

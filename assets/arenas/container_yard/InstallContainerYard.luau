@@ -341,6 +341,14 @@ for index, spot in SPAWNS do
 	part.CanQuery = false
 end
 
+-- Kamera siaran di layar Lobby (Controllers/ArenaScreen)
+for index, spot in { { -96, -98 }, { 96, 98 }, { -96, 98 }, { 96, -98 }, { 0, -104 }, { 0, 104 } } do
+	local x, z = spot[1], spot[2]
+	local part = block(`CAMERA_FFA_{index}`, Vector3.one * 2, CFrame.lookAt(Vector3.new(x, 30, z), Vector3.new(x * 0.2, 0, z * 0.3)), markers)
+	part.CanCollide = false
+	part.CanQuery = false
+end
+
 local lights = folder("Cahaya")
 local function floodlight(position: Vector3, target: Vector3, angle: number, range: number, brightness: number)
 	local lamp = block("Floodlight", Vector3.one, CFrame.lookAt(position, target), lights)

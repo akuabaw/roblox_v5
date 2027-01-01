@@ -1135,6 +1135,9 @@ local function updateNames()
 end
 
 -- ===== Garis tepi badan rekan setim, warnanya sama dengan mobil tim, terlihat menembus tembok =====
+local outlineGui = makeGui("TeamOutlines", 1) -- yang ditaruh langsung di PlayerGui dihapus Roblox tiap respawn
+outlineGui.Enabled = true
+outlineGui.Parent = player:WaitForChild("PlayerGui")
 local outlines: { [number]: Highlight } = {}
 local function updateOutlines(show: boolean)
 	local team = player.Team
@@ -1150,7 +1153,7 @@ local function updateOutlines(show: boolean)
 			outline.Name = "TeamOutline"
 			outline.FillTransparency = 1
 			outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-			outline.Parent = player:WaitForChild("PlayerGui")
+			outline.Parent = outlineGui
 			outlines[other.Id] = outline
 		end
 		outline.OutlineColor = Vehicles.TeamPaint[other.Team]

@@ -47,12 +47,16 @@ local function pointed(): Player?
 	return playerAt(camera:ViewportPointToRay(point.X, point.Y))
 end
 
+local glowGui = Instance.new("ScreenGui") -- yang ditaruh langsung di PlayerGui dihapus Roblox tiap respawn
+glowGui.Name = "PlayerGlow"
+glowGui.ResetOnSpawn = false
+glowGui.Parent = player:WaitForChild("PlayerGui")
 local glow = Instance.new("Highlight")
 glow.Name = "PlayerGlow"
 glow.FillColor, glow.OutlineColor = Interface.Colors.Amber, Interface.Colors.Amber
 glow.DepthMode = Enum.HighlightDepthMode.Occluded
 glow.Enabled = false
-glow.Parent = player:WaitForChild("PlayerGui")
+glow.Parent = glowGui
 
 local selected: Player? = nil -- yang diklik, sampai profilnya ditutup
 local function light(target: Player?)

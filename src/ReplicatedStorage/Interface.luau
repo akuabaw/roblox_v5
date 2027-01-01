@@ -193,16 +193,28 @@ function Interface.Fit(object: GuiObject, width: number, height: number, minimum
 	update()
 end
 
--- Siluet model senjata, laras ke kanan
-function Interface.Silhouette(model: Model, x: number, y: number, width: number, height: number, color: Color3, parent: Instance): ViewportFrame
+-- Model dari samping, laras senjata atau depan mobil ke kanan. copy dipindah ke dalamnya, jadi kirim salinan
+function Interface.View(copy: Model, x: number, y: number, width: number, height: number, parent: Instance): ViewportFrame
 	local view = Instance.new("ViewportFrame")
-	view.Name = "Silhouette"
+	view.Name = "View"
 	view.BackgroundTransparency = 1
 	view.Position = UDim2.fromOffset(x, y)
 	view.Size = UDim2.fromOffset(width, height)
-	view.Ambient = Color3.new(1, 1, 1)
-	view.LightColor = Color3.new()
-	view.ImageColor3 = color
+	view.Ambient, view.LightColor, view.LightDirection = Color3.new(1, 1, 1), Color3.new(1, 1, 1), Vector3.new(-1, -0.6, -0.4)
+	copy.Parent = view
+	local pivot, size = copy:GetBoundingBox()
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 10
+	local distance = math.max(size.Y, size.Z * height / width) / 2 / math.tan(math.rad(5)) * 1.04
+	camera.CFrame = CFrame.lookAt(pivot.Position + Vector3.new(distance, 0, 0), pivot.Position)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = parent
+	return view
+end
+
+-- Siluet satu warna
+function Interface.Silhouette(model: Model, x: number, y: number, width: number, height: number, color: Color3, parent: Instance): ViewportFrame
 	local copy = model:Clone()
 	for _, item in copy:GetDescendants() do
 		if item:IsA("SurfaceAppearance") or item:IsA("Decal") then
@@ -215,15 +227,11 @@ function Interface.Silhouette(model: Model, x: number, y: number, width: number,
 			end
 		end
 	end
-	copy.Parent = view
-	local pivot, size = copy:GetBoundingBox()
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 10
-	local distance = math.max(size.Y, size.Z * height / width) / 2 / math.tan(math.rad(5)) * 1.04
-	camera.CFrame = CFrame.lookAt(pivot.Position + Vector3.new(distance, 0, 0), pivot.Position)
-	camera.Parent = view
-	view.CurrentCamera = camera
-	view.Parent = parent
+	local view = Interface.View(copy, x, y, width, height, parent)
+	view.Name = "Silhouette"
+	view.Ambient = Color3.new(1, 1, 1)
+	view.LightColor = Color3.new()
+	view.ImageColor3 = color
 	return view
 end
 

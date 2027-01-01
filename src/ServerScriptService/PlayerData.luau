@@ -17,7 +17,7 @@ local Rewards = require(ReplicatedStorage.Config.Rewards)
 local Shop = require(ReplicatedStorage.Config.Shop)
 
 local DAY = 86400 -- detik
-local RECENT = 10 -- match Ranked terakhir yang hasilnya masih bisa dibatalkan
+local RECENT = 10 -- match terakhir di riwayat tiap mode, dan match Ranked yang hasilnya masih bisa dibatalkan
 
 -- Field baru boleh ditambah: pemain lama otomatis mendapat nilai awalnya. Jangan mengganti nama atau arti field yang sudah ada.
 -- Isi tabel hanya angka, string, boolean, dan tabel; Color3 atau Instance membuat penyimpanan gagal.
@@ -32,6 +32,7 @@ local TEMPLATE = {
 		Leaves = 0, LeaveWeek = 0, LeftMatch = "", CooldownUntil = 0,
 		Recent = {} :: { RankedMatch }, -- terbaru di depan; Change = perubahan rating yang benar-benar terjadi
 	},
+	History = { Casual = {} :: { HistoryEntry }, Ranked = {} :: { HistoryEntry } }, -- terbaru di depan; hanya untuk ditampilkan
 	WeaponKills = {} :: { [string]: number },
 	Loadout = {} :: { [string]: string }, -- slot -> nama senjata
 	OwnedSkins = {} :: { [string]: boolean }, -- Id di Config/Shop
@@ -43,7 +44,12 @@ local TEMPLATE = {
 	Crew = { Id = "", LeftAt = 0, Paid = 0 },
 	BoardHidden = false, -- disembunyikan dari leaderboard lewat admin menu
 }
-export type Match = { Id: string, At: number, Players: { number } } -- Players = semua peserta, juga yang keluar
+-- Hasil match untuk Match History, sama untuk semua peserta. Bot = nama bot; Left = keluar sebelum match selesai
+export type Row = { Id: number, Bot: string?, Left: boolean?, Kills: number, Deaths: number, Assists: number, Damage: number }
+export type Report = { At: number, Map: string, A: number, B: number, MVP: number?, Board: { [string]: { Row } } }
+-- Change = nil di Casual dan selama penempatan, karena ratingnya belum boleh terlihat
+export type HistoryEntry = Report & { Outcome: string, Id: string?, Change: number?, Cancelled: boolean? }
+export type Match = { Id: string, At: number, Players: { number }, Report: Report? } -- Players = semua peserta, juga yang keluar
 export type RankedMatch = Match & { Season: number, Outcome: string, Change: number }
 export type Quest = { Period: number, Progress: number, Claimed: boolean }
 export type Data = typeof(TEMPLATE)
@@ -127,6 +133,18 @@ function PlayerData.StartSeason(data: Data, season: number)
 	end
 end
 
+-- report = nil kalau gagal dibuat, atau pesannya dari server versi lama: match itu hanya tidak muncul di riwayat
+function PlayerData.AddHistory(data: Data, mode: "Casual" | "Ranked", outcome: Ranked.Outcome, report: Report?, id: string?, change: number?)
+	if not report then
+		return
+	end
+	local entry: any = table.clone(report)
+	entry.Outcome, entry.Id, entry.Change = outcome, id, change
+	local list = data.History[mode]
+	table.insert(list, 1, entry)
+	list[RECENT + 1] = nil
+end
+
 function PlayerData.AddRanked(data: Data, outcome: Ranked.Outcome, points: number, match: Match)
 	local ranked = data.Ranked
 	local before = ranked.Rating
@@ -136,6 +154,7 @@ function PlayerData.AddRanked(data: Data, outcome: Ranked.Outcome, points: numbe
 	})
 	ranked.Recent[RECENT + 1] = nil
 	ranked.Played += 1
+	PlayerData.AddHistory(data, "Ranked", outcome, match.Report, match.Id, if ranked.Played > Ranked.Placement then ranked.Rating - before else nil)
 	ranked.Matches += 1
 	if outcome == "Win" then
 		ranked.Wins += 1
@@ -151,6 +170,9 @@ function PlayerData.CancelRanked(data: Data, id: string)
 	for index, match in ranked.Recent do
 		if match.Id == id then
 			table.remove(ranked.Recent, index)
+			for _, entry in data.History.Ranked do
+				entry.Cancelled = entry.Cancelled or entry.Id == id or nil
+			end
 			ranked.Matches -= 1
 			if match.Outcome == "Win" then
 				ranked.Wins -= 1
@@ -285,29 +307,30 @@ function PlayerData.Send(userId: number, message: { Type: string, [string]: any 
 	return store:MessageAsync(keyOf(userId), message)
 end
 
-function PlayerData.Messages.CasualLoss(player: Player): boolean
+function PlayerData.Messages.CasualLoss(player: Player, message: any): boolean
 	PlayerData.Update(player, function(data)
 		data.Casual.Matches += 1
 		data.Casual.Losses += 1
+		PlayerData.AddHistory(data, "Casual", "Loss", message.Report)
 	end)
 	return true
 end
 
 -- Pemain yang keluar dari match dan tidak kembali
-function PlayerData.SendLoss(userId: number)
-	task.spawn(PlayerData.Send, userId, { Type = "CasualLoss" })
+function PlayerData.SendLoss(userId: number, report: Report?)
+	task.spawn(PlayerData.Send, userId, { Type = "CasualLoss", Report = report })
 end
 
 function PlayerData.Messages.RankedLoss(player: Player, message: any): boolean
 	PlayerData.Update(player, function(data)
 		PlayerData.LeaveRanked(data, message.Match, message.At)
-		PlayerData.AddRanked(data, "Loss", message.Points, { Id = message.Match, At = message.At, Players = message.Players or {} })
+		PlayerData.AddRanked(data, "Loss", message.Points, { Id = message.Match, At = message.At, Players = message.Players or {}, Report = message.Report })
 	end)
 	return true
 end
 
 function PlayerData.SendRankedLoss(userId: number, match: Match, points: number)
-	task.spawn(PlayerData.Send, userId, { Type = "RankedLoss", Match = match.Id, Points = points, At = match.At, Players = match.Players })
+	task.spawn(PlayerData.Send, userId, { Type = "RankedLoss", Match = match.Id, Points = points, At = match.At, Players = match.Players, Report = match.Report })
 end
 
 -- Dari admin menu (Services/Admin)

@@ -69,7 +69,7 @@ ronde selesai saat satu tim habis.
 
 - Mobil hanya bisa dinaiki tim pemiliknya, sebagai pengemudi maupun penumpang.
 - Warna mobil mengikuti tim: Team A biru, Team B merah. Kalau pengemudinya
-  punya skin mobil, mobil berubah ke skin itu dan tetap memakainya setelah ia
+  memasang skin untuk jenis mobil itu, mobil berubah ke skin itu dan tetap memakainya setelah ia
   turun, sampai pemilik skin lain menyetir atau ronde berganti. Skin penumpang
   tidak berpengaruh.
 
@@ -405,6 +405,11 @@ ada di `Config/Zone`.
   menyala, yang diklik menyala lebih terang.
 - Profil pemain lain punya tombol ADD FRIEND yang membuka jendela permintaan
   teman milik Roblox. Yang sudah berteman bertulisan FRIENDS.
+- **Match History** di profil, milik sendiri dan pemain lain di server yang
+  sama: 10 match terakhir Casual dan 10 Ranked di tab terpisah, dan papan skor
+  lengkap tiap match. FFA tidak dicatat. Yang keluar di tengah match tercatat
+  kalah dan bertanda LEFT. Match Ranked yang dibatalkan admin bertanda
+  CANCELLED. Selama penempatan, perubahan rating tidak ditampilkan.
 
 ### Vest dan healing
 
@@ -490,6 +495,13 @@ Semua angka di bagian ini angka awal.
 - Spawn dan respawn (3 detik) di titik acak di arena, minimal 60 studs dari
   musuh terdekat, kebal 2 detik. Titiknya Part `SPAWN_FFA_n` di folder
   `Penanda` (16-20 titik).
+
+- Layar besar di Lobby menayangkan arena secara langsung selama ada yang
+  bermain. Kamera berganti tiap 6 detik antara kamera tetap (Part
+  `CAMERA_FFA_n` di folder `Penanda`) dan kamera di belakang seorang pemain.
+  Kamera pemain lepas saat ia keluar arena. Arena kosong: WAITING FOR MATCH.
+  Jejak peluru dan api laras ikut terlihat. Nama pemain tidak ditampilkan.
+  Siarannya digambar di client yang melihat layar itu saja.
 
 - Tiap kill mengembalikan 50 HP, paling tinggi sampai 100. Vest tidak ikut
   bertambah. Hanya di FFA.
@@ -750,8 +762,13 @@ bersama oleh Lobby dan Match. Yang sudah disimpan:
 - Id crew yang diikuti dan waktu terakhir keluar dari crew.
 - Rating Ranked (tier dihitung darinya), season, jumlah match penempatan, statistik
   Ranked, dan hukuman keluar.
+- Riwayat 10 match terakhir Casual dan Ranked dengan papan skornya (sekitar 20 KB).
+  Pemain disimpan sebagai UserId. Dikirim ke client hanya saat diminta.
 
-Belum dibuat: skin mobil.
+Skin dipasang di menu SKINS Lobby, per senjata dan per jenis mobil. Yang
+tampil hanya skin miliknya, ditambah warna bawaan (mobil: warna tim).
+Membeli tetap di Shop. Skin mobil tidak boleh merah atau biru, supaya tidak
+tertukar dengan warna tim. Skin dan harganya sekarang masih contoh.
 
 Aturan penyimpanan:
 

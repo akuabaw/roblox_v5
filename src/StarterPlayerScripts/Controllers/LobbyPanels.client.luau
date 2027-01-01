@@ -1,5 +1,5 @@
 --!strict
--- Daftar menu Lobby di garasi (Loadout, Shop, Crew, Daily, Invite; Quests hanya di layar sentuh), coins, dan menunya. Menu Shop
+-- Daftar menu Lobby di garasi (Skins, Shop, Crew, Daily, Invite; Quests hanya di layar sentuh), coins, dan menunya. Menu Shop
 -- ada di Controllers.ShopMenu, menu Crew di Controllers.CrewMenu.
 -- Isinya dibaca dari attribute pemain yang diisi ServerScriptService/PlayerData; klaim hadiah lewat remote Economy (Services/Economy).
 
@@ -23,6 +23,8 @@ local RankLogo = require(ReplicatedStorage:WaitForChild("RankLogo"))
 local Rewards = require(ReplicatedStorage.Config.Rewards)
 local Shop = require(ReplicatedStorage.Config:WaitForChild("Shop"))
 local Weapons = require(ReplicatedStorage.Config.Weapons)
+local Combat = require(ReplicatedStorage.Simulation.Combat)
+local Vehicle = require(ReplicatedStorage.Simulation.Vehicle)
 
 local COLORS, HEAVY, BOLD = Interface.Colors, Interface.Heavy, Interface.Bold
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
@@ -147,7 +149,7 @@ local function makeRow(name: string, text: string, hint: string): TextButton
 	return button
 end
 
-local loadoutButton = makeRow("Loadout", "LOADOUT", "L")
+local skinsButton = makeRow("Skins", "SKINS", "L")
 makeRow("Shop", "SHOP", "B")
 makeRow("Crew", "CREW", "G")
 local dailyButton = makeRow("Daily", "DAILY", "K")
@@ -239,46 +241,6 @@ local function makeMenu(name: string, title: string, key: Enum.KeyCode, button: 
 		end
 	end)
 	return content
-end
-
--- Loadout
-local loadoutMenu = makeMenu("LoadoutMenu", "LOADOUT", Enum.KeyCode.L, loadoutButton)
-type LoadoutCard = { Card: Frame, Name: TextLabel, Stats: TextLabel, View: ViewportFrame?, Weapon: string? }
-local loadout: { [string]: LoadoutCard } = {}
-for index, slot in { "Primary", "Secondary", "Melee" } do
-	local card = Interface.Plate("Frame", slot, (index - 1) * 465, 150, 560, 440, COLORS.Ink, 0.15, loadoutMenu)
-	Interface.Label("Slot", `{index}  {string.upper(slot)}`, 134, 26, 300, 26, BOLD, COLORS.Amber, LEFT, card)
-	loadout[slot] = {
-		Card = card,
-		Name = Interface.Label("WeaponName", "", 122, 56, 400, 64, HEAVY, COLORS.Bone, LEFT, card),
-		Stats = Interface.Label("Stats", "", 44, 376, 420, 30, BOLD, COLORS.Bone, LEFT, card),
-	}
-end
-Interface.Label("Hint", "CHANGE WEAPONS IN THE SHOOTING RANGE", 40, 640, 900, 28, BOLD, COLORS.Bone, LEFT, loadoutMenu)
-
-local function updateLoadout(root: Instance)
-	for slot, entry in loadout do
-		local name = root:GetAttribute(slot)
-		if name and name ~= entry.Weapon then
-			entry.Weapon = name
-			if entry.View then
-				entry.View:Destroy()
-			end
-			local weapon, melee = Weapons[name], Melee[name]
-			if weapon then
-				entry.Name.Text = string.upper(weapon.DisplayName)
-				entry.Stats.Text = `DMG {weapon.BodyDamage}   RPM {weapon.RoundsPerMinute}   MAG {weapon.MagazineSize}`
-			else
-				local damage = {}
-				for index, attack in melee.Attacks do
-					damage[index] = tostring(attack.Damage)
-				end
-				entry.Name.Text = string.upper(melee.DisplayName)
-				entry.Stats.Text = `DMG {table.concat(damage, " / ")}   RANGE {melee.Range}`
-			end
-			entry.View = Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(name) :: Model, 84, 150, 380, 180, COLORS.Bone, entry.Card)
-		end
-	end
 end
 
 local economy = ReplicatedStorage.Remotes:WaitForChild("Economy") :: RemoteEvent
@@ -560,6 +522,7 @@ end)
 local profileChanges: { RBXScriptConnection } = {}
 local function showProfile(owner: Player)
 	shown = owner
+	;(profileMenu.Parent :: Frame):SetAttribute("Owner", owner.UserId) -- dibaca Controllers.MatchHistory
 	for _, connection in profileChanges do
 		connection:Disconnect()
 	end
@@ -600,7 +563,169 @@ local openShop = Instance.new("BindableEvent") -- didengar Controllers.ShopMenu
 openShop.Name = "OpenShop"
 openShop.Parent = gui
 
-type Slide = { Tag: string, Title: string, Detail: string, Color: Color3, Big: string?, Gun: string?, Progress: number?, Open: () -> () }
+-- Skins: semua senjata dan mobil di Config/Shop, dan skin miliknya yang bisa dipasang. Membeli tetap di menu Shop
+do
+	type SkinCard = { Id: string?, Name: string, Color: Color3, Button: TextButton, Title: TextLabel, Status: TextLabel }
+	type Target = {
+		Name: string, Source: Model, Car: boolean, Folder: Instance, Row: ScrollingFrame, Empty: TextLabel, Cards: { SkinCard }, Current: SkinCard,
+		Accent: Frame, Skin: TextLabel, View: ViewportFrame,
+	}
+	local CARD_WIDTH, CARD_HEIGHT, CARD_STEP, MARGIN = 240, 160, 212, 8 -- MARGIN: ruang untuk kartu yang membesar saat disorot
+	local menu = makeMenu("SkinsMenu", "SKINS", Enum.KeyCode.L, skinsButton)
+	local preview = Interface.Plate("Frame", "Preview", 390, 150, 1090, 400, Color3.fromRGB(92, 88, 104), 0.15, menu) -- terang, karena senjatanya gelap
+	local previewName = Interface.Label("ItemName", "", 122, 24, 600, 60, HEAVY, COLORS.Bone, LEFT, preview)
+	local previewSkin = Interface.Label("SkinName", "", 108, 88, 600, 30, HEAVY, COLORS.Bone, LEFT, preview)
+	local previewView: ViewportFrame? = nil
+	local selected: Target? = nil
+	local lockedUntil = 0 -- menunggu jawaban server; tanpa ini klik kedua melepas skin yang baru dipasang
+
+	local function refresh(target: Target)
+		local count = 0
+		target.Current = target.Cards[1]
+		for _, card in target.Cards do
+			local state = if card.Id then target.Folder:GetAttribute(card.Id) else "Owned" -- nil = belum punya
+			card.Button.Visible = state ~= nil
+			if state then
+				card.Button.Position = UDim2.fromOffset(MARGIN + CARD_WIDTH / 2 + count * CARD_STEP, MARGIN + CARD_HEIGHT / 2)
+				count += 1
+			end
+			if state == "Equipped" then
+				target.Current = card
+			end
+		end
+		for _, card in target.Cards do
+			local equipped = card == target.Current
+			card.Button.BackgroundColor3 = if equipped then card.Color else COLORS.Ink
+			card.Title.TextColor3 = if equipped then COLORS.Ink else card.Color
+			card.Status.TextColor3 = if equipped then COLORS.Ink else COLORS.Bone
+			card.Status.Text = if equipped then "EQUIPPED" else "EQUIP"
+		end
+		target.Row.CanvasSize = UDim2.fromOffset(MARGIN * 2 + CARD_WIDTH + (count - 1) * CARD_STEP, 0)
+		target.Empty.Visible = count == 1
+		target.Skin.Text, target.Skin.TextColor3, target.View.ImageColor3 = target.Current.Name, target.Current.Color, target.Current.Color
+		if target ~= selected then
+			return
+		end
+		previewName.Text, previewSkin.Text, previewSkin.TextColor3 = string.upper(target.Name), target.Current.Name, target.Current.Color
+		if previewView then
+			previewView:Destroy()
+		end
+		local copy = target.Source:Clone()
+		if target.Current.Id then
+			(if target.Car then Vehicle.Paint else Combat.PaintWeapon)(copy, target.Current.Color)
+		end
+		previewView = Interface.View(copy, 150, 130, 790, 240, preview)
+	end
+
+	local function choose(target: Target)
+		local old = selected
+		selected = target
+		if old then
+			old.Accent.Visible, old.Row.Visible = false, false
+		end
+		target.Accent.Visible, target.Row.Visible = true, true
+		refresh(target)
+	end
+
+	local function addCard(target: Target, id: string?, name: string, color: Color3)
+		local button = Interface.Plate("TextButton", id or "Default", 0, 0, CARD_WIDTH, CARD_HEIGHT, COLORS.Ink, 0.15, target.Row) :: TextButton
+		local card: SkinCard = {
+			Id = id, Name = name, Color = color, Button = button,
+			Title = Interface.Label("SkinName", name, 46, 24, 180, 34, HEAVY, color, LEFT, button),
+			Status = Interface.Label("Status", "", 28, 110, 180, 24, BOLD, COLORS.Bone, LEFT, button),
+		}
+		table.insert(target.Cards, card)
+		button.Activated:Connect(function()
+			if card ~= target.Current and os.clock() >= lockedUntil then
+				lockedUntil = os.clock() + 1
+				economy:FireServer("Skin", card.Id or target.Current.Id) -- skin yang sedang terpasang dikirim lagi = dilepas
+			end
+		end)
+	end
+
+	local tabs: { { Button: TextButton, Label: TextLabel, Page: Frame, First: Target } } = {}
+	local function showTab(index: number)
+		for position, tab in tabs do
+			local active = position == index
+			tab.Page.Visible = active
+			tab.Button.BackgroundColor3 = if active then COLORS.Amber else COLORS.Ink
+			tab.Button.BackgroundTransparency = if active then 0 else 0.15
+			tab.Label.TextColor3 = if active then COLORS.Ink else COLORS.Bone
+		end
+		choose(tabs[index].First)
+	end
+
+	local folders = player:WaitForChild("Skins") -- diisi PlayerData bersamaan dengan Progress
+	for index, category in Shop do
+		local tab = Interface.Plate("TextButton", category.DisplayName, 440 + (index - 1) * 208, 30, 220, 62, COLORS.Ink, 0.15, menu) :: TextButton
+		local page = Instance.new("Frame")
+		page.Name = category.DisplayName .. "Page"
+		page.Position = UDim2.fromOffset(0, 150)
+		page.Size = UDim2.fromOffset(400, 620)
+		page.BackgroundTransparency = 1
+		page.Parent = menu
+		local found: { [string]: Target } = {}
+		local count = 0
+		for _, item in category.Items do
+			local target = found[item.Weapon]
+			if not target then
+				local source = ReplicatedStorage:WaitForChild(category.Models):WaitForChild(item.Weapon) :: Model
+				local button = Interface.Plate("TextButton", item.Weapon, 0, count * 156, 400, 146, COLORS.Ink, 0.15, page) :: TextButton
+				local row = Instance.new("ScrollingFrame")
+				row.Name = item.Weapon .. "Skins"
+				row.Position = UDim2.fromOffset(390 - MARGIN, 572 - MARGIN)
+				row.Size = UDim2.fromOffset(1090 + MARGIN * 2, CARD_HEIGHT + MARGIN * 3)
+				row.BackgroundTransparency = 1
+				row.BorderSizePixel = 0
+				row.ScrollingDirection = Enum.ScrollingDirection.X
+				row.ScrollBarThickness = 6
+				row.ScrollBarImageColor3 = COLORS.Bone
+				row.Visible = false
+				row.Parent = menu
+				local accent = Interface.Plate("Frame", "Accent", 0, 0, 50, 146, COLORS.Amber, 0, button) :: Frame
+				accent.Visible = false
+				target = {
+					Name = item.Weapon, Source = source, Car = category.Models == "VehicleModels", Folder = folders:WaitForChild(item.Weapon), Row = row,
+					Empty = Interface.Label("Empty", "NO SKINS OWNED YET. GET ONE IN THE SHOP", 280, MARGIN + 67, 760, 26, BOLD, COLORS.Bone, LEFT, row),
+					Cards = {}, Current = nil :: any, Accent = accent,
+					Skin = Interface.Label("SkinName", "", 60, 52, 280, 22, BOLD, COLORS.Bone, LEFT, button),
+					View = Interface.Silhouette(source, 88, 78, 250, 58, COLORS.Bone, button),
+				}
+				Interface.Label("ItemName", string.upper(item.Weapon), 68, 14, 280, 34, HEAVY, COLORS.Bone, LEFT, button)
+				found[item.Weapon] = target
+				count += 1
+				addCard(target, nil, if target.Car then "TEAM COLOR" else "DEFAULT", COLORS.Bone)
+				button.Activated:Connect(function()
+					choose(target)
+				end)
+				target.Folder.AttributeChanged:Connect(function()
+					lockedUntil = 0
+					refresh(target)
+				end)
+				if count == 1 then
+					tabs[index] = { Button = tab, Label = Interface.Label("Title", category.DisplayName, 0, 15, 220, 32, HEAVY, COLORS.Bone, CENTER, tab), Page = page, First = target }
+				end
+			end
+			addCard(target, item.Id, item.DisplayName, item.Color)
+		end
+		for _, target in found do
+			refresh(target)
+		end
+		tab.Activated:Connect(function()
+			showTab(index)
+		end)
+	end
+	showTab(1)
+
+	local shopButton = Interface.Plate("TextButton", "Shop", 926, 776, 270, 68, COLORS.Amber, 0, menu) :: TextButton
+	Interface.Label("Title", "SHOP", 0, 15, 270, 38, HEAVY, COLORS.Ink, CENTER, shopButton)
+	shopButton.Activated:Connect(function()
+		setOpen(menu.Parent :: Frame, false)
+		openShop:Fire()
+	end)
+end
+
+type Slide = { Tag: string, Title: string, Detail: string, Color: Color3, Big: string?, Model: Model?, Progress: number?, Open: () -> () }
 type Feature = { Holder: Frame, Button: TextButton, Content: Frame, Accent: Frame, Dots: { Frame } }
 
 local function makeFeature(name: string, anchor: Vector2, position: UDim2, width: number, height: number, count: number): Feature
@@ -660,7 +785,8 @@ for _, category in Shop do
 	local item = category.Items[1]
 	table.insert(shopSlides, function(): Slide
 		return {
-			Tag = "SHOP", Title = `{item.DisplayName} {string.upper(item.Weapon)}`, Detail = `{item.Price} COINS`, Color = item.Color, Gun = item.Weapon,
+			Tag = "SHOP", Title = `{item.DisplayName} {string.upper(item.Weapon)}`, Detail = `{item.Price} COINS`, Color = item.Color,
+			Model = ReplicatedStorage:WaitForChild(category.Models):WaitForChild(item.Weapon) :: Model,
 			Open = function()
 				openShop:Fire()
 			end,
@@ -689,8 +815,8 @@ runFeature(spotlight, shopSlides, 5, function(slide)
 		spotGun:Destroy()
 		spotGun = nil
 	end
-	if slide.Gun then
-		spotGun = Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(slide.Gun) :: Model, 74, 102, 310, 96, slide.Color, spotlight.Content)
+	if slide.Model then
+		spotGun = Interface.Silhouette(slide.Model, 74, 102, 310, 96, slide.Color, spotlight.Content)
 	end
 end)
 
@@ -745,9 +871,5 @@ while true do
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	layoutNav(touch)
 	spotlight.Holder.Visible, tracker.Holder.Visible = not touch, not touch -- layar HP terlalu sempit
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if root then
-		updateLoadout(root)
-	end
 	task.wait(0.1)
 end

@@ -85,8 +85,8 @@ local function showTab(selected: number)
 end
 
 for index, category in Shop do
-	local button = Interface.Plate("TextButton", category.DisplayName, 440 + (index - 1) * 238, 30, 250, 62, COLORS.Ink, 0.15, content) :: TextButton
-	local label = Interface.Label("Title", category.DisplayName, 0, 15, 250, 32, HEAVY, COLORS.Bone, CENTER, button)
+	local button = Interface.Plate("TextButton", category.DisplayName, 440 + (index - 1) * 208, 30, 220, 62, COLORS.Ink, 0.15, content) :: TextButton
+	local label = Interface.Label("Title", category.DisplayName, 0, 15, 220, 32, HEAVY, COLORS.Bone, CENTER, button)
 	local page = Instance.new("Frame")
 	page.Name = category.DisplayName .. "Page"
 	page.Position = UDim2.fromOffset(0, 150)
@@ -102,7 +102,7 @@ for index, category in Shop do
 		local card = Interface.Plate("Frame", item.Id, x, y, 444, 284, COLORS.Ink, 0.15, page)
 		Interface.Label("SkinName", item.DisplayName, 86, 16, 320, 36, HEAVY, item.Color, LEFT, card)
 		Interface.Label("WeaponName", string.upper(item.Weapon), 78, 54, 320, 22, BOLD, COLORS.Bone, LEFT, card)
-		Interface.Silhouette(ReplicatedStorage.WeaponModels:WaitForChild(item.Weapon) :: Model, 84, 84, 280, 106, item.Color, card)
+		Interface.Silhouette(ReplicatedStorage:WaitForChild(category.Models):WaitForChild(item.Weapon) :: Model, 84, 84, 280, 106, item.Color, card)
 		local buy = Interface.Plate("TextButton", "Buy", 18, 216, 368, 52, item.Color, 0, card) :: TextButton
 		buy.ZIndex = 2
 		local price = Interface.Label("Price", "", 0, 10, 368, 32, HEAVY, COLORS.Ink, CENTER, buy)

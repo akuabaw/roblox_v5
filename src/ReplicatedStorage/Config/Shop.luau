@@ -1,15 +1,15 @@
 --!strict
--- Isi menu Shop di Lobby, dan warna skin yang dipasang di senjata (dipakai juga di Match). Pembelian: Services/Economy.
+-- Isi menu Shop dan Skins di Lobby, dan warna skin senjata dan mobil (dipakai juga di Match). Pembelian: Services/Economy.
 -- CONTOH: nama skin dan harga belum final. Id tersimpan di data pemain; jangan diganti atau dihapus setelah rilis.
 
 export type Item = {
 	Id: string,
 	DisplayName: string,
-	Weapon: string, -- nama model di ReplicatedStorage.WeaponModels
+	Weapon: string, -- nama senjata (Config/Weapons, Melee) atau mobil (Config/Vehicles)
 	Color: Color3,
 	Price: number, -- coins
 }
-export type Category = { DisplayName: string, Items: { Item } }
+export type Category = { DisplayName: string, Models: string, Items: { Item } } -- Models = folder modelnya di ReplicatedStorage
 
 local GOLD, CRIMSON = Color3.fromRGB(245, 179, 53), Color3.fromRGB(240, 80, 60)
 local ICE, TOXIC = Color3.fromRGB(91, 184, 232), Color3.fromRGB(140, 210, 80)
@@ -21,6 +21,7 @@ end
 local Shop: { Category } = {
 	{
 		DisplayName = "RIFLES",
+		Models = "WeaponModels",
 		Items = {
 			item("Bastion", "Gold", GOLD, 1500),
 			item("Rifle", "Crimson", CRIMSON, 900),
@@ -34,6 +35,7 @@ local Shop: { Category } = {
 	},
 	{
 		DisplayName = "PISTOLS",
+		Models = "WeaponModels",
 		Items = {
 			item("Viper", "Gold", GOLD, 800),
 			item("Talon", "Crimson", CRIMSON, 500),
@@ -47,11 +49,22 @@ local Shop: { Category } = {
 	},
 	{
 		DisplayName = "KNIVES",
+		Models = "WeaponModels",
 		Items = {
 			item("Fang", "Gold", GOLD, 1200),
 			item("Fang", "Crimson", CRIMSON, 700),
 			item("Fang", "Ice", ICE, 700),
 			item("Fang", "Toxic", TOXIC, 700),
+		},
+	},
+	{
+		DisplayName = "CARS",
+		Models = "VehicleModels", -- hanya ada di Lobby: salinan badan mobil dari ServerStorage.Vehicles di Match, tanpa script dan kursi
+		Items = { -- tanpa biru dan merah, supaya tidak tertukar dengan warna tim
+			item("Sport", "Gold", GOLD, 2000),
+			item("Sport", "Toxic", TOXIC, 1200),
+			item("Sedan", "Gold", GOLD, 2000),
+			item("Sedan", "Toxic", TOXIC, 1200),
 		},
 	},
 }

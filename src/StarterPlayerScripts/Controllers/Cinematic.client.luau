@@ -139,7 +139,8 @@ local function stat(id: number, name: string): number
 end
 
 -- ===== Sorotan kamera =====
-type Shot = { Name: string, Side: string, At: number, ReadyAt: number?, Center: Vector3, Look: Vector3, Distance: number }
+-- Order = letak tiap orang di layar perkenalan dari kiri ke kanan, per Id
+type Shot = { Name: string, Side: string, At: number, ReadyAt: number?, Center: Vector3, Look: Vector3, Distance: number, Order: { [number]: number } }
 local shot: Shot? = nil
 
 local function startShot(name: string, side: string)
@@ -155,7 +156,7 @@ local function startShot(name: string, side: string)
 		big.Text = "TEAM " .. side
 		big.TextColor3 = if ours then COLORS.Ally else COLORS.Enemy
 	end
-	shot = { Name = name, Side = side, At = os.clock(), ReadyAt = nil, Center = Vector3.zero, Look = Vector3.zAxis, Distance = 0 }
+	shot = { Name = name, Side = side, At = os.clock(), ReadyAt = nil, Center = Vector3.zero, Look = Vector3.zAxis, Distance = 0, Order = {} }
 end
 
 -- Tengah tim dan arah kamera yang tidak tertutup bangunan
@@ -185,6 +186,18 @@ local function frameTeam(current: Shot, list: { Fighters.Fighter })
 		local distance = if hit then hit.Distance else INTRO_DISTANCE
 		if distance > current.Distance + 1 then
 			current.Look, current.Distance = direction, distance
+		end
+	end
+end
+
+-- Kartu perkenalan mengikuti urutan badan di layar, dilihat dari tengah gerakan kamera. Ditentukan sekali supaya kartu tidak bertukar
+local function orderTeam(current: Shot, list: { Fighters.Fighter })
+	local view = CFrame.lookAt(current.Center + current.Look * current.Distance + Vector3.yAxis * INTRO_HEIGHT, current.Center)
+	for _, fighter in list do
+		local root = Fighters.LivingRoot(fighter)
+		if root then
+			local seen = view:PointToObjectSpace(root.Position)
+			current.Order[fighter.Id] = seen.X / math.max(-seen.Z, 1)
 		end
 	end
 end
@@ -282,8 +295,15 @@ RunService:BindToRenderStep("Cinematic", Enum.RenderPriority.Camera.Value + 2, f
 			TweenService:Create(bigZoom, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 			if not podium then
 				frameTeam(current, list)
+				orderTeam(current, list)
 			end
 		end
+	end
+	if not podium then
+		table.sort(list, function(a, b)
+			local first, second = current.Order[a.Id] or math.huge, current.Order[b.Id] or math.huge -- tanpa badan: paling kanan
+			return if first ~= second then first < second else a.Id > b.Id
+		end)
 	end
 	cover.BackgroundTransparency = if current.ReadyAt then math.clamp((os.clock() - current.ReadyAt) / FADE, 0, 1) else 0
 
