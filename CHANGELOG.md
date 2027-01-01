@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02: Bar progres reload, heal, dan vest dikecilkan di HP (Test Fire dan Test Ingame)
+
+- `Controllers.HUD` di kedua place: `TouchHud.Resize(progress, 0.28)`, skalanya sama dengan bar darah. Lebarnya turun sekitar 40%. Mau diubah lagi: ganti angka 0.28 di kedua place
+- Tampilan PC tidak berubah. Cadangan: `HUD_SebelumBarProgres` di `ServerStorage.Cadangan_SebelumHudHP`
+- Dites di simulator Samsung A16 di FFA (bar vest). Test Ingame memakai kode yang sama, belum dilihat di sana
+
 ## 2027-01-02: Kill feed tampil di HP (Test Fire dan Test Ingame)
 
 Hanya untuk layar sentuh; tampilan PC tidak berubah.
