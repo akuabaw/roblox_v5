@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-02: Isi semua menu Lobby memakai shadow (Test Fire)
+
+Hanya tampilan; isi dan fungsi menu tidak berubah.
+
+- Kartu, baris, panel, dan tombol utama memakai `Interface.Raised` (garis tepi dan shadow) dan tidak lagi tembus pandang, di:
+  - `Controllers.LobbyPanels`: Skins, Daily, Quests, Get Coins, Profile
+  - `Controllers.CrewMenu`: semua halaman. Baris daftar sedikit lebih tinggi supaya shadow-nya muat
+  - `Controllers.MatchHistory`: daftar match dan papan skor
+  - `Controllers.TestWeaponMenu`: pilihan senjata di shooting range
+- Sengaja tetap datar: pilihan warna dan logo crew, lambang crew, dan bar progres
+- `Interface.Raised` membuat dua objek: tombolnya dan `<Nama>Edge` di sebelahnya. Edge ikut `Visible` dan `Position`, tapi tidak ikut `Size`, `Transparency`, atau `Destroy`
+- Cadangan: `ServerStorage.Cadangan_SebelumShadowMenu`
+- Dites di Studio; isi Crew dan Match History dites dengan data tiruan. Belum dites: layar HP, halaman profil anggota crew, daftar INVITE dan REQUESTS
+
 ## 2027-01-02: Tulisan kecil di bawah detik antre (Test Fire)
 
 - `ReplicatedStorage.Config.QueueLines` (baru): daftar tulisan bertema gengster yang berganti tiap 4 detik. Tambah atau ganti tulisan cukup di `LINES`, paling panjang sekitar 24 huruf
