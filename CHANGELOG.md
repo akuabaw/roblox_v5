@@ -1,5 +1,23 @@
 # Changelog
 
+## 2027-01-02: Report pemain dan report lainnya (Test Fire)
+
+- Match History: di papan skor match milik sendiri, tiap baris selain diri sendiri punya bendera merah. Tekan barisnya untuk report. Bot juga punya bendera
+- Lobby: tombol REPORT (R) di bawah INVITE, isinya BUG, PURCHASE, IDEA, dan PLAYER (pemain di server itu)
+- Menu admin: halaman REPORTS untuk semua jabatan admin. Report pemain yang sama digabung; bisa buka pemainnya, buka form ban, atau tandai selesai
+- Report tidak pernah menghukum otomatis
+
+Skrip:
+
+- `ReplicatedStorage.Config.Report` (baru): alasan, batas 5 report per hari, panjang tulisan
+- `ServerScriptService.Services.Report` (baru): memeriksa dan menerima report. Orang yang sama hanya bisa di-report sekali per match, atau sekali per hari dari Lobby
+- `ServerScriptService.ReportData` (baru): penyimpanan di DataStore "Reports" dan kiriman ke Discord. Report untuk bot digabung jadi satu baris BOTS dan tidak dikirim ke Discord
+- `Controllers.ReportMenu` dan modul `PlayerForm` di dalamnya (baru); `LobbyPanels`, `MatchHistory`, `Services.Admin`, `AdminData`, `PlayerData` (`Reports`), dan `ServerStorage.AdminMenu` diubah
+- Discord: pakai secret `ReportWebhook`; kalau tidak ada, pakai `AdminLogWebhook`. Jangan menulis alamat webhook di script atau di repo ini
+- Test Ingame belum diubah: menu admin di sana belum punya halaman REPORTS. Jangan menyalin `AdminMenu`, `Services.Admin`, `AdminData`, atau `PlayerData` dari sana ke sini
+- Cadangan: `ServerStorage.Cadangan_SebelumReport`. Preview: `report/report-preview.html`
+- Dites di Studio sendirian dengan match tiruan, juga 11 kiriman palsu (semua ditolak). Belum dites: kiriman ke Discord, report antar pemain di Lobby, dan layar HP
+
 ## 2027-01-02: Isi semua menu Lobby memakai shadow (Test Fire)
 
 Hanya tampilan; isi dan fungsi menu tidak berubah.
