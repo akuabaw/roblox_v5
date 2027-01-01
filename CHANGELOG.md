@@ -1,5 +1,20 @@
 # Changelog
 
+## 2027-01-02: HUD HP dan tablet baru (Test Fire dan Test Ingame)
+
+Hanya untuk layar sentuh; tampilan PC tidak berubah. Layar sekarang dikunci ke posisi tidur (`StarterGui.ScreenOrientation`).
+
+- `ReplicatedStorage.TouchHud` (baru, kodenya sama di kedua place): letak dan gambar semua tombol sentuh. **Mengubah posisi atau ukuran tombol cukup di tabel `ROUND`**, lalu salin ke place satunya. Salinan di repo: `hp/TouchHud.lua`
+- Perang: tombol bulat dengan ikon dan tulisan, FIRE kedua di kiri, kartu secondary dan primary di atas bar darah, KNIFE, VEST, dan HEAL di sampingnya. Panel senjata PC disembunyikan di HP
+- FIRE mengikuti jari sampai diangkat, jadi tetap menembak saat jari bergeser membidik
+- JUMP memakai tombol bawaan Roblox yang dipindah dan digambar ulang
+- Test Ingame: `Controllers.HUD`, `Zone` (peta lebih kecil), `LeaveMenu` (menempel di peta), `Mark`, `TestWeaponMenu` (WEAPONS pindah ke samping peta)
+- Test Fire: `Controllers.HUD`, `LobbyPanels` (menu satu kolom seperti PC), `PlayMenu`, `PartyMenu` (party sekarang tampil di HP), `TestWeaponMenu`
+- `TouchHud.Resize(object, skala, posisi)`: mengecilkan HUD lain khusus di layar sentuh
+- Ikon: asset 110158169228964, dibuat `hp/icons.js`. Preview yang disetujui: `hp/hp-preview.html`
+- Cadangan: `ServerStorage.Cadangan_SebelumHudHP` di kedua place
+- Dites di simulator Samsung A16 (lobby, shooting range, FFA, match, mobil) dan iPad Pro. Belum dites: HP asli, tombol ACCEPT Ranked, dan menu lain (Skins, Shop, Crew) di HP
+
 ## 2027-01-02: Report pemain dan report lainnya (Test Fire)
 
 - Match History: di papan skor match milik sendiri, tiap baris selain diri sendiri punya bendera merah. Tekan barisnya untuk report. Bot juga punya bendera
