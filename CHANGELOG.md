@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02: START jadi detik, dan penanda antre hanya detik (Test Fire)
+
+- `Controllers.PartyMenu`: selama antre tombol START menjadi detik dan CANCEL, dengan transisi yang sama seperti PLAY (`PlayMenu.QueueFace`). Layar party tidak lagi tertutup sendiri saat antre; BACK menutupnya dan antrean tetap jalan
+- Mode tidak bisa diganti selama antre ("LEAVE THE QUEUE FIRST")
+- Penanda antre di START, PLAY, dan kanan atas (`QueueHud`) hanya menampilkan detik dan CANCEL. Tulisan SEARCHING, mode, dan jumlah pemain di antrean dihapus
+- START, BACK, LEAVE PARTY, ROBLOX FRIENDS, dan tab mode memakai shadow (`Interface.Raised`)
+- Cadangan: `ServerStorage.Cadangan_SebelumDetikDiStart`
+- Dites sendirian di Studio. Belum dites: party beberapa pemain, Ranked, match sungguhan, dan layar HP
+
 ## 2027-01-02: Antrean pindah ke tombol PLAY di Lobby (Test Fire)
 
 - `Controllers.PlayMenu.QueueFace` (modul baru): selama antre tombol PLAY disapu warna gelap, lalu menampilkan SEARCHING, detik, jumlah pemain, dan CANCEL. Match ketemu: kuning, MATCH FOUND. Dibatalkan: menyapu balik ke PLAY. Lama transisi: `TIME`
