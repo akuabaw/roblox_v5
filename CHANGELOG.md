@@ -9,7 +9,7 @@
 - `FeedMotion.Hide` menulis attribute `Hidden` supaya animasi bar berhenti saat memudar, dan garis tepi teks ikut memudar
 - Jangan memakai `ScaleType.Slice` untuk bar-nya: tepi miringnya jadi patah
 - Gambar di akun grup: nama depannya "V5 Feed". Cadangan: `ServerStorage.Cadangan_SebelumKillFeedSkin` di kedua tempat
-- Dites di Studio: semua bar di Test Fire, lewat remote KillFeed di match 5v5, dan FFA dengan dua pemain di simulator iPhone 17 Pro, Galaxy A16, dan iPad 10. Belum dites: HP asli, kill dengan jari di HP
+- Dites di Studio: semua bar di Test Fire, FFA dua pemain (simulator iPhone 17 Pro, Galaxy A16, iPad 10), dan Test Ingame 5v5: kill beneran LAST JUDGMENT ke bot di layar PC, empat tema lewat remote KillFeed di simulator Galaxy A16 dan iPhone 17 Pro. Belum dites: HP asli, kill dengan jari di HP, 5v5 dengan pemain asli. Catatan: nama korban GRIMLIGHT agak redup di HP (TextTransparency di SkinFeed)
 
 ## 2027-01-02: Admin menu bisa memberi dan menghapus skin; harga Collector disiapkan (Test Fire dan Test Ingame)
 
