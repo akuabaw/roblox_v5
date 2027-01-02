@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02: Suara tembak dan reload Collector kembali ke bawaan (Test Fire dan Test Ingame)
+
+- `ReplicatedStorage.SkinFx`: suara khusus tembak dan reload dihapus untuk keempat skin Collector. Yang terdengar sekarang hanya suara bawaan senjatanya. Suara efek kill tetap
+- `Controllers.Weapon`: `SkinFx.Reload` tidak lagi menerima waktu mengunci, karena hanya dipakai untuk suara itu
+
 ## 2027-01-02: Efek semua skin Collector (Test Fire dan Test Ingame)
 
 - Efek REBIRTH disalin ke Test Ingame, dan tiga Collector lain sekarang punya efek sendiri:
