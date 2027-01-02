@@ -2,13 +2,13 @@
 
 ## 2027-01-02: Tracer bertema untuk skin Epic dan Legendary, aura tipis Legendary (Test Fire dan Test Ingame)
 
-- ATURAN LEVEL: Common dan Rare = gambar saja. Epic = + tracer sesuai tema. Legendary = + tracer dengan jejak kecil + aura sedikit, hanya saat dipegang. Collector = + aura penuh (juga di punggung), kilatan tembak, reload khusus, efek kill, dan kill feed. Legendary tidak punya reload khusus
+- ATURAN LEVEL: Common dan Rare = gambar saja. Epic = + tracer sesuai tema. Legendary = + tracer dengan jejak kecil + aura sedikit, saat dipegang dan saat di punggung atau paha. Collector = + aura penuh (juga di punggung), kilatan tembak, reload khusus, efek kill, dan kill feed. Legendary tidak punya reload khusus
 - `ReplicatedStorage.SkinTracer` (baru, SAMA di kedua tempat): satu tabel per tema di `THEMES`. Tebal dan lamanya sengaja mendekati tracer biasa, supaya posisi pemakai skin tidak lebih mudah ketahuan
 - `Controllers.Weapon`: memanggil `SkinTracer.Play` sebelum tracer biasa. Kilatan moncong Epic dan Legendary tetap yang biasa
-- `SkinAura.Add` punya parameter `light` (aura tipis: `LIGHT_GLOW`, `LIGHT_DUST`), dinyalakan oleh `SkinFx`
+- `SkinAura.Add` punya parameter `light` (aura tipis: `LIGHT_GLOW` saat dipegang, `LIGHT_WORN` saat di punggung atau paha, `LIGHT_DUST` titik cahayanya), dinyalakan oleh `SkinFx`
 - `Simulation.Combat` `NewWeapon`: attribute `Skin` sekarang ditulis juga untuk skin yang hanya mengganti tekstur (Common sampai Epic), dibaca `SkinTracer`
 - Cadangan: `ServerStorage.Cadangan_SebelumTracerSkin` di kedua tempat
-- Dites di Test Ingame: kedelapan tracer di panggung tes, tembakan asli SOULBURN, SERPENT KING, dan BLOODCLAW (pistol), aura Legendary, dan tembakan Collector APEX. Di Test Fire baru dicek jalan tanpa error. Belum dites: HP, dan pemain asli
+- Dites di Test Ingame: kedelapan tracer di panggung tes, tembakan asli SOULBURN, SERPENT KING, dan BLOODCLAW (pistol), aura Legendary (dipegang, di punggung, di paha), dan tembakan Collector APEX. Di Test Fire baru dicek jalan tanpa error. Belum dites: HP, dan pemain asli
 
 ## 2027-01-02: Aura untuk skin Collector (Test Fire dan Test Ingame)
 
