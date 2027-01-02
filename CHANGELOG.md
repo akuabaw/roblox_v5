@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-02: Skin senjata baru, 40 skin (Test Fire dan Test Ingame)
+
+- Skin contoh (Gold, Crimson, Ice, Toxic) dibuang, termasuk untuk pisau dan mobil. Pisau dan mobil belum punya skin pengganti.
+- Diganti 20 bundel buatan sendiri (tiap bundel = satu rifle dan satu pistol, didapat satuan): Common DUSTBITE, CELLBLOCK, OVERGROWN, HIGH TIDE; Rare KOI POND, VECTOR, HOT ROD, MOONBLOOM; Epic VENOMLINE, RAZORWING, BLOODCLAW, GHOST INK; Legendary SERPENT KING, IRON VERDICT, SIEGEBREAKER, SOULBURN; Collector REBIRTH, LAST JUDGMENT, APEX, GRIMLIGHT.
+- Common sampai Legendary dari box coins. Collector hanya Robux, tombolnya COMING SOON sampai `Robux` dan `ProductId` diisi di `Config/Shop`.
+- Cara kerja baru: dulu skin hanya mengecat senjata satu warna. Sekarang tampilannya ada di `ReplicatedStorage.WeaponSkins`, namanya sama dengan Id di `Config/Shop`. Isinya `SurfaceAppearance` (ganti tekstur) atau `Model` (bentuk berubah).
+- Membuat model senjata selalu lewat `Combat.NewWeapon(nama, skin)`; skin pemain dibaca lewat `Combat.WeaponSkin`. `Combat.PaintWeapon` dihapus.
+- `WeaponSkins`, `Config/Shop`, `Combat`, dan `Holster` harus sama di kedua tempat. Jangan mengganti nama part di dalam Model skin, karena dipakai animasi reload.
+- Belum ada: animasi reload, kilatan, dan suara khusus Legendary; efek kill Collector; nyala berdenyut.
+- Aset ada di akun grup, nama depannya "V5 Skin". Cadangan: `ServerStorage.Cadangan_SebelumSkinBaru` di kedua tempat.
+
 ## 2027-01-02: Bar darah bawaan Roblox dimatikan (Test Fire dan Test Ingame)
 
 - `Controllers.CoreUi`: "Health" ditambahkan ke daftar tampilan bawaan yang dimatikan. Bar hijau di kanan atas tidak muncul lagi; darah tetap ada di HUD sendiri
