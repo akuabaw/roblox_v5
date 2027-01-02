@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027-01-02: Efek semua skin Collector (Test Fire dan Test Ingame)
+
+- Efek REBIRTH disalin ke Test Ingame, dan tiga Collector lain sekarang punya efek sendiri:
+  - GRIMLIGHT (Wraith, Viper): kilatan api arwah. Kill: arwah korban tercabut lalu tersedot ke lentera senjata pembunuh, badannya jatuh gelap
+  - APEX (Bastion, Raptor): kilatan cakar dan taring. Kill: kepala predator menerobos tanah, menutup sekali gigit, lalu tenggelam
+  - LAST JUDGMENT (Warden, Talon): kilatan salib cahaya. Kill: pilar cahaya jatuh, korban terangkat jadi emas, lalu pecah
+  - Reload ketiganya tanpa mengganti magazen dengan tangan, sama seperti REBIRTH. Lama reload dan damage tidak berubah
+- `ReplicatedStorage.SkinFx` ditulis ulang dan SAMA di kedua tempat: tampilan per skin di `STYLES`, efek kill satu fungsi per tema di `KILLS`. Model `Jaw` di dalamnya = rahang APEX
+- Attribute `KilledWith` sekarang berisi `<Id skin>|<UserId pembunuh>|<waktu>`
+- `Combat`, `Controllers.Weapon`, `Holster`, dan `SkinFx` sudah SAMA lagi di kedua tempat. Catatan "sementara berbeda" di entri di bawah sudah tidak berlaku
+- PENTING: di Test Ingame, `Combat` dan `Holster` sempat kembali ke versi sebelum skin baru (isinya persis sama dengan cadangan lama), sehingga skin tidak tampil. Sudah dipasang lagi. Jangan Undo atau menyimpan tab script lama dari sebelum 2 Januari. Tanda versi benar: di `Combat` ada `NewWeapon`, bukan `PaintWeapon`
+- Dites di Studio memakai boneka. Belum dites: HP, lawan pemain sungguhan
+- Cadangan: `ServerStorage.Cadangan_SebelumEfekSkin` di kedua tempat
+
 ## 2027-01-02: Efek skin REBIRTH (efek: Test Fire saja; nyala baru: Test Fire dan Test Ingame)
 
 - Nyala REBIRTH dikurangi: hanya bagian api yang menyala, bukan seluruh senjata. Tekstur baru di `WeaponSkins.RifleRebirth` dan `CobraRebirth` (aset grup "V5 Skin T5"), di kedua tempat
