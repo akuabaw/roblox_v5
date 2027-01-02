@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-02: Aura untuk skin Collector (Test Fire dan Test Ingame)
+
+- Semua skin REBIRTH, GRIMLIGHT, APEX, dan LAST JUDGMENT punya aura halus: cahaya redup di belakang senjata yang naik turun pelan, titik cahaya, dan satu detail kecil per tema (api dan bulu, arwah tengkorak dari lentera, napas dingin, kilau salib)
+- Auranya tetap menyala saat senjata di punggung atau di paha
+- `ReplicatedStorage.SkinAura` (baru, SAMA di kedua tempat): bentuk auranya. Terangnya di `GLOW_HELD` dan `GLOW_WORN`, ukuran tengkorak di `SKULL_SIZE`, detail tiap tema satu fungsi di `DETAILS`
+- `ReplicatedStorage.SkinFx`: mengatur kapan aura menyala. Senjata di punggung dibaca dari `Workspace.Holsters` (dibuat `Controllers.Holster`), jadi `Holster` tidak diubah. Bara lama (`SkinEmber`) tidak memancar lagi, tapi jangan dihapus: dipakai efek kill GRIMLIGHT
+- Mati saat pemain sendiri membidik, supaya musuh tidak tertutup, dan untuk senjata yang lebih dari 55 studs. Di layar sentuh titik cahaya, api, kabut, dan napas dikurangi setengah
+- Napas, api, kabut, dan tengkorak memakai `LockedToPart`. Jangan dimatikan: saat lari partikelnya tertinggal jadi gumpalan di lantai
+- Cadangan: `ServerStorage.Cadangan_SebelumAura` di kedua tempat
+- Dites di Studio: di punggung, dipegang, ganti senjata, membidik, lari, simulator Galaxy A16, dan efek kill GRIMLIGHT. Belum dites: HP asli, dan lobby ramai dengan banyak pemain memakai skin Collector
+
 ## 2027-01-02: Kill feed bertema untuk skin Collector (Test Fire dan Test Ingame)
 
 - Kill memakai REBIRTH, GRIMLIGHT, APEX, atau LAST JUDGMENT tampil dengan bar, hiasan, dan animasi sesuai temanya, dan gambar skin aslinya. Semua pemain melihatnya. Kill lain tetap bar biasa
