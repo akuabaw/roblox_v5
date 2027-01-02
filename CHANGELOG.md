@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02: Suara XP dan koin di hasil match (Test Fire dan Test Ingame)
+
+- Tema gangster "Bos": tiap baris hadiah berbunyi ketukan rendah untuk XP lalu koin yang dijentik, nadanya naik tiap baris. Bar level berdetik pelan sampai selesai, dan naik level memakai bunyi korek zippo
+- `ReplicatedStorage.RewardSound` (baru, SAMA di kedua tempat): keras pelannya di `SOUNDS`, nada tiap baris di `STEPS`
+- Dipanggil dari `RoundHud.Rewards` (Test Ingame) dan `FFAHud.Rewards` (Test Fire). Kalau layar hasilnya tertutup menu, suaranya tidak bunyi
+- File audio milik grup, nama depannya "V5 Reward". Cadangan: `ServerStorage.Cadangan_SebelumSuaraHadiah` di kedua tempat
+- Dites di Studio dengan data hadiah buatan: urutan suaranya cocok dengan layar hasil 5v5 (termasuk naik level) dan FFA. Belum dites: HP asli, akhir match sungguhan, dan game yang sudah di-publish (audionya masih ditinjau Roblox)
+
 ## 2027-01-02: Suara awal ronde 5v5 (Test Ingame)
 
 - Hitungan 3 2 1 diiringi detak jantung yang makin tegang, hening sekejap, lalu hantaman saat FIGHT. Suaranya dibuat sendiri, tanpa suara orang dan tanpa musik
