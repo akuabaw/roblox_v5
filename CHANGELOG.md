@@ -9,7 +9,7 @@
 - `FeedMotion.Hide` menulis attribute `Hidden` supaya animasi bar berhenti saat memudar, dan garis tepi teks ikut memudar
 - Jangan memakai `ScaleType.Slice` untuk bar-nya: tepi miringnya jadi patah
 - Gambar di akun grup: nama depannya "V5 Feed". Cadangan: `ServerStorage.Cadangan_SebelumKillFeedSkin` di kedua tempat
-- Dites di Studio: semua bar di Test Fire, dan lewat remote KillFeed di match 5v5. Belum dites: match FFA, HP
+- Dites di Studio: semua bar di Test Fire, lewat remote KillFeed di match 5v5, dan FFA dengan dua pemain di simulator iPhone 17 Pro, Galaxy A16, dan iPad 10. Belum dites: HP asli, kill dengan jari di HP
 
 ## 2027-01-02: Admin menu bisa memberi dan menghapus skin; harga Collector disiapkan (Test Fire dan Test Ingame)
 
