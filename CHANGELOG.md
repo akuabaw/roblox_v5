@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-03: Loading screen graffiti (Test Fire dan Test Ingame)
+
+- `ReplicatedFirst.LoadingScreen` (baru, isinya SAMA di kedua tempat; yang beda hanya Attribute `Place`: `Lobby` atau `Match`). Kata di tembok bata disemprot dari kiri ke kanan mengikuti aset yang benar-benar sudah dimuat
+- Test Fire: VERSUS 5 saat masuk lobby, tombol SKIP setelah 4 detik, paling lama 12 detik. Aset yang belum selesai lanjut dimuat di belakang
+- Test Ingame: VERSUS 5 saat pemain sampai (tertutup begitu ban map mulai), lalu nama map (BEACH, DOWNTOWN, HILLS) setelah ban map
+- Saat pindah place, layar tembok yang sama dipakai lewat `TeleportService:SetTeleportGui`
+- Skin baru ikut dimuat sendiri selama ditaruh di `ReplicatedStorage.WeaponSkins`. Map baru perlu gambar sendiri di tabel `WORDS`; tanpa itu yang tampil VERSUS 5
+- Test Ingame: `Config.Rules` `MapReveal` 4 jadi 6.5 detik, dan `Services.Round` `chooseMap` mengirim area spawn ke pemain lebih awal. Cadangan keduanya: `ServerStorage.Cadangan_SebelumLoadingScreen`
+- Dites di Studio: lobby di 1080p dan iPhone 14, tombol SKIP, dan 5v5 sampai ronde mulai. Belum dites: teleport antar place (tidak bisa di Studio), layar VERSUS 5 saat sampai di match, dan HP asli
+
 ## 2027-01-02: Suara XP dan koin di hasil match (Test Fire dan Test Ingame)
 
 - Tema gangster "Bos": tiap baris hadiah berbunyi ketukan rendah untuk XP lalu koin yang dijentik, nadanya naik tiap baris. Bar level berdetik pelan sampai selesai, dan naik level memakai bunyi korek zippo
