@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02: Epic digambar ulang dan nyalanya berdenyut (Test Fire dan Test Ingame)
+
+- Tekstur baru untuk VENOMLINE (racun hijau menetes), RAZORWING (sayap ungu bertepi pink), dan BLOODCLAW (robekan cakar membara). GHOST INK tidak berubah. Id, rarity, dan kepemilikan tetap
+- `Controllers.SkinGlow` (baru): nyala semua Epic naik turun pelan. Yang ikut adalah `SurfaceAppearance` bertag `SkinPulse` di `ReplicatedStorage.WeaponSkins`. Kecepatan dan terangnya di `PERIOD`, `LOW`, `HIGH`. Yang jauh dari kamera dilewati supaya ringan
+- Aset di akun grup: "V5 Skin T4 Epic". Tekstur lama: `ServerStorage.Cadangan_SebelumSkinBaru.EpicLama` di kedua tempat
+
 ## 2027-01-02: Skin senjata baru, 40 skin (Test Fire dan Test Ingame)
 
 - Skin contoh (Gold, Crimson, Ice, Toxic) dibuang, termasuk untuk pisau dan mobil. Pisau dan mobil belum punya skin pengganti.
@@ -8,7 +14,7 @@
 - Cara kerja baru: dulu skin hanya mengecat senjata satu warna. Sekarang tampilannya ada di `ReplicatedStorage.WeaponSkins`, namanya sama dengan Id di `Config/Shop`. Isinya `SurfaceAppearance` (ganti tekstur) atau `Model` (bentuk berubah).
 - Membuat model senjata selalu lewat `Combat.NewWeapon(nama, skin)`; skin pemain dibaca lewat `Combat.WeaponSkin`. `Combat.PaintWeapon` dihapus.
 - `WeaponSkins`, `Config/Shop`, `Combat`, dan `Holster` harus sama di kedua tempat. Jangan mengganti nama part di dalam Model skin, karena dipakai animasi reload.
-- Belum ada: animasi reload, kilatan, dan suara khusus Legendary; efek kill Collector; nyala berdenyut.
+- Belum ada: animasi reload, kilatan, dan suara khusus Legendary; efek kill Collector.
 - Aset ada di akun grup, nama depannya "V5 Skin". Cadangan: `ServerStorage.Cadangan_SebelumSkinBaru` di kedua tempat.
 
 ## 2027-01-02: Bar darah bawaan Roblox dimatikan (Test Fire dan Test Ingame)
