@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-02: Kill feed bertema untuk skin Collector (Test Fire dan Test Ingame)
+
+- Kill memakai REBIRTH, GRIMLIGHT, APEX, atau LAST JUDGMENT tampil dengan bar, hiasan, dan animasi sesuai temanya, dan gambar skin aslinya. Semua pemain melihatnya. Kill lain tetap bar biasa
+- `ReplicatedStorage.SkinFeed` (baru, SAMA di kedua tempat): warna dan gambar bar di `THEMES`, hiasan dan animasinya satu fungsi per tema di `DECOR`
+- `Controllers.FFAHud` (Test Fire) dan `Controllers.RoundHud` (Test Ingame): `addFeed` memanggil `SkinFeed.Build`. Kalau hasilnya false, bar biasa yang dibuat
+- Di 5v5, nama di kill orang lain tetap memakai warna timnya
+- `FeedMotion.Hide` menulis attribute `Hidden` supaya animasi bar berhenti saat memudar, dan garis tepi teks ikut memudar
+- Jangan memakai `ScaleType.Slice` untuk bar-nya: tepi miringnya jadi patah
+- Gambar di akun grup: nama depannya "V5 Feed". Cadangan: `ServerStorage.Cadangan_SebelumKillFeedSkin` di kedua tempat
+- Dites di Studio: semua bar di Test Fire, dan lewat remote KillFeed di match 5v5. Belum dites: match FFA, HP
+
 ## 2027-01-02: Admin menu bisa memberi dan menghapus skin; harga Collector disiapkan (Test Fire dan Test Ingame)
 
 - Admin menu (tombol `;`) punya tab SKINS di halaman PLAYERS. Pilih pemain, pilih rarity, lalu GIVE atau REMOVE satu per satu, atau GIVE ALL / REMOVE ALL. Menghapus dan "ALL" harus ditekan dua kali
