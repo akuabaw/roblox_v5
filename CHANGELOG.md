@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02: Admin menu bisa memberi dan menghapus skin; harga Collector disiapkan (Test Fire dan Test Ingame)
+
+- Admin menu (tombol `;`) punya tab SKINS di halaman PLAYERS. Pilih pemain, pilih rarity, lalu GIVE atau REMOVE satu per satu, atau GIVE ALL / REMOVE ALL. Menghapus dan "ALL" harus ditekan dua kali
+- Bisa untuk pemain yang offline: skinnya masuk saat ia login. Semua tindakan tercatat di LOG
+- Hanya jabatan Owner (pemilik grup dan Co Owner), karena termasuk skin yang dijual Robux. Diatur di `Config/Admin`, `Skins`
+- Skin yang dihapus ikut dilepas dari senjata. Senjata yang sedang dipegang baru berubah setelah respawn atau ganti senjata
+- Script: `Services/Admin` (`actions.Skins`), `AdminData` (`Messages.AdminSkins`), `ServerStorage.AdminMenu`, `Config/Admin`. Cadangan: `ServerStorage.Cadangan_SebelumAdminSkin` di kedua tempat
+- `Config/Shop`: harga Collector di `PRICES` (rifle 499, pistol 299 Robux) dan id Developer Product di `PRODUCTS`. BELUM bisa dibeli: produknya belum dibuat, jadi id-nya masih 0 dan tombolnya COMING SOON
+- Studio memakai data terpisah dari game asli. Skin yang diberikan saat Play di Studio tidak masuk ke akun di game asli
+
 ## 2027-01-02: Suara tembak dan reload Collector kembali ke bawaan (Test Fire dan Test Ingame)
 
 - `ReplicatedStorage.SkinFx`: suara khusus tembak dan reload dihapus untuk keempat skin Collector. Yang terdengar sekarang hanya suara bawaan senjatanya. Suara efek kill tetap
