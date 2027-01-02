@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-02: Efek skin REBIRTH (efek: Test Fire saja; nyala baru: Test Fire dan Test Ingame)
+
+- Nyala REBIRTH dikurangi: hanya bagian api yang menyala, bukan seluruh senjata. Tekstur baru di `WeaponSkins.RifleRebirth` dan `CobraRebirth` (aset grup "V5 Skin T5"), di kedua tempat
+- `ReplicatedStorage.SkinFx` (baru, client saja, hanya tampilan): kilatan bulu api, jejak peluru berbara, nyala yang makin terang selama menembak, reload tanpa magazen (terbakar lalu terbentuk lagi di tempat), dan efek kill (korban terbakar dari kaki ke kepala, lalu phoenix terbang). Damage dan lama reload tidak berubah
+- Skin Collector lain: tambah satu tabel di `STYLES` dalam `SkinFx`. Key-nya akhiran Id skin, misalnya `Rebirth`. Waktu efek kill di `KILL`. Di layar sentuh partikelnya setengah (`TOUCH_AMOUNT`)
+- `Simulation.Combat`: `NewWeapon` menulis attribute `Skin` di model senjata Collector/Legendary. `damageTarget` menulis attribute `KilledWith` (Id skin pembunuh) di HumanoidRootPart korban sebelum darahnya jadi 0
+- `Controllers.Weapon`: tembakan dan reload bertanya dulu ke `SkinFx`. Senjata tanpa efek memakai kilatan, jejak, dan reload yang lama
+- SEMENTARA `Combat` dan `Controllers.Weapon` BERBEDA antara Test Fire dan Test Ingame, karena efeknya baru di Test Fire. Jangan menyalin versi Test Ingame ke Test Fire. Kalau efeknya dipasang di Test Ingame, salin `SkinFx` dan perubahan kedua script ini
+- Dites di Studio: tembak (Rifle, Cobra), reload Rifle, reload dibatalkan dengan ganti senjata, kill boneka. Belum dites: HP, lawan pemain sungguhan
+- Cadangan: `ServerStorage.Cadangan_SebelumEfekSkin` di kedua tempat
+
 ## 2027-01-02: Epic digambar ulang dan nyalanya berdenyut (Test Fire dan Test Ingame)
 
 - Tekstur baru untuk VENOMLINE (racun hijau menetes), RAZORWING (sayap ungu bertepi pink), dan BLOODCLAW (robekan cakar membara). GHOST INK tidak berubah. Id, rarity, dan kepemilikan tetap
