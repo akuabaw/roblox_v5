@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02: Suara awal ronde 5v5 (Test Ingame)
+
+- Hitungan 3 2 1 diiringi detak jantung yang makin tegang, hening sekejap, lalu hantaman saat FIGHT. Suaranya dibuat sendiri, tanpa suara orang dan tanpa musik
+- `Controllers.RoundHud`, bagian "Suara awal ronde": kerasnya di `COUNT_VOLUME` (0.5) dan `FIGHT_VOLUME` (0.4). `start.PlayCount` dipanggil bersama `ShowCount`; kalau hitungan baru terlihat di tengah jalan, suaranya mulai dari titik yang sama
+- File audio milik grup: "V5 Countdown 321" (`84428590080840`, tepat 3 detik) dan "V5 Fight" (`109706899278619`). Kalau `COUNT_FROM` diubah, file hitungannya harus dibuat ulang
+- Cadangan: `ServerStorage.Cadangan_SebelumSuaraRonde`
+- Dites di Studio: suara dan angka selisih 0,02 detik, FIGHT bunyi bersama tulisannya. Belum dites: HP asli, dan game yang sudah di-publish (audionya masih ditinjau Roblox)
+
 ## 2027-01-02: Tracer bertema untuk skin Epic dan Legendary, aura tipis Legendary (Test Fire dan Test Ingame)
 
 - ATURAN LEVEL: Common dan Rare = gambar saja. Epic = + tracer sesuai tema. Legendary = + tracer dengan jejak kecil + aura sedikit, saat dipegang dan saat di punggung atau paha. Collector = + aura penuh (juga di punggung), kilatan tembak, reload khusus, efek kill, dan kill feed. Legendary tidak punya reload khusus
